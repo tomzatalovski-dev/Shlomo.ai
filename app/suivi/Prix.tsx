@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-const euros = (n: number) => `${n.toLocaleString("fr-FR")} €`;
+const euros = (n: number) => `£${n.toLocaleString("en-GB")}`;
 const lire = (v: string) => Number(v.replace(/[^\d]/g, ""));
 
 /** Le vendeur fixe lui-même la fourchette que Shlomo pourra annoncer. Tant qu'elle manque, aucun montant n'est donné à un repreneur. */
@@ -24,31 +24,31 @@ export function Prix({ jeton, validee, repere }: { jeton: string; validee: { bas
     if (rep?.ok) {
       setOuvert(false);
       routeur.refresh();
-    } else setErreur(((await rep?.json().catch(() => null)) as { erreur?: string } | null)?.erreur ?? "L'enregistrement a échoué. Réessayez.");
+    } else setErreur(((await rep?.json().catch(() => null)) as { erreur?: string } | null)?.erreur ?? "It could not be saved. Please try again.");
   }
 
   if (validee && !ouvert) {
     return (
       <div className="carte">
-        <p className="message"><b>Votre fourchette de prix : {euros(validee.bas)} à {euros(validee.haut)}.</b> Shlomo n'annonce aux repreneurs que ces deux montants, jamais un autre chiffre.</p>
-        <div className="actions"><button type="button" className="lien" onClick={() => setOuvert(true)}>Modifier</button></div>
+        <p className="message"><b>Your price range: {euros(validee.bas)} to {euros(validee.haut)}.</b> Shlomo gives buyers these two figures and never any other.</p>
+        <div className="actions"><button type="button" className="lien" onClick={() => setOuvert(true)}>Change</button></div>
       </div>
     );
   }
 
   return (
     <div className="carte">
-      <p className="message"><b>Fixez votre fourchette de prix.</b> Tant qu'elle manque, Shlomo ne donne aucun montant aux repreneurs.</p>
-      {repere && <p className="source">Repère tiré de vos comptes publiés : {euros(repere.bas)} à {euros(repere.haut)} (résultat net moyen multiplié par 4 à 8). Ce n'est pas une évaluation ; vous restez libre du montant.</p>}
+      <p className="message"><b>Set your price range.</b> Until you do, Shlomo gives buyers no figure at all.</p>
+      {repere && <p className="source">A guide from your filed accounts: {euros(repere.bas)} to {euros(repere.haut)} (average net profit multiplied by 4 to 8). This is not a valuation; the figure is yours to set.</p>}
       <div className="deux-champs">
-        <div className="champ"><label htmlFor="prix-bas">Prix bas annoncé, en euros</label><input id="prix-bas" inputMode="numeric" value={bas} onChange={(e) => setBas(e.target.value)} placeholder="400000" /></div>
-        <div className="champ"><label htmlFor="prix-haut">Prix haut annoncé, en euros</label><input id="prix-haut" inputMode="numeric" value={haut} onChange={(e) => setHaut(e.target.value)} placeholder="600000" /></div>
+        <div className="champ"><label htmlFor="prix-bas">Lower figure, in pounds</label><input id="prix-bas" inputMode="numeric" value={bas} onChange={(e) => setBas(e.target.value)} placeholder="400000" /></div>
+        <div className="champ"><label htmlFor="prix-haut">Upper figure, in pounds</label><input id="prix-haut" inputMode="numeric" value={haut} onChange={(e) => setHaut(e.target.value)} placeholder="600000" /></div>
       </div>
-      <p className="source">Les deux montants seront communiqués aux repreneurs qui demandent le prix. N'indiquez pas ici le minimum que vous accepteriez en secret.</p>
+      <p className="source">Both figures are given to buyers who ask for the price. Do not enter here the lowest price you would privately accept.</p>
       {erreur && <p className="message alerte" role="alert">{erreur}</p>}
       <div className="actions">
-        <button type="button" className="bouton petit" disabled={!correct || etat === "envoi"} onClick={valider}>{etat === "envoi" ? "Enregistrement…" : correct ? `Valider ${euros(lire(bas))} à ${euros(lire(haut))}` : "Valider ma fourchette"}</button>
-        {validee && <button type="button" className="lien" onClick={() => setOuvert(false)}>Annuler</button>}
+        <button type="button" className="bouton petit" disabled={!correct || etat === "envoi"} onClick={valider}>{etat === "envoi" ? "Saving…" : correct ? `Confirm ${euros(lire(bas))} to ${euros(lire(haut))}` : "Confirm my range"}</button>
+        {validee && <button type="button" className="lien" onClick={() => setOuvert(false)}>Cancel</button>}
       </div>
     </div>
   );

@@ -14,32 +14,32 @@ const texte = (v: unknown, max: number) => (typeof v === "string" ? v.trim().sli
  * La base refuse le rendez-vous et l'offre tant que l'accord n'est pas signé et que le cédant n'a pas donné son feu vert.
  */
 export async function POST(requete: Request) {
-  if (tropDappels(`accord:${adresseDe(requete)}`, 10)) return refus("Trop de demandes en peu de temps.", 429);
+  if (tropDappels(`accord:${adresseDe(requete)}`, 10)) return refus("Too many requests. Try again in a moment.", 429);
   const c = (await requete.json().catch(() => null)) as Record<string, unknown> | null;
   const jeton = texte(c?.jeton, 40);
-  if (!jetonValide(jeton)) return refus("Lien incomplet.");
+  if (!jetonValide(jeton)) return refus("This link is incomplete.");
   const origine = new URL(requete.url).origin;
   try {
     if (c?.action === "creneau") {
-      if (!creneauValide(c.creneau)) return refus("Créneau inconnu.");
-      if (!(await choisirCreneau(jeton, c.creneau))) return refus("Ce créneau n'est plus disponible.", 409);
+      if (!creneauValide(c.creneau)) return refus("Unknown time slot.");
+      if (!(await choisirCreneau(jeton, c.creneau))) return refus("This slot is no longer available.", 409);
       const creneau = direCreneau(c.creneau);
-      await prevenirVendeur(jeton, origine, (r) => `Rendez-vous pris avec ${r}`, (r) => `${r} a choisi de vous rencontrer ${creneau}.`);
+      await prevenirVendeur(jeton, origine, (r) => `Meeting booked with ${r}`, (r) => `${r} has chosen to meet you on ${creneau}.`);
       return Response.json({ fait: true });
     }
     if (c?.action === "offre") {
       const prix = Math.round(Number(String(c.prix ?? "").replace(/[^\d]/g, "")));
-      if (!Number.isFinite(prix) || prix < 1000) return refus("Indiquez le prix que vous proposez, en euros.");
-      if (!(await deposerOffre(jeton, { prix, financement: texte(c.financement, 600), calendrier: texte(c.calendrier, 600), conditions: texte(c.conditions, 1200) }))) return refus("L'offre n'a pas pu être enregistrée.", 409);
-      await prevenirVendeur(jeton, origine, (r) => `Une offre de ${r} attend votre réponse`, (r) => `${r} a déposé une offre de ${prix.toLocaleString("fr-FR")} €. Vous seul pouvez l'accepter, la refuser ou demander mieux.`);
+      if (!Number.isFinite(prix) || prix < 1000) return refus("Enter the price you are offering, in pounds.");
+      if (!(await deposerOffre(jeton, { prix, financement: texte(c.financement, 600), calendrier: texte(c.calendrier, 600), conditions: texte(c.conditions, 1200) }))) return refus("The offer could not be saved.", 409);
+      await prevenirVendeur(jeton, origine, (r) => `An offer from ${r} is waiting for your answer`, (r) => `${r} has made an offer of £${prix.toLocaleString("en-GB")}. Only you can accept it, decline it or ask for more.`);
       return Response.json({ fait: true });
     }
     const signataire = texte(c?.signataire, 120);
-    if (signataire.length < 3 || c?.accepte !== true) return refus("Indiquez votre nom et acceptez l'accord.");
-    if (!(await signerAccord(jeton, signataire, texte(c?.qualite, 120)))) return refus("Cet accord est déjà signé ou n'est plus disponible.", 409);
-    await prevenirVendeur(jeton, origine, (r) => `${r} a signé l'accord de confidentialité`, (r) => `${r} a signé l'accord de confidentialité. Votre nom ne lui est communiqué que si vous le décidez, depuis votre suivi.`);
+    if (signataire.length < 3 || c?.accepte !== true) return refus("Enter your name and accept the agreement.");
+    if (!(await signerAccord(jeton, signataire, texte(c?.qualite, 120)))) return refus("This agreement is already signed or no longer available.", 409);
+    await prevenirVendeur(jeton, origine, (r) => `${r} has signed the NDA`, (r) => `${r} has signed the NDA. They learn your name only if you decide so, from your dashboard.`);
     return Response.json({ signe: true });
   } catch (e) {
-    return refus("L'enregistrement a échoué. Réessayez dans un instant.", e instanceof BaseIndisponible ? 503 : 500);
+    return refus("Saving failed. Try again in a moment.", e instanceof BaseIndisponible ? 503 : 500);
   }
 }

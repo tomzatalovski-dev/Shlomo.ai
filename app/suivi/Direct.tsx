@@ -32,7 +32,7 @@ export default function Direct({ faits, suite }: { faits: { texte: string; quand
           <small>{fait.quand}</small>
         </p>
       )}
-      <p className="direct-suite"><b>Ensuite</b> {suite}</p>
+      <p className="direct-suite"><b>Next</b> {suite}</p>
     </div>
   );
 }

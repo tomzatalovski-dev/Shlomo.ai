@@ -17,19 +17,19 @@ import { prioriteDe } from "@/lib/priorite";
 
 export const dynamic = "force-dynamic";
 // L'adresse de cette page contient le jeton secret du dossier : ni indexation, ni fuite vers d'autres sites.
-export const metadata: Metadata = { title: "Vos repreneurs — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Your buyers — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 const STATUT: Record<StatutPresentation, string> = {
-  identifie: "À contacter",
-  contacte: "Contacté",
-  relance: "Relancé",
-  a_repondu: "A répondu",
-  interesse: "Intéressé",
-  confidentialite_signee: "Confidentialité signée",
+  identifie: "To contact",
+  contacte: "Contacted",
+  relance: "Followed up",
+  a_repondu: "Replied",
+  interesse: "Interested",
+  confidentialite_signee: "NDA signed",
   rendez_vous: "Rendez-vous pris",
-  offre: "Offre remise",
-  conclu: "Cession conclue",
-  sans_suite: "Sans suite",
+  offre: "Offer received",
+  conclu: "Sale completed",
+  sans_suite: "Closed",
 };
 const CONTACTES: StatutPresentation[] = ["contacte", "relance", "a_repondu", "interesse", "confidentialite_signee", "rendez_vous", "offre", "conclu", "sans_suite"];
 const REPONSES: StatutPresentation[] = ["a_repondu", "interesse", "confidentialite_signee", "rendez_vous", "offre", "conclu", "sans_suite"];
@@ -38,12 +38,12 @@ const INTERESSES: StatutPresentation[] = ["interesse", "confidentialite_signee",
 // La personne que le cédant peut joindre. Les coordonnées ne s'affichent que si elles sont réglées : aucune n'est inventée.
 const CONTACT = {
   nom: process.env.CONTACT_NOM ?? "Tom Zatalovski",
-  role: process.env.CONTACT_ROLE ?? "Dirigeant de Shlomo, il suit votre dossier",
+  role: process.env.CONTACT_ROLE ?? "Head of Shlomo, he looks after your sale",
   telephone: process.env.CONTACT_TELEPHONE ?? "",
   courriel: process.env.CONTACT_COURRIEL ?? "",
 };
 
-const date = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+const date = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 const compter = (liste: Presentation[], statuts: StatutPresentation[]) => liste.filter((p) => statuts.includes(p.statut)).length;
 
 function Cadre({ children }: { children: React.ReactNode }) {
@@ -51,7 +51,7 @@ function Cadre({ children }: { children: React.ReactNode }) {
     <div className="page epure">
       <header className="haut">
         <a className="logo" href="/">Shlomo.ai</a>
-        <span className="repere">Votre suivi</span>
+        <span className="repere">Your sale</span>
       </header>
       {children}
     </div>
@@ -76,10 +76,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
       <Cadre>
         <div className="corps">
           <main className="resultat" style={{ margin: "0 auto" }}>
-            <div><h1>{panne ? "Le suivi est momentanément indisponible." : "Ce lien de suivi n'est pas reconnu."}</h1></div>
+            <div><h1>{panne ? "This page is temporarily unavailable." : "This link is not recognised."}</h1></div>
             <div className="carte">
-              <p className="message">{panne ? "Rechargez la page dans quelques minutes." : "Vérifiez que l'adresse est complète, ou reprenez depuis l'accueil."}</p>
-              <div className="actions"><a className="lien" href="/">Revenir à l'accueil</a></div>
+              <p className="message">{panne ? "Please reload in a few minutes." : "Check that the address is complete, or start again from the home page."}</p>
+              <div className="actions"><a className="lien" href="/">Back to the home page</a></div>
             </div>
           </main>
         </div>
@@ -103,16 +103,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
     if (estimation?.possible) repere = { bas: estimation.bas, haut: estimation.haut };
   }
 
-  const [phrase, ...suitePhrase] = (autorise ? phraseEtat(suivi) : "Votre mandat est signé.").split(/(?<=\.)\s+/);
+  const [phrase, ...suitePhrase] = (autorise ? phraseEtat(suivi) : "Your engagement is signed.").split(/(?<=\.)\s+/);
   const actif = autorise && suivi.qualite === "validee";
-  const heure = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).replace(",", "");
+  const heure = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }).replace(",", "");
   // Ce que les agents ont réellement produit pour ce dossier : chaque nombre se recompte dans la liste plus bas.
   const produit = [
-    { n: enCourse.length, quoi: enCourse.length > 1 ? "repreneurs suivis" : "repreneur suivi" },
-    { n: enCourse.filter((p) => p.decideur).length, quoi: "interlocuteurs identifiés" },
-    { n: enCourse.reduce((t, p) => t + (p.signaux?.length ?? 0), 0), quoi: "informations vérifiées sur le web" },
-    { n: enCourse.filter((p) => p.message).length, quoi: "messages rédigés et relus" },
-    { n: enCourse.filter((p) => travail[p.siren]?.briefing).length, quoi: "fiches d'acheteur rédigées" },
+    { n: enCourse.length, quoi: enCourse.length > 1 ? "buyers tracked" : "buyer tracked" },
+    { n: enCourse.filter((p) => p.decideur).length, quoi: "decision-makers identified" },
+    { n: enCourse.reduce((t, p) => t + (p.signaux?.length ?? 0), 0), quoi: "facts checked on the web" },
+    { n: enCourse.filter((p) => p.message).length, quoi: "messages written and reviewed" },
+    { n: enCourse.filter((p) => travail[p.siren]?.briefing).length, quoi: "buyer briefs written" },
   ].filter((x) => x.n > 0);
   const rdvPris = actifs.filter((p) => p.rendez_vous).map((p) => ({ creneau: p.rendez_vous!, nom: p.nom }));
 
@@ -120,25 +120,25 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
     <div className="page epure">
       <header className="haut">
         <a className="logo" href="/">Shlomo.ai</a>
-        <span className={actif ? "voyant actif" : "voyant"}><i aria-hidden />{actif ? "Dossier actif" : autorise ? (suivi.qualite === "refusee" ? "Dossier arrêté" : "Vérification en cours") : "Approche non autorisée"}</span>
+        <span className={actif ? "voyant actif" : "voyant"}><i aria-hidden />{actif ? "Sale in progress" : autorise ? (suivi.qualite === "refusee" ? "Sale stopped" : "Verification in progress") : "Approach not authorised"}</span>
       </header>
 
       <main className="console">
         <section className="tete">
-          <p className="fil-tete">{nomLisible(suivi.societe.nom)}{suivi.mandat?.numero ? ` · mandat ${String(suivi.mandat.numero).padStart(4, "0")}` : ""}</p>
+          <p className="fil-tete">{nomLisible(suivi.societe.nom)}{suivi.mandat?.numero ? ` · engagement ${String(suivi.mandat.numero).padStart(4, "0")}` : ""}</p>
           <h1>{phrase}{suitePhrase.length > 0 && <span> {suitePhrase.join(" ")}</span>}</h1>
           {autorise && <Direct faits={suivi.evenements.slice(0, 5).map((e) => ({ texte: e.texte, quand: heure(e.cree_le) }))} suite={prochaineEtape(suivi)} />}
         </section>
 
         {(aDecider.length > 0 || offres.length > 0) && (
           <section className="a-vous">
-            <h2>À vous</h2>
+            <h2>Your decision</h2>
             {aDecider.length > 0 && (
               <div className="carte decider">
-                <p className="message"><b>{aDecider.length > 1 ? "Ils ont signé l'accord de confidentialité." : "Il a signé l'accord de confidentialité."}</b> Votre nom n'est communiqué que si vous le décidez.</p>
+                <p className="message"><b>{aDecider.length > 1 ? "They have signed the NDA." : "They have signed the NDA."}</b> Your name is only shared if you decide so.</p>
                 {aDecider.map((p) => (
                   <div key={p.siren} className="ligne">
-                    <span className="quoi"><b>{nomLisible(p.nom)}</b><small>Signé par {p.accord!.signataire}{p.accord!.qualite ? `, ${p.accord!.qualite}` : ""}, le {date(p.accord!.signe_le)}</small></span>
+                    <span className="quoi"><b>{nomLisible(p.nom)}</b><small>Signed by {p.accord!.signataire}{p.accord!.qualite ? `, ${p.accord!.qualite}` : ""}, {date(p.accord!.signe_le)}</small></span>
                     <span className="ou"><Revelation jeton={jeton} siren={p.siren} nom={p.nom} refusee={false} /></span>
                   </div>
                 ))}
@@ -150,7 +150,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
 
         {autorise && enCourse.length > 0 && (
           <section className="carte-etapes">
-            <h2>Où en est chaque repreneur</h2>
+            <h2>Where each buyer stands</h2>
             <div className="etapes-carte">
               {PISTE.map((nom, i) => {
                 const ici = enCourse.filter((p) => etapeDe(p) === i + 1);
@@ -174,9 +174,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
         )}
 
         <section className="parcours">
-          <h2>Repreneurs</h2>
+          <h2>Buyers</h2>
           {enCourse.some((p) => p.statut === "identifie") && (
-            <p className="choisir"><b>Vous choisissez à qui Shlomo écrit.</b> Un voisin, un concurrent qui vous connaît, un ancien associé : retirez-le d'un clic, il ne recevra rien. Tant qu'un message n'est pas parti, vous pouvez changer d'avis.</p>
+            <p className="choisir"><b>You choose who Shlomo writes to.</b> A neighbour, a competitor who knows you, a former partner: remove them in one click and they receive nothing. Until a message has gone out, you can change your mind.</p>
           )}
           {enCourse.map((p) => {
             const etape = etapeDe(p);
@@ -188,28 +188,28 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
                 <summary>
                   <span className="rang">{String(p.rang).padStart(2, "0")}</span>
                   <span className="qui"><b>{nomLisible(p.nom)}</b><small>{[direVille(p.ville ?? undefined), p.effectif].filter(Boolean).join(" · ")}</small></span>
-                  <span className="piste" role="img" aria-label={etape ? `Étape ${etape} sur 6 : ${PISTE[etape - 1]}` : "Message en préparation"}>
+                  <span className="piste" role="img" aria-label={etape ? `Step ${etape} of 6: ${PISTE[etape - 1]}` : "Message in preparation"}>
                     {PISTE.map((nom, i) => <i key={nom} className={i < etape - 1 ? "fait" : i === etape - 1 ? "ici" : ""} />)}
                   </span>
                   <span className="ou-piste">
-                    {direEtape(p)}{attente ? " · à vérifier" : ""}
+                    {direEtape(p)}{attente ? " · to check" : ""}
                     {p.statut === "identifie" && <Exclusion jeton={jeton} siren={p.siren} exclu={false} />}
                   </span>
                 </summary>
                 <div className="dedans">
                   {(p.accord || p.rendez_vous) && (
                     <p className="source">
-                      {[p.accord && (p.revelation === "autorisee" ? "Votre nom lui a été communiqué" : p.revelation === "refusee" ? "Vous avez refusé de vous nommer" : "Il a signé l'accord de confidentialité"), p.rendez_vous && `Rendez-vous ${direCreneau(p.rendez_vous)}`].filter(Boolean).join(" · ")}
+                      {[p.accord && (p.revelation === "autorisee" ? "They know your name" : p.revelation === "refusee" ? "You declined to share your name" : "They have signed the NDA"), p.rendez_vous && `Meeting on ${direCreneau(p.rendez_vous)}`].filter(Boolean).join(" · ")}
                       {p.accord && p.revelation === "refusee" && <> <Revelation jeton={jeton} siren={p.siren} nom={p.nom} refusee /></>}
                     </p>
                   )}
 
                   {(t?.echanges.length ?? 0) > 0 && (
                     <div className="echanges">
-                      <h3>La conversation</h3>
+                      <h3>The conversation</h3>
                       {t!.echanges.map((e, i) => (
                         <div key={i} className={e.de === "repreneur" ? "echange recu" : "echange envoye"}>
-                          <small>{e.de === "repreneur" ? nomLisible(p.nom) : "Shlomo, pour vous"} · {date(e.le)}</small>
+                          <small>{e.de === "repreneur" ? nomLisible(p.nom) : "Shlomo, on your behalf"} · {date(e.le)}</small>
                           <p>{e.texte}</p>
                         </div>
                       ))}
@@ -217,37 +217,37 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
                   )}
 
                   {b && b.pourquoiVous.length > 0 ? (
-                    <div className="brief"><section><h3>Pourquoi vous l'intéressez</h3><ul>{b.pourquoiVous.map((x) => <li key={x}>{x}</li>)}</ul></section></div>
+                    <div className="brief"><section><h3>Why they would want your business</h3><ul>{b.pourquoiVous.map((x) => <li key={x}>{x}</li>)}</ul></section></div>
                   ) : (
                     <p className="source">{p.raisons.join(" · ")}</p>
                   )}
 
                   {b && (
                     <details className="pli">
-                      <summary>Sa fiche complète : qui il est, ce qu'il vous demandera, comment préparer la rencontre</summary>
+                      <summary>Full brief: who they are, what they will ask, how to prepare the meeting</summary>
                       <div className="brief">
-                        {b.quiIlEst.length > 0 && <section><h3>Qui il est, d'après ses comptes</h3><ul className="serre">{b.quiIlEst.map((x) => <li key={x}>{x}</li>)}</ul></section>}
+                        {b.quiIlEst.length > 0 && <section><h3>Who they are, from their filed accounts</h3><ul className="serre">{b.quiIlEst.map((x) => <li key={x}>{x}</li>)}</ul></section>}
                         {(p.signaux?.length ?? 0) > 0 && (
-                          <section><h3>Ce que le web dit de lui</h3>
-                            {p.signaux!.map((x) => <small key={x.source + x.texte} className={x.genre === "alerte" ? "signal alerte" : "signal"}>{x.genre === "alerte" ? "À vérifier : " : ""}{x.texte} <a href={x.source} target="_blank" rel="noreferrer nofollow">source</a></small>)}
+                          <section><h3>What the web says about them</h3>
+                            {p.signaux!.map((x) => <small key={x.source + x.texte} className={x.genre === "alerte" ? "signal alerte" : "signal"}>{x.genre === "alerte" ? "To check: " : ""}{x.texte} <a href={x.source} target="_blank" rel="noreferrer nofollow">source</a></small>)}
                           </section>
                         )}
-                        {b.questions.length > 0 && <section><h3>Ce qu'il vous demandera</h3><ul>{b.questions.map((x) => <li key={x}>{x}</li>)}</ul></section>}
-                        {b.aborder.length > 0 && <section><h3>Pour préparer la rencontre</h3><ul>{b.aborder.map((x) => <li key={x}>{x}</li>)}</ul></section>}
-                        {b.comparables && <section><h3>Ce que des fonds comparables se sont vendus</h3><p className="mention">{b.comparables}</p></section>}
-                        <p className="mention">Les chiffres viennent des comptes publiés. Les raisons, les questions et les conseils sont une analyse rédigée par une intelligence artificielle : à vérifier avec lui, pas à prendre pour acquis.</p>
+                        {b.questions.length > 0 && <section><h3>What they will ask you</h3><ul>{b.questions.map((x) => <li key={x}>{x}</li>)}</ul></section>}
+                        {b.aborder.length > 0 && <section><h3>Preparing the meeting</h3><ul>{b.aborder.map((x) => <li key={x}>{x}</li>)}</ul></section>}
+                        {b.comparables && <section><h3>What comparable businesses sold for</h3><p className="mention">{b.comparables}</p></section>}
+                        <p className="mention">Figures come from accounts filed at Companies House. The reasons, questions and advice are an analysis written by an artificial intelligence: check them with the buyer, do not take them as given.</p>
                       </div>
                     </details>
                   )}
                   {p.message && (
                     <details className="pli">
-                      <summary>Premier message{p.decideur ? `, adressé à ${p.decideur}` : ""}</summary>
+                      <summary>First message{p.decideur ? `, addressed to ${p.decideur}` : ""}</summary>
                       <p className="lettre">{p.message}</p>
                     </details>
                   )}
                   <p className="source">
-                    <a href={`https://annuaire-entreprises.data.gouv.fr/entreprise/${p.siren}`} target="_blank" rel="noreferrer">Fiche publique</a>
-                    {p.score ? ` · Note ${p.score} sur 100` : ""}
+                    <a href={`https://find-and-update.company-information.service.gov.uk/company/${p.siren}`} target="_blank" rel="noreferrer">Companies House record</a>
+                    {p.score ? ` · Fit ${p.score} out of 100` : ""}
                   </p>
                 </div>
               </details>
@@ -258,7 +258,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
               {sortis.map((p) => (
                 <li key={p.siren}>
                   <span>{nomLisible(p.nom)}</span>
-                  <small>{p.exclu ? "retiré à votre demande" : p.canal === "refus_demarchage" ? "a demandé à ne pas être démarché" : "sans suite"}</small>
+                  <small>{p.exclu ? "removed at your request" : p.canal === "refus_demarchage" ? "asked not to be contacted" : "closed"}</small>
                   {p.exclu && p.statut === "identifie" && <Exclusion jeton={jeton} siren={p.siren} exclu />}
                 </li>
               ))}
@@ -268,24 +268,24 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
 
         {autorise && (
           <section className="reglages">
-            <h2>Votre dossier</h2>
+            <h2>Your file</h2>
             <details className="reglage" open={!suivi.fourchette && enCourse.some((p) => etapeDe(p) >= 3)}>
-              <summary><span>Prix annoncé</span><b className={suivi.fourchette ? "" : "manque"}>{suivi.fourchette ? "Fixé" : "À fixer"}</b></summary>
+              <summary><span>Price range</span><b className={suivi.fourchette ? "" : "manque"}>{suivi.fourchette ? "Set" : "To set"}</b></summary>
               <Prix jeton={jeton} validee={suivi.fourchette ?? null} repere={repere} />
             </details>
             <details className="reglage">
-              <summary><span>Documents</span><b>{(suivi.documents ?? []).length || "Aucun"}</b></summary>
+              <summary><span>Documents</span><b>{(suivi.documents ?? []).length || "None"}</b></summary>
               <Documents jeton={jeton} documents={suivi.documents ?? []} />
             </details>
             <details className="reglage">
-              <summary><span>Disponibilités</span><b>{(suivi.creneaux ?? []).length ? `${(suivi.creneaux ?? []).length} créneau${(suivi.creneaux ?? []).length > 1 ? "x" : ""}` : "Aucune"}</b></summary>
+              <summary><span>Availability</span><b>{(suivi.creneaux ?? []).length ? `${(suivi.creneaux ?? []).length} time${(suivi.creneaux ?? []).length > 1 ? "s" : ""}` : "None"}</b></summary>
               <Creneaux jeton={jeton} creneaux={suivi.creneaux ?? []} pris={rdvPris} />
             </details>
           </section>
         )}
 
         <section className="interlocuteur">
-          <h2>Votre interlocuteur</h2>
+          <h2>Your contact</h2>
           <div className="personne">
             <p><b>{CONTACT.nom}</b><span>{CONTACT.role}</span></p>
             {(CONTACT.telephone || CONTACT.courriel) && (
@@ -295,22 +295,22 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
               </p>
             )}
           </div>
-          <p className="mention">Shlomo est une intelligence artificielle ; une personne relit son travail et répond de ce qu'elle fait.</p>
-          <p className="mention"><b>Rien à payer avant la vente.</b> La commission est de 5 % du prix, avec un minimum de 5 000 €, seulement si la vente se fait avec un repreneur présenté par Shlomo.</p>
+          <p className="mention">Shlomo is an artificial intelligence; a person reviews its work and answers for what it does.</p>
+          <p className="mention"><b>Nothing to pay before the sale.</b> The fee is 5% of the sale price, with a minimum of £5,000, and only if the business is sold to a buyer introduced by Shlomo.</p>
           <p className="mention">
-            <a href={`mailto:?subject=${encodeURIComponent("Cession de ma société avec Shlomo.ai")}&body=${encodeURIComponent(`Bonjour,\n\nJ'ai confié à Shlomo.ai la recherche d'un repreneur pour ma société. Cette page explique leur méthode, ce qu'ils font et ce qui reste de votre ressort :\n${origine}/expert-comptable\n\nJ'aimerais votre avis.\n`)}`}>En parler à mon expert-comptable</a>
-            {" · "}<a href="/expert-comptable" target="_blank" rel="noreferrer">Voir la page qui lui est destinée</a>
+            <a href={`mailto:?subject=${encodeURIComponent("Selling my business with Shlomo.ai")}&body=${encodeURIComponent(`Hello,\n\nI have asked Shlomo.ai to find a buyer for my business. This page explains how they work, what they do and what remains with you:\n${origine}/accountant\n\nI would value your view.\n`)}`}>Tell my accountant</a>
+            {" · "}<a href="/accountant" target="_blank" rel="noreferrer">See the page written for them</a>
           </p>
         </section>
 
         <section className="journal-agents">
-          <h2>Journal</h2>
+          <h2>Log</h2>
           <ol>
             {suivi.evenements.slice(0, 6).map((e, i) => <li key={i}><time>{heure(e.cree_le)}</time><span>{e.texte}</span></li>)}
           </ol>
           {suivi.evenements.length > 6 && (
             <details className="pli">
-              <summary>Les {suivi.evenements.length - 6} lignes précédentes</summary>
+              <summary>{suivi.evenements.length - 6} earlier lines</summary>
               <ol>{suivi.evenements.slice(6).map((e, i) => <li key={i}><time>{heure(e.cree_le)}</time><span>{e.texte}</span></li>)}</ol>
             </details>
           )}
@@ -318,13 +318,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
 
         <footer className="pied-console">
           <p>
-            {suivi.mandat ? `Mandat de test${suivi.mandat.numero ? ` n° ${String(suivi.mandat.numero).padStart(4, "0")}` : ""}, sans valeur juridique, signé par ${suivi.mandat.signataire} le ${date(suivi.mandat.signe_le)}${suivi.mandat.echeance ? `, valable jusqu'au ${new Date(suivi.mandat.echeance).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" })}` : ""}. ` : ""}
-            {autorise ? "Chaque message est relu par l'équipe Shlomo avant envoi. Vous seul décidez de donner votre nom et de répondre à une offre." : "Pour lancer l'approche, il faudra signer un mandat qui l'autorise."}
+            {suivi.mandat ? `Trial engagement${suivi.mandat.numero ? ` no. ${String(suivi.mandat.numero).padStart(4, "0")}` : ""}, not legally binding, signed by ${suivi.mandat.signataire} on ${date(suivi.mandat.signe_le)}${suivi.mandat.echeance ? `, valid until ${new Date(suivi.mandat.echeance).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" })}` : ""}. ` : ""}
+            {autorise ? "Every message is reviewed by the Shlomo team before it goes out. Only you decide to share your name and to answer an offer." : "To start the approach, you will need to sign an engagement that authorises it."}
           </p>
           <p>
-            {autorise && <a href={`/atelier?d=${jeton}`}>Voir Shlomo préparer les messages</a>}
-            {autorise && suivi.jeton_fiche && <> · <a href={`/fiche?f=${suivi.jeton_fiche}`} target="_blank" rel="noreferrer">Présentation anonyme remise aux repreneurs</a></>}
-            {" · "}Gardez l'adresse de cette page : c'est votre accès.
+            {autorise && <a href={`/atelier?d=${jeton}`}>Watch Shlomo prepare the messages</a>}
+            {autorise && suivi.jeton_fiche && <> · <a href={`/fiche?f=${suivi.jeton_fiche}`} target="_blank" rel="noreferrer">Anonymous summary given to buyers</a></>}
+            {" · "}Keep the address of this page: it is your access.
           </p>
         </footer>
       </main>

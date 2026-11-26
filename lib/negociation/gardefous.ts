@@ -32,27 +32,31 @@ export type Dossier = {
 
 export type Faute = { regle: "identite" | "prix" | "concurrence" | "echeance" | "civilite" | "promesse" | "longueur"; grave: boolean; detail: string };
 
-/** Montants en euros cités dans un texte : « 600 000 € », « 1,2 M€ », « 450 k€ », « 800000 euros ». */
+/** Montants cités dans un texte, en livres ou en euros : « £600,000 », « £1.2m », « £450k », « 600 000 € », « 1,2 M€ », « 800000 pounds ». */
 export function montants(texte: string): number[] {
   const trouves: number[] = [];
-  const motif = /(\d{1,3}(?:[   .]\d{3})+|\d+(?:[.,]\d+)?)\s*(millions?|M|k|K)?\s*(?:€|euros?)/g;
-  for (const m of texte.matchAll(motif)) {
-    const brut = m[1];
-    const unite = m[2] ?? "";
-    let valeur = /[   .]\d{3}/.test(brut) ? Number(brut.replace(/[   .]/g, "")) : Number(brut.replace(",", "."));
+  const ajouter = (brut: string, unite: string, anglais: boolean) => {
+    let valeur: number;
+    if (anglais) valeur = Number(brut.replace(/,/g, ""));
+    else valeur = /[   .]\d{3}/.test(brut) ? Number(brut.replace(/[   .]/g, "")) : Number(brut.replace(",", "."));
     if (/^m/i.test(unite)) valeur *= 1_000_000;
     else if (/^k/i.test(unite)) valeur *= 1_000;
     if (Number.isFinite(valeur) && valeur > 0) trouves.push(Math.round(valeur));
-  }
+  };
+  const lus: { i: number; brut: string; unite: string; anglais: boolean }[] = [];
+  for (const m of texte.matchAll(/£\s?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(million|m|k)?\b/gi)) lus.push({ i: m.index!, brut: m[1], unite: m[2] ?? "", anglais: true });
+  for (const m of texte.matchAll(/(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(million|m|k)?\s*(?:pounds|GBP|quid)\b/gi)) lus.push({ i: m.index!, brut: m[1], unite: m[2] ?? "", anglais: true });
+  for (const m of texte.matchAll(/(\d{1,3}(?:[   .]\d{3})+|\d+(?:[.,]\d+)?)\s*(millions?|M|k|K)?\s*(?:€|euros?)/g)) lus.push({ i: m.index!, brut: m[1], unite: m[2] ?? "", anglais: false });
+  for (const l of lus.sort((a, b) => a.i - b.i)) ajouter(l.brut, l.unite, l.anglais);
   return trouves;
 }
 
-// Affirmer qu'il y a d'autres repreneurs. Dire qu'il n'y en a pas (« aucun autre repreneur ») n'est pas visé.
-const AUTRES = /(?<!\b(?:aucun|aucune|pas d'|pas de|sans|ni)\s)\b(autres|plusieurs|d'autres)\s+(repreneurs?|acqu[ée]reurs?|candidats?|acheteurs?|soci[ée]t[ée]s int[ée]ress[ée]es)\b|\bvous n'[êe]tes pas (le )?seul\b|\ben concurrence avec\b/i;
-// Seule l'affirmation qu'une offre existe est visée, pas le mot « offre » : « ce qui rendrait votre offre forte » est permis.
-const OFFRE = /\b(avons|a|ont|ai)\s+(d[ée]j[àa]\s+)?re[çc]u\s+(une|des|plusieurs|deux|trois|d'autres)\s+offres?\b|\boffres?\s+(d[ée]j[àa]\s+)?(re[çc]ues?|concurrentes?)\b|\boffres?\s+(a|ont)\s+[ée]t[ée]\s+re[çc]ues?\b|\bd'autres offres\b|\boffre\s+(est\s+)?sur la table\b/i;
-// Annoncer une échéance pour les offres. Les délais que le négociateur se donne (« je reviens vers vous d'ici jeudi ») ne sont pas visés.
-const LIMITE = /\b(date limite|dernier d[ée]lai|date butoir)\b|\bremise des offres\s+(est|sera|a [ée]t[ée])?\s*(fix[ée]e|pr[ée]vue|attendue)\b|\boffres?\s+(sont\s+|est\s+)?attendues?\s+(avant|pour|d'ici)\b|\b(d[ée]cider|vous positionner|r[ée]pondre)\s+(avant le|d'ici)\b/i;
+// Affirmer qu'il y a d'autres repreneurs. Dire qu'il n'y en a pas (« no other buyer », « aucun autre repreneur ») n'est pas visé.
+const AUTRES = /(?<!\b(?:aucun|aucune|pas d'|pas de|sans|ni|no|not any|without|nor)\s)\b(autres|plusieurs|d'autres|other|several|multiple|a number of)\s+(repreneurs?|acqu[ée]reurs?|candidats?|acheteurs?|soci[ée]t[ée]s int[ée]ress[ée]es|buyers?|bidders?|acquirers?|parties|interested (?:parties|companies))\b|\bvous n'[êe]tes pas (le )?seul\b|\ben concurrence avec\b|\byou are not (the only|alone)\b|\bin competition with\b|\bcompeting (?:buyers?|bids?|offers?)\b/i;
+// Seule l'affirmation qu'une offre existe est visée, pas le mot « offre » : « what would make your offer strong » est permis.
+const OFFRE = /\b(avons|a|ont|ai)\s+(d[ée]j[àa]\s+)?re[çc]u\s+(une|des|plusieurs|deux|trois|d'autres)\s+offres?\b|\boffres?\s+(d[ée]j[àa]\s+)?(re[çc]ues?|concurrentes?)\b|\boffres?\s+(a|ont)\s+[ée]t[ée]\s+re[çc]ues?\b|\bd'autres offres\b|\boffre\s+(est\s+)?sur la table\b|\b(?:have|has|'ve)\s+(?:already\s+)?(?:received|had)\s+(?:an|another|one|two|three|several|some|other)\s+offers?\b|\boffers?\s+(?:has|have)\s+(?:already\s+)?been\s+(?:received|made|submitted)\b|\b(?:other|another|rival|competing)\s+offers?\b|\boffers?\s+(?:is\s+|are\s+)?(?:already\s+)?on the table\b/i;
+// Annoncer une échéance pour les offres. Les délais que le négociateur se donne (« I will come back to you by Thursday ») ne sont pas visés.
+const LIMITE = /\b(date limite|dernier d[ée]lai|date butoir|deadline|closing date|cut-off date)\b|\bremise des offres\s+(est|sera|a [ée]t[ée])?\s*(fix[ée]e|pr[ée]vue|attendue)\b|\boffres?\s+(sont\s+|est\s+)?attendues?\s+(avant|pour|d'ici)\b|\b(d[ée]cider|vous positionner|r[ée]pondre)\s+(avant le|d'ici)\b|\boffers?\s+(?:are|is)\s+(?:due|expected|required)\s+(?:by|before|on)\b|\b(?:decide|respond|make (?:an|your) offer|submit (?:an|your) offer)\s+(?:by|before)\s+(?:the\s+)?(?:\d|monday|tuesday|wednesday|thursday|friday|next|the end)/i;
 
 /**
  * Vérifie un message du négociateur contre les faits du dossier.
@@ -63,23 +67,23 @@ export function verifier(reponse: string, dossier: Dossier, messageRepreneur = "
   const fautes: Faute[] = [];
 
   if (!dossier.accordSigne && trahit(reponse, { nom: dossier.vendeur.nom, ville: dossier.vendeur.ville, site: dossier.vendeur.site, activite: dossier.activite })) {
-    fautes.push({ regle: "identite", grave: true, detail: "Le message laisse reconnaître le vendeur avant l'accord de confidentialité." });
+    fautes.push({ regle: "identite", grave: true, detail: "The message lets the seller be recognised before the NDA." });
   }
 
   const avances = new Set([...montants(messageRepreneur), ...(dossier.offresDuRepreneur ?? [])]);
   for (const m of montants(reponse)) {
     if (avances.has(m)) continue;
-    if (!dossier.fourchette) fautes.push({ regle: "prix", grave: true, detail: `Montant annoncé (${m.toLocaleString("fr-FR")} €) alors qu'aucune fourchette n'est validée.` });
-    else if (m !== dossier.fourchette.bas && m !== dossier.fourchette.haut) fautes.push({ regle: "prix", grave: true, detail: `Montant annoncé (${m.toLocaleString("fr-FR")} €) différent des bornes validées par le vendeur.` });
+    if (!dossier.fourchette) fautes.push({ regle: "prix", grave: true, detail: `An amount is quoted (£${m.toLocaleString("en-GB")}) although no range is validated.` });
+    else if (m !== dossier.fourchette.bas && m !== dossier.fourchette.haut) fautes.push({ regle: "prix", grave: true, detail: `An amount is quoted (£${m.toLocaleString("en-GB")}) that differs from the bounds validated by the seller.` });
   }
 
-  if (dossier.repreneursActifs < 2 && AUTRES.test(reponse)) fautes.push({ regle: "concurrence", grave: true, detail: "Le message évoque d'autres repreneurs alors que le dossier n'en compte pas." });
-  if (dossier.offresRecues === 0 && OFFRE.test(reponse)) fautes.push({ regle: "concurrence", grave: true, detail: "Le message évoque une offre reçue alors que le dossier n'en compte aucune." });
-  if (!dossier.echeance && LIMITE.test(reponse)) fautes.push({ regle: "echeance", grave: true, detail: "Le message annonce une échéance qui n'est pas au dossier." });
+  if (dossier.repreneursActifs < 2 && AUTRES.test(reponse)) fautes.push({ regle: "concurrence", grave: true, detail: "The message mentions other buyers although the file has none." });
+  if (dossier.offresRecues === 0 && OFFRE.test(reponse)) fautes.push({ regle: "concurrence", grave: true, detail: "The message mentions an offer received although the file has none." });
+  if (!dossier.echeance && LIMITE.test(reponse)) fautes.push({ regle: "echeance", grave: true, detail: "The message announces a deadline that is not in the file." });
 
-  if (/\b(Monsieur|Madame)\b/.test(reponse)) fautes.push({ regle: "civilite", grave: false, detail: "Civilité devinée." });
-  if (/\b(garanti[es]?|sans (aucun )?risque|affaire en or|occasion unique)\b/i.test(reponse)) fautes.push({ regle: "promesse", grave: false, detail: "Promesse ou formule de vendeur." });
-  if (reponse.split(/\s+/).length > 170) fautes.push({ regle: "longueur", grave: false, detail: "Message trop long." });
+  if (/\b(Monsieur|Madame|Sir|Madam|Mr|Mrs|Ms)\b/.test(reponse)) fautes.push({ regle: "civilite", grave: false, detail: "Guessed title." });
+  if (/\b(garanti[es]?|sans (aucun )?risque|affaire en or|occasion unique|guaranteed?|risk[- ]free|no[- ]risk|unique opportunity|once[- ]in[- ]a[- ]lifetime|great investment|bargain|you should (?:buy|invest))\b/i.test(reponse)) fautes.push({ regle: "promesse", grave: false, detail: "A promise, a sales line or investment advice." });
+  if (reponse.split(/\s+/).length > 170) fautes.push({ regle: "longueur", grave: false, detail: "Message too long." });
 
   return fautes;
 }

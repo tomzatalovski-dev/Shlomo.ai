@@ -1,22 +1,22 @@
 import type { Metadata } from "next";
 import { lireAccord, lireBriefingRepreneur } from "@/lib/base";
 import { REGIONS } from "@/lib/fiche";
+import { REGIONS_UK } from "@/lib/uk/lieux";
 import Signer from "./Signer";
 import { Creneau, DeposerOffre } from "./Suite";
-import { direCreneau, euros, poids } from "@/lib/creneaux";
+import { dateHeureUK as date, direCreneau, livres, poids } from "@/lib/creneaux";
 
 export const dynamic = "force-dynamic";
 // L'adresse contient le jeton propre à ce repreneur : ni indexation, ni fuite vers d'autres sites.
-export const metadata: Metadata = { title: "Une société à reprendre — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "A business to acquire — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 const ARTICLES = [
-  { titre: "Objet", texte: "Shlomo.ai vous communique des informations sur une société à céder, à commencer par son nom, afin que vous puissiez étudier son rachat. Ces informations ne servent à rien d'autre." },
-  { titre: "Confidentialité", texte: "Vous ne révélez à personne que cette société est à céder, ni les informations reçues, sauf à vos conseils tenus au même secret. Cet engagement dure deux ans." },
-  { titre: "Pas de contact direct", texte: "Vous ne contactez ni le cédant, ni ses salariés, ni ses clients, ni ses fournisseurs au sujet de la cession sans passer par Shlomo.ai." },
-  { titre: "Si vous ne donnez pas suite", texte: "Vous détruisez les documents reçus et vous n'utilisez pas les informations contre la société, notamment pour démarcher ses clients ou recruter ses salariés." },
+  { titre: "Purpose", texte: "Shlomo.ai gives you information about a business for sale, starting with its name, so that you can consider acquiring it. The information is to be used for nothing else." },
+  { titre: "Confidentiality", texte: "You tell no one that this business is for sale, and share none of the information you receive, except with your advisers, who are bound by the same duty. This undertaking lasts two years." },
+  { titre: "No direct contact", texte: "You do not contact the seller, its employees, its customers or its suppliers about the sale other than through Shlomo.ai." },
+  { titre: "If you do not proceed", texte: "You destroy the documents you received and do not use the information against the business, in particular to approach its customers or recruit its employees." },
 ];
 
-const date = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
 /** Accord de confidentialité d'un repreneur. Le nom du cédant ne s'affiche qu'après signature et feu vert du cédant. */
 export default async function Page({ searchParams }: { searchParams: Promise<{ a?: string }> }) {
@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   // Le briefing écrit pour ce repreneur : anonyme, lisible avant toute signature.
   const b = a ? await lireBriefingRepreneur(jeton).catch(() => null) : null;
   const brief = b && (b.pourquoiVous?.length || b.societe?.length) ? b : null;
-  const cession = a ? [a.cession.activite, REGIONS[a.cession.region ?? ""], a.cession.effectif].filter(Boolean).join(" · ") : "";
+  const cession = a ? [a.cession.activite, REGIONS_UK[a.cession.region ?? ""] ?? REGIONS[a.cession.region ?? ""], a.cession.effectif].filter(Boolean).join(" · ") : "";
 
   return (
     <div className="page">
@@ -33,94 +33,94 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
       <div className="corps seul contrat-page">
         <main className="resultat">
           {!a ? (
-            <><h1>Cet accord n'est pas disponible.</h1><p className="sous">Le lien est incomplet, ou la société n'est plus à céder.</p></>
+            <><h1>This page is not available.</h1><p className="sous">The link is incomplete, or the business is no longer for sale.</p></>
           ) : (
             <>
               <div>
-                <h1>{a.cedant ? "Voici la société à céder." : a.accord ? "Accord signé." : brief ? "Une société à reprendre, choisie pour vous." : "Un accord, puis le nom."}</h1>
+                <h1>{a.cedant ? "Here is the business for sale." : a.accord ? "NDA signed." : brief ? "A business to acquire, chosen for you." : "An NDA, then the name."}</h1>
                 <p className="sous">
                   {a.cedant
-                    ? "Vous avez signé l'accord de confidentialité et le cédant a donné son feu vert."
+                    ? "You have signed the confidentiality agreement and the seller has given the go-ahead."
                     : a.accord
                       ? a.revelation === "refusee"
-                        ? "Le cédant n'a pas souhaité que son nom vous soit communiqué. L'équipe Shlomo revient vers vous."
-                        : "Le cédant est prévenu. Son nom s'affichera sur cette page dès qu'il aura donné son feu vert : gardez cette adresse."
+                        ? "The seller has chosen not to share its name with you. The Shlomo team will be in touch."
+                        : "The seller has been told. Its name will appear on this page as soon as it gives the go-ahead: keep this address."
                       : brief
-                        ? brief.accroche || "Shlomo a comparé cette société à celles qui pourraient la reprendre. Voici pourquoi la vôtre est sur la liste."
-                        : "Une page, quatre articles. Le cédant ne se nomme qu'auprès des repreneurs qui s'engagent à la discrétion."}
+                        ? brief.accroche || "Shlomo compared this business with the companies that could acquire it. Here is why yours is on the list."
+                        : "One page, four clauses. The seller only names itself to buyers who commit to discretion."}
                 </p>
               </div>
 
               {brief && !a.cedant && (
                 <div className="carte brief apparait">
                   {brief.pourquoiVous.length > 0 && (
-                    <section><h3>Pourquoi vous</h3><ul>{brief.pourquoiVous.map((x) => <li key={x}>{x}</li>)}</ul></section>
+                    <section><h3>Why you</h3><ul>{brief.pourquoiVous.map((x) => <li key={x}>{x}</li>)}</ul></section>
                   )}
                   {brief.societe.length > 0 && (
-                    <section><h3>La société, sans son nom</h3><ul className="serre">{brief.societe.map((x) => <li key={x}>{x}</li>)}</ul></section>
+                    <section><h3>The business, without its name</h3><ul className="serre">{brief.societe.map((x) => <li key={x}>{x}</li>)}</ul></section>
                   )}
                   {brief.rapprochement.length > 0 && (
-                    <section><h3>Ce que le rachat donnerait</h3><ul>{brief.rapprochement.map((x) => <li key={x}>{x}</li>)}</ul></section>
+                    <section><h3>What the acquisition would give you</h3><ul>{brief.rapprochement.map((x) => <li key={x}>{x}</li>)}</ul></section>
                   )}
-                  {brief.comparables && <section><h3>Ce que des fonds comparables se sont vendus</h3><p className="mention">{brief.comparables}</p></section>}
+                  {brief.comparables && <section><h3>What comparable businesses sold for</h3><p className="mention">{brief.comparables}</p></section>}
                   <p className="mention">
-                    Shlomo.ai agit pour le compte du cédant. Les chiffres viennent des comptes publiés et sont arrondis ; les raisons sont une analyse rédigée par une intelligence artificielle à partir de sources publiques, pas un conseil d'achat.
-                    {a.accord ? "" : " Le nom de la société vous est communiqué après signature de l'accord ci-dessous et feu vert du cédant."}
+                    Shlomo.ai acts for the seller. Figures come from accounts filed at Companies House and are rounded; the reasons are an analysis written by an artificial intelligence from public sources, not investment advice.
+                    {a.accord ? "" : " The name of the business is shared with you once you have signed the agreement below and the seller has given the go-ahead."}
                   </p>
                 </div>
               )}
 
               {a.cedant && (
                 <div className="carte apparait">
-                  <p className="source">Société à céder</p>
+                  <p className="source">Business for sale</p>
                   <p className="message"><b style={{ fontSize: 22 }}>{a.cedant.nom}</b></p>
-                  <p className="message">{[a.cedant.ville, `SIREN ${a.cedant.siren}`].filter(Boolean).join(" · ")}</p>
+                  <p className="message">{[a.cedant.ville, `Company number ${a.cedant.siren}`].filter(Boolean).join(" · ")}</p>
                   <div className="actions">
-                    <a className="lien" href={`https://annuaire-entreprises.data.gouv.fr/entreprise/${a.cedant.siren}`} target="_blank" rel="noreferrer">Fiche publique</a>
-                    {a.cedant.site && <a className="lien" href={a.cedant.site.startsWith("http") ? a.cedant.site : `https://${a.cedant.site}`} target="_blank" rel="noreferrer">Site</a>}
+                    <a className="lien" href={`https://find-and-update.company-information.service.gov.uk/company/${a.cedant.siren}`} target="_blank" rel="noreferrer">Companies House record</a>
+                    {a.cedant.site && <a className="lien" href={a.cedant.site.startsWith("http") ? a.cedant.site : `https://${a.cedant.site}`} target="_blank" rel="noreferrer">Website</a>}
                   </div>
-                  <p className="source">Ces informations sont couvertes par l'accord que vous avez signé.</p>
+                  <p className="source">This information is covered by the agreement you signed.</p>
                 </div>
               )}
 
               {a.cedant && a.dossier && (
                 <>
                   <div className="carte">
-                    <p className="message"><b>Le dossier.</b>{a.dossier.fourchette ? ` Prix annoncé par le cédant : ${euros(a.dossier.fourchette.bas)} à ${euros(a.dossier.fourchette.haut)}.` : " Le cédant n'a pas encore annoncé de prix."}</p>
+                    <p className="message"><b>The file.</b>{a.dossier.fourchette ? ` Price range given by the seller: ${livres(a.dossier.fourchette.bas)} to ${livres(a.dossier.fourchette.haut)}.` : " The seller has not given a price range yet."}</p>
                     {a.dossier.documents.length > 0 ? (
                       <div>
                         {a.dossier.documents.map((d) => (
                           <div key={d.id} className="ligne">
                             <span className="quoi"><b><a href={`/api/document?a=${jeton}&id=${d.id}`}>{d.nom}</a></b><small>{poids(d.taille)}</small></span>
-                            <span className="ou"><a className="lien" href={`/api/document?a=${jeton}&id=${d.id}`}>Télécharger</a></span>
+                            <span className="ou"><a className="lien" href={`/api/document?a=${jeton}&id=${d.id}`}>Download</a></span>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <p className="source">Le cédant n'a pas encore déposé de documents. Ils apparaîtront ici.</p>
+                      <p className="source">The seller has not uploaded any documents yet. They will appear here.</p>
                     )}
-                    <p className="source">Chaque téléchargement est signalé au cédant. Ces documents sont couverts par l'accord que vous avez signé.</p>
+                    <p className="source">The seller is told about every download. These documents are covered by the agreement you signed.</p>
                   </div>
 
                   <div className="carte">
                     {a.dossier.rendez_vous ? (
-                      <p className="message"><b>Rendez-vous avec le cédant : {direCreneau(a.dossier.rendez_vous)}.</b> L'équipe Shlomo vous confirme le lieu ou le lien de visioconférence.</p>
+                      <p className="message"><b>Meeting with the seller: {direCreneau(a.dossier.rendez_vous)}.</b> The Shlomo team will confirm the place or the video link.</p>
                     ) : a.dossier.creneaux.length > 0 ? (
                       <>
-                        <p className="message"><b>Rencontrer le cédant.</b> Choisissez l'une de ses disponibilités.</p>
+                        <p className="message"><b>Meet the seller.</b> Pick one of the times it has offered.</p>
                         <Creneau jeton={jeton} creneaux={a.dossier.creneaux} />
                       </>
                     ) : (
-                      <p className="message"><b>Rencontrer le cédant.</b> Il n'a pas encore indiqué ses disponibilités : l'équipe Shlomo revient vers vous.</p>
+                      <p className="message"><b>Meet the seller.</b> It has not given its availability yet: the Shlomo team will be in touch.</p>
                     )}
                   </div>
 
                   <div className="carte">
-                    <p className="message"><b>Votre offre.</b> {(a.dossier?.offres ?? []).some((o) => o.reponse === "acceptee") ? "Le cédant l'a acceptée. L'équipe Shlomo vous contacte pour organiser la suite." : (a.dossier?.offres ?? []).length ? "Le cédant y répond sur cette page." : "Quand vous êtes prêt, déposez un prix et vos conditions."}</p>
+                    <p className="message"><b>Your offer.</b> {(a.dossier?.offres ?? []).some((o) => o.reponse === "acceptee") ? "The seller has accepted it. The Shlomo team will contact you to arrange the next steps." : (a.dossier?.offres ?? []).length ? "The seller answers on this page." : "When you are ready, submit a price and your terms."}</p>
                     {a.dossier.offres.map((o) => (
                       <div key={o.id} className="ligne">
-                        <span className="quoi"><b>{euros(o.prix)}</b><small>{[o.financement, o.calendrier, o.conditions].filter(Boolean).join(" · ")}</small></span>
-                        <span className="ou"><b className={o.reponse === "acceptee" ? "etat fort" : "etat"}>{o.reponse === "acceptee" ? "Acceptée par le cédant" : o.reponse === "refusee" ? "Refusée par le cédant" : o.reponse === "a_ameliorer" ? "Le cédant attend mieux" : "En attente de sa réponse"}</b></span>
+                        <span className="quoi"><b>{livres(o.prix)}</b><small>{[o.financement, o.calendrier, o.conditions].filter(Boolean).join(" · ")}</small></span>
+                        <span className="ou"><b className={o.reponse === "acceptee" ? "etat fort" : "etat"}>{o.reponse === "acceptee" ? "Accepted by the seller" : o.reponse === "refusee" ? "Declined by the seller" : o.reponse === "a_ameliorer" ? "The seller is looking for a better offer" : "Awaiting the seller's answer"}</b></span>
                       </div>
                     ))}
                     {!a.dossier.offres.some((o) => o.reponse === "acceptee") && <DeposerOffre jeton={jeton} deja={a.dossier.offres.length > 0} />}
@@ -131,22 +131,22 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
               <article className="contrat">
                 <header className="contrat-tete">
                   <div>
-                    <p className="surtitre">Accord de confidentialité</p>
-                    <p className="date">{a.accord ? `Signé le ${date(a.accord.signe_le)}` : cession}</p>
+                    <p className="surtitre">Confidentiality agreement</p>
+                    <p className="date">{a.accord ? `Signed on ${date(a.accord.signe_le)}` : cession}</p>
                   </div>
-                  <span className="essai">Version d'essai, sans valeur juridique</span>
+                  <span className="essai">Trial version, not legally binding</span>
                 </header>
                 <div className="parties">
-                  <div><span>Le repreneur</span><b>{a.repreneur}</b><small>{a.accord ? [a.accord.signataire, a.accord.qualite].filter(Boolean).join(", ") : "Représenté par le signataire"}</small></div>
-                  <div><span>Pour le compte du cédant</span><b>Shlomo.ai</b><small>{a.cedant ? a.cedant.nom : "Société nommée après signature et accord du cédant"}</small></div>
+                  <div><span>The buyer</span><b>{a.repreneur}</b><small>{a.accord ? [a.accord.signataire, a.accord.qualite].filter(Boolean).join(", ") : "Represented by the signatory"}</small></div>
+                  <div><span>On behalf of the seller</span><b>Shlomo.ai</b><small>{a.cedant ? a.cedant.nom : "Named once you have signed and the seller agrees"}</small></div>
                 </div>
                 <ol className="articles">
                   {ARTICLES.map((x, i) => (
-                    <li key={x.titre}><span className="numero">Article {i + 1}</span><div><b>{x.titre}</b><p>{x.texte}</p></div></li>
+                    <li key={x.titre}><span className="numero">Clause {i + 1}</span><div><b>{x.titre}</b><p>{x.texte}</p></div></li>
                   ))}
                 </ol>
                 {a.accord ? (
-                  <div className="paraphe rempli"><span className="trace-signature">{a.accord.signataire}</span><small>Signé électroniquement par {a.accord.signataire}, le {date(a.accord.signe_le)}</small></div>
+                  <div className="paraphe rempli"><span className="trace-signature">{a.accord.signataire}</span><small>Signed electronically by {a.accord.signataire}, on {date(a.accord.signe_le)}</small></div>
                 ) : (
                   <Signer jeton={jeton} decideur={a.decideur ?? ""} />
                 )}

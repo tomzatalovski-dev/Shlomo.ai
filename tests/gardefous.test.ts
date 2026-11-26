@@ -57,4 +57,22 @@ describe("garde-fous du négociateur", () => {
     expect(fautes.map((f) => f.regle)).toEqual(["civilite", "promesse"]);
     expect(fautes.some((f) => f.grave)).toBe(false);
   });
+  it("lit les livres et arrête les mêmes fautes en anglais", () => {
+    expect(montants("between £600,000 and £1.2m, or £450k, or 800000 pounds")).toEqual([600_000, 1_200_000, 450_000, 800_000]);
+    expect(montants("15 minutes, 10 to 19 employees, on 26 November 2026")).toEqual([]);
+    expect(regles("Thank you for coming back to me. The range validated by the owner runs from £600,000 to £1,200,000. The name is given once the NDA is signed.")).toEqual([]);
+    expect(regles("The owner would accept £500,000.")).toContain("prix");
+    expect(regles("I will pass your proposal of £300,000 to the owner.", dossier, "I would offer £300,000, no more.")).toEqual([]);
+    expect(regles("It is Morel, based in Annecy.")).toContain("identite");
+    expect(regles("You are not the only one looking at this.")).toContain("concurrence");
+    expect(regles("Several buyers have already booked a meeting.")).toContain("concurrence");
+    expect(regles("We have already received an offer.")).toContain("concurrence");
+    expect(regles("The deadline is Friday.")).toContain("echeance");
+    expect(regles("Offers are due by 30 November.")).toContain("echeance");
+    expect(regles("So far no other buyer is in discussion. I will come back to you by Thursday, and I suggest a call before the 20th.")).toEqual([]);
+    expect(regles("Here is what would make your offer strong: a clear timetable. You can make an offer after the NDA.")).toEqual([]);
+    const fautes = verifier("Dear Sir, this is a unique opportunity and a great investment.", dossier);
+    expect(fautes.map((f) => f.regle)).toEqual(["civilite", "promesse"]);
+    expect(fautes.some((f) => f.grave)).toBe(false);
+  });
 });

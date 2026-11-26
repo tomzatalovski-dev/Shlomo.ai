@@ -9,16 +9,16 @@ const repreneur = { siren: "887050391", nom: "ETABLISSEMENTS PIERRE GIRAUD", act
 describe("briefings", () => {
   it("décrit le cédant sans le nommer ni le situer", () => {
     const lignes = societeAnonyme(vendeur, 2026);
-    expect(lignes).toEqual(["Travaux de menuiserie bois et PVC", "Installée en Auvergne-Rhône-Alpes", "Équipe de 10 à 19 salariés", "Plus de 10 ans d'activité", "Chiffre d'affaires d'environ 1,8 M€ en 2024", "Résultat net positif en 2024"]);
+    expect(lignes).toEqual(["Travaux de menuiserie bois et PVC", "Based in Auvergne-Rhône-Alpes", "Team of 10 to 19 employees", "Trading for over 10 years", "Turnover of about £1.8m in 2024", "Profitable in 2024"]);
     expect(lignes.some((l) => nomme(l, interditsDe(vendeur)))).toBe(false);
   });
   it("chiffre le rapprochement en valeurs arrondies", () => {
     expect(arrondi(1_840_000)).toBe(1_800_000);
-    expect(rapprochement(vendeur, repreneur)[0]).toBe("Votre chiffre d'affaires passerait d'environ 9,3 M€ à environ 11,1 M€");
-    expect(rapprochement({ ...vendeur, finances: [] }, repreneur)).toEqual(["Une équipe de 10 à 19 salariés déjà en place rejoindrait la vôtre", "Un site de plus dans votre région, Auvergne-Rhône-Alpes"]);
+    expect(rapprochement(vendeur, repreneur)[0]).toBe("Your turnover would go from about £9.3m to about £11.1m");
+    expect(rapprochement({ ...vendeur, finances: [] }, repreneur)).toEqual(["An established team of 10 to 19 would join yours", "One more site in your region, Auvergne-Rhône-Alpes"]);
   });
   it("dit qui est le repreneur d'après ses comptes", () => {
-    expect(quiIlEst({ societe: repreneur, nom: repreneur.nom, raisons: [], signaux: [] }, 2026)).toEqual(["50 à 99 salariés, 2 établissements", "Chiffre d'affaires de 9,3 M€ en 2024", "Résultat net de 830 k€ en 2024", "Créée en 1982"]);
+    expect(quiIlEst({ societe: repreneur, nom: repreneur.nom, raisons: [], signaux: [] }, 2026)).toEqual(["50 to 99 employees, 2 sites", "Turnover of £9.3m in 2024", "Net profit of £830k in 2024", "Incorporated in 1982"]);
   });
   it("refuse ce qui nomme le cédant ou avance un chiffre inconnu", () => {
     const interdits = interditsDe(vendeur);

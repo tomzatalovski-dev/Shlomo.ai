@@ -21,27 +21,27 @@ export function Creneaux({ jeton, creneaux, pris }: { jeton: string; creneaux: s
     if (rep?.ok) {
       setOuvert(false);
       routeur.refresh();
-    } else setErreur("Ces dates n'ont pas pu être enregistrées. Réessayez.");
+    } else setErreur("These dates could not be saved. Please try again.");
   }
 
   if (!ouvert) {
     return (
       <div className="carte">
-        <p className="message"><b>Vos disponibilités pour une rencontre.</b> Les repreneurs à qui vous avez communiqué votre nom en choisissent une.</p>
+        <p className="message"><b>Your availability for a meeting.</b> Buyers you have shared your name with pick one.</p>
         <ul className="faits">
           {creneaux.map((c) => {
             const qui = pris.find((p) => p.creneau === c);
-            return <li key={c}>{direCreneau(c)}{qui ? `, choisi par ${qui.nom}` : ""}</li>;
+            return <li key={c}>{direCreneau(c)}{qui ? `, picked by ${qui.nom}` : ""}</li>;
           })}
         </ul>
-        <div className="actions"><button type="button" className="lien" onClick={() => setOuvert(true)}>Modifier</button></div>
+        <div className="actions"><button type="button" className="lien" onClick={() => setOuvert(true)}>Change</button></div>
       </div>
     );
   }
 
   return (
     <div className="carte">
-      <p className="message"><b>Quand pouvez-vous rencontrer un repreneur ?</b> Donnez jusqu'à trois dates. Elles ne sont montrées qu'aux repreneurs à qui vous avez communiqué votre nom.</p>
+      <p className="message"><b>When can you meet a buyer?</b> Give up to three dates. They are only shown to buyers you have shared your name with.</p>
       <div className="trois-champs">
         {saisie.map((v, i) => (
           <div key={i} className="champ">
@@ -52,8 +52,8 @@ export function Creneaux({ jeton, creneaux, pris }: { jeton: string; creneaux: s
       </div>
       {erreur && <p className="message alerte" role="alert">{erreur}</p>}
       <div className="actions">
-        <button type="button" className="bouton petit" disabled={etat === "envoi" || (propres.length === 0 && creneaux.length === 0)} onClick={valider}>{etat === "envoi" ? "Enregistrement…" : propres.length ? `Enregistrer ${propres.length} date${propres.length > 1 ? "s" : ""}` : "Retirer mes dates"}</button>
-        {creneaux.length > 0 && <button type="button" className="lien" onClick={() => setOuvert(false)}>Annuler</button>}
+        <button type="button" className="bouton petit" disabled={etat === "envoi" || (propres.length === 0 && creneaux.length === 0)} onClick={valider}>{etat === "envoi" ? "Saving…" : propres.length ? `Save ${propres.length} date${propres.length > 1 ? "s" : ""}` : "Remove my dates"}</button>
+        {creneaux.length > 0 && <button type="button" className="lien" onClick={() => setOuvert(false)}>Cancel</button>}
       </div>
     </div>
   );

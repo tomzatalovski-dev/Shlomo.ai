@@ -7,7 +7,7 @@ import { chercherSociete } from "@/lib/registre";
 import Imprimer from "./Imprimer";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Lettre — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Letter — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 /**
  * La lettre papier d'un repreneur, réservée aux fondateurs : le message préparé et relu, avec le lien court vers la page écrite pour lui.
@@ -24,9 +24,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const origine = `${entetes.get("x-forwarded-proto") ?? "https"}://${entetes.get("host") ?? "shlomo-ai.vercel.app"}`;
   const lien = lienCourt(origine, e.code_court);
   // Le même texte que le courriel, sans la ligne de désinscription propre au courriel.
-  const texte = composerPremier(p.message, lien).texte.replace(/\n\nPour ne plus recevoir[^\n]*$/, "").replace(/ ?Pour ne plus être contacté, répondez STOP[^\n]*/i, "");
+  const texte = composerPremier(p.message, lien).texte.replace(/\n\nTo stop receiving[^\n]*$/, "").replace(/ ?(?:To stop being contacted, reply STOP|Pour ne plus être contacté, répondez STOP)[^\n]*/i, "");
   const societe = await chercherSociete(siren).catch(() => null);
-  const aujourdhui = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
+  const aujourdhui = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" });
 
   return (
     <main className="lettre-papier">
@@ -38,11 +38,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
           {nomLisible(p.nom)}<br />
           {societe?.adresse ? <>{societe.adresse}</> : direVille(p.ville ?? undefined)}
         </p>
-        <p className="date">Le {aujourdhui}</p>
+        <p className="date">{aujourdhui}</p>
       </header>
-      <p className="objet">Objet : une société à reprendre dans votre métier. Confidentiel.</p>
+      <p className="objet">Private and confidential: a business for sale in your trade</p>
       <div className="texte">{texte}</div>
-      {process.env.CONTACT_COURRIEL && <footer>Si vous ne souhaitez plus recevoir de courrier de notre part, écrivez à {process.env.CONTACT_COURRIEL} : nous ne vous écrirons plus.</footer>}
+      {process.env.CONTACT_COURRIEL && <footer>If you would rather not hear from us again, write to {process.env.CONTACT_COURRIEL} and we will not contact you again.</footer>}
     </main>
   );
 }

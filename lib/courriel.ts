@@ -33,6 +33,6 @@ export async function prevenirVendeur(jetonAccord: string, origine: string, suje
   if (!courrielActif() || !process.env.CLE_SERVEUR) return;
   try {
     const c = await contactVendeur(process.env.CLE_SERVEUR, jetonAccord);
-    if (c?.courriel) await envoyer(c.courriel, sujet(c.repreneur), `${texte(c.repreneur)}\n\nVotre suivi : ${origine}/suivi?d=${c.jeton}`);
+    if (c?.courriel) await envoyer(c.courriel, sujet(c.repreneur), `${texte(c.repreneur)}\n\nYour dashboard: ${origine}/suivi?d=${c.jeton}`);
   } catch {}
 }

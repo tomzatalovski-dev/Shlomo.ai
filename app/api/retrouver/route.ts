@@ -19,7 +19,7 @@ export async function POST(requete: Request) {
   try {
     const liens = (await liensParCourriel(process.env.CLE_SERVEUR, courriel)) ?? [];
     const origine = new URL(requete.url).origin;
-    if (liens.length) await envoyer(courriel, "Votre lien de suivi Shlomo", `Bonjour,\n\nVoici ${liens.length > 1 ? "vos liens" : "votre lien"} de suivi :\n${liens.map((l) => `${l.nom} : ${origine}/suivi?d=${l.jeton}`).join("\n")}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.`);
+    if (liens.length) await envoyer(courriel, "Your Shlomo dashboard link", `Hello,\n\nHere ${liens.length > 1 ? "are your dashboard links" : "is your dashboard link"}:\n${liens.map((l) => `${l.nom}: ${origine}/suivi?d=${l.jeton}`).join("\n")}\n\nIf you did not ask for this, ignore this message.`);
   } catch {}
   return Response.json({ fait: true });
 }

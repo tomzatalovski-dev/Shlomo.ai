@@ -3,10 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Offre } from "@/lib/base";
-import { euros } from "@/lib/creneaux";
+import { jourUK as jour, livres as euros } from "@/lib/creneaux";
 
-const REPONSE = { acceptee: "Vous avez accepté cette offre", refusee: "Vous avez refusé cette offre", a_ameliorer: "Vous avez demandé une meilleure offre" } as const;
-const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+const REPONSE = { acceptee: "You accepted this offer", refusee: "You declined this offer", a_ameliorer: "You asked for a better offer" } as const;
 
 /** Les offres reçues, côte à côte. Le vendeur répond lui-même : personne n'accepte ni ne refuse un prix à sa place. */
 export function Offres({ jeton, offres, fourchette }: { jeton: string; offres: { nom: string; offre: Offre }[]; fourchette: { bas: number; haut: number } | null }) {
@@ -30,38 +29,38 @@ export function Offres({ jeton, offres, fourchette }: { jeton: string; offres: {
   return (
     <div className={enAttente ? "carte decider" : "carte"}>
       <p className="message">
-        <b>{enAttente ? (enAttente > 1 ? `${enAttente} offres attendent votre réponse.` : "Une offre attend votre réponse.") : offres.length > 1 ? "Les offres reçues." : "L'offre reçue."}</b>
-        {fourchette ? ` Votre fourchette : ${euros(fourchette.bas)} à ${euros(fourchette.haut)}.` : ""} Vous seul acceptez ou refusez un prix.
+        <b>{enAttente ? (enAttente > 1 ? `${enAttente} offers are waiting for your answer.` : "An offer is waiting for your answer.") : offres.length > 1 ? "Offers received." : "Offer received."}</b>
+        {fourchette ? ` Your range: ${euros(fourchette.bas)} to ${euros(fourchette.haut)}.` : ""} Only you accept or decline a price.
       </p>
       <div className="offres">
         {offres.map(({ nom, offre: o }) => (
           <div key={o.id} className={o.reponse ? "offre repondue" : "offre"}>
-            <small>{nom}, le {jour(o.deposee_le)}</small>
+            <small>{nom}, {jour(o.deposee_le)}</small>
             <b className="prix">{euros(o.prix)}</b>
             <dl>
-              {o.financement && <div><dt>Financement</dt><dd>{o.financement}</dd></div>}
-              {o.calendrier && <div><dt>Calendrier</dt><dd>{o.calendrier}</dd></div>}
+              {o.financement && <div><dt>Funding</dt><dd>{o.financement}</dd></div>}
+              {o.calendrier && <div><dt>Timetable</dt><dd>{o.calendrier}</dd></div>}
               {o.conditions && <div><dt>Conditions</dt><dd>{o.conditions}</dd></div>}
             </dl>
             {o.reponse ? (
               <p className={o.reponse === "acceptee" ? "etat fort" : "etat"}>{REPONSE[o.reponse]}</p>
             ) : confirmer === o.id ? (
               <span className="decision">
-                <small>Accepter engage la suite avec ce repreneur. L'équipe Shlomo organise alors la signature avec votre avocat.</small>
-                <button type="button" className="lien" disabled={attente !== 0} onClick={() => repondre(o.id, "acceptee")}>{attente === o.id ? "Enregistrement…" : "Je confirme"}</button>
-                <button type="button" className="lien discret" disabled={attente !== 0} onClick={() => setConfirmer(0)}>Annuler</button>
+                <small>Accepting commits you to the next steps with this buyer. The Shlomo team then arranges heads of terms with your solicitor.</small>
+                <button type="button" className="lien" disabled={attente !== 0} onClick={() => repondre(o.id, "acceptee")}>{attente === o.id ? "Saving…" : "I confirm"}</button>
+                <button type="button" className="lien discret" disabled={attente !== 0} onClick={() => setConfirmer(0)}>Cancel</button>
               </span>
             ) : (
               <span className="decision">
-                <button type="button" className="lien" disabled={attente !== 0} onClick={() => setConfirmer(o.id)}>Accepter</button>
-                <button type="button" className="lien" disabled={attente !== 0} onClick={() => repondre(o.id, "a_ameliorer")}>Demander mieux</button>
-                <button type="button" className="lien discret" disabled={attente !== 0} onClick={() => repondre(o.id, "refusee")}>Refuser</button>
+                <button type="button" className="lien" disabled={attente !== 0} onClick={() => setConfirmer(o.id)}>Accept</button>
+                <button type="button" className="lien" disabled={attente !== 0} onClick={() => repondre(o.id, "a_ameliorer")}>Ask for more</button>
+                <button type="button" className="lien discret" disabled={attente !== 0} onClick={() => repondre(o.id, "refusee")}>Decline</button>
               </span>
             )}
           </div>
         ))}
       </div>
-      {rate && <p className="message alerte" role="alert">La réponse n'a pas pu être enregistrée. Réessayez.</p>}
+      {rate && <p className="message alerte" role="alert">Your answer could not be saved. Please try again.</p>}
     </div>
   );
 }

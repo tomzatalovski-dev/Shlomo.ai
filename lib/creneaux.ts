@@ -5,13 +5,17 @@ export function creneauValide(c: unknown): c is string {
   return typeof c === "string" && FORME.test(c) && !Number.isNaN(Date.parse(`${c}:00Z`));
 }
 
-/** « mardi 24 novembre à 10 h 00 ». L'heure est celle que le vendeur a écrite : aucun décalage n'est appliqué. */
+/** « Tuesday 24 November at 10:00 ». L'heure est celle que le vendeur a écrite : aucun décalage n'est appliqué. */
 export function direCreneau(c: string): string {
   if (!creneauValide(c)) return c;
   const d = new Date(`${c}:00Z`);
-  const jour = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-  return `${jour} à ${c.slice(11, 13)} h ${c.slice(14, 16)}`;
+  const jour = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  return `${jour} at ${c.slice(11, 13)}:${c.slice(14, 16)}`;
 }
 
-export const euros = (n: number) => `${Math.round(n).toLocaleString("fr-FR")} €`;
-export const poids = (octets: number) => (octets >= 1_000_000 ? `${(octets / 1_000_000).toFixed(1).replace(".", ",")} Mo` : `${Math.max(1, Math.round(octets / 1000))} Ko`);
+/** Un montant en livres : « £520,000 ». */
+export const livres = (n: number) => `£${Math.round(n).toLocaleString("en-GB")}`;
+export const jourUK = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London" });
+export const dateHeureUK = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+export const poids = (octets: number) => (octets >= 1_000_000 ? `${(octets / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(octets / 1000))} KB`);
+export const euros = livres;

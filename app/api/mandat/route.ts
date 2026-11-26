@@ -73,7 +73,7 @@ export async function POST(requete: Request) {
     // L'adresse et le courriel ne conditionnent pas la signature : en cas d'échec, le vendeur garde son lien à l'écran.
     await fixerCourriel(jeton, courriel).catch(() => false);
     const suivi = `${new URL(requete.url).origin}/suivi?d=${jeton}`;
-    await envoyer(courriel, `Votre mandat Shlomo pour ${vendeur.nom}`, `Bonjour ${signataire},\n\nVotre mandat est signé. Voici le lien de votre suivi, à conserver : il est personnel et ouvre votre dossier.\n${suivi}\n\nNous confirmons d'abord votre qualité de dirigeant. Aucun message ne part vers un repreneur avant cette vérification.`);
+    await envoyer(courriel, `Your Shlomo mandate for ${vendeur.nom}`, `Dear ${signataire},\n\nYour mandate is signed. Here is the link to your dashboard. Keep it: it is personal and opens your file.\n${suivi}\n\nWe first confirm that you are a director of the company. No message goes to a buyer before that check.`);
     return Response.json({ jeton });
   } catch (e) {
     if (e instanceof RegistreIndisponible) return refus("Le registre des entreprises ne répond pas. Réessayez dans quelques minutes.", 503);

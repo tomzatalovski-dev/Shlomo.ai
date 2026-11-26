@@ -10,18 +10,18 @@ const refus = (erreur: string, status = 400) => Response.json({ erreur }, { stat
 
 /** Le vendeur dépose ou retire un document de son dossier. Trois mégaoctets au plus par fichier. */
 export async function POST(requete: Request) {
-  if (tropDappels(`depot:${adresseDe(requete)}`, 20)) return refus("Trop de dépôts en peu de temps.", 429);
+  if (tropDappels(`depot:${adresseDe(requete)}`, 20)) return refus("Too many requests. Try again in a moment.", 429);
   const c = (await requete.json().catch(() => null)) as { jeton?: unknown; nom?: unknown; type?: unknown; contenu?: unknown; retirer?: unknown } | null;
   const jeton = String(c?.jeton ?? "");
   try {
-    if (typeof c?.retirer === "string") return (await supprimerDocument(jeton, c.retirer)) ? Response.json({ fait: true }) : refus("Document introuvable.", 404);
+    if (typeof c?.retirer === "string") return (await supprimerDocument(jeton, c.retirer)) ? Response.json({ fait: true }) : refus("Document not found.", 404);
     const nom = typeof c?.nom === "string" ? c.nom.trim().slice(0, 160) : "";
     const contenu = typeof c?.contenu === "string" ? c.contenu : "";
-    if (!nom || !TYPES.test(nom)) return refus("Formats acceptés : PDF, image, Excel, Word, CSV.");
-    if (contenu.length < 8 || contenu.length > 4_400_000 || !/^[A-Za-z0-9+/=]+$/.test(contenu)) return refus("Ce fichier dépasse 3 Mo ou n'est pas lisible.");
+    if (!nom || !TYPES.test(nom)) return refus("Accepted formats: PDF, image, Excel, Word, CSV.");
+    if (contenu.length < 8 || contenu.length > 4_400_000 || !/^[A-Za-z0-9+/=]+$/.test(contenu)) return refus("This file is over 3 MB or cannot be read.");
     const id = await deposerDocument(jeton, nom, typeof c?.type === "string" ? c.type.slice(0, 100) : "", contenu);
-    return id ? Response.json({ id }) : refus("Dépôt refusé : fichier trop lourd, ou vingt documents déjà déposés.", 409);
+    return id ? Response.json({ id }) : refus("Upload refused: the file is too large, or twenty documents are already there.", 409);
   } catch (e) {
-    return refus("Le dépôt a échoué. Réessayez dans un instant.", e instanceof BaseIndisponible ? 503 : 500);
+    return refus("The upload failed. Try again in a moment.", e instanceof BaseIndisponible ? 503 : 500);
   }
 }

@@ -3,7 +3,7 @@ import { direCreneau } from "./creneaux";
 import { nomLisible } from "./lieu";
 
 /** Les six étapes d'un repreneur, telles que le cédant les voit avancer. Chacune correspond à un fait enregistré en base. */
-export const PISTE = ["Message prêt", "Contacté", "A répondu", "Accord signé", "Rendez-vous", "Offre"] as const;
+export const PISTE = ["Message ready", "Contacted", "Replied", "NDA signed", "Meeting", "Offer"] as const;
 
 const REPONDU = ["a_repondu", "interesse", "confidentialite_signee", "rendez_vous", "offre", "conclu"];
 
@@ -20,44 +20,44 @@ export function etapeDe(p: Presentation): number {
 
 export const horsCourse = (p: Presentation) => p.exclu || p.canal === "refus_demarchage" || p.statut === "sans_suite";
 
-const n = (k: number, un: string, plusieurs: string) => (k > 1 ? `${k} ${plusieurs}` : `Un ${un}`);
+const acheteurs = (k: number) => (k > 1 ? `${k} buyers` : "one buyer");
 
 /** La phrase en haut de la page : ce qui compte maintenant, en une ligne. */
 export function phraseEtat(suivi: Suivi): string {
   const actifs = suivi.presentations.filter((p) => !horsCourse(p));
   const accepte = actifs.find((p) => (p.offres ?? []).some((o) => o.reponse === "acceptee"));
-  if (accepte) return `Vous avez accepté l'offre de ${nomLisible(accepte.nom)}. L'équipe Shlomo organise la suite avec vous.`;
+  if (accepte) return `You accepted the offer from ${nomLisible(accepte.nom)}. The Shlomo team is arranging the next steps with you.`;
   const enAttente = actifs.flatMap((p) => p.offres ?? []).filter((o) => !o.reponse).length;
-  if (enAttente) return enAttente > 1 ? `${enAttente} offres attendent votre réponse.` : "Une offre attend votre réponse.";
+  if (enAttente) return enAttente > 1 ? `${enAttente} offers are waiting for your answer.` : "An offer is waiting for your answer.";
   const aNommer = actifs.filter((p) => p.accord && !p.revelation).length;
-  if (aNommer) return `${n(aNommer, "repreneur a signé", "repreneurs ont signé")} l'accord de confidentialité. À vous de décider s'il${aNommer > 1 ? "s apprennent" : " apprend"} votre nom.`;
+  if (aNommer) return `${aNommer > 1 ? `${aNommer} buyers have` : "A buyer has"} signed the NDA. You decide whether ${aNommer > 1 ? "they learn" : "they learn"} your name.`;
   const rendezVous = actifs.filter((p) => p.rendez_vous).sort((a, b) => a.rendez_vous!.localeCompare(b.rendez_vous!))[0];
   const discussions = actifs.filter((p) => etapeDe(p) >= 3).length;
-  if (rendezVous) return `Shlomo discute avec ${discussions > 1 ? `${discussions} repreneurs` : "un repreneur"}. Vous rencontrez ${nomLisible(rendezVous.nom)} ${direCreneau(rendezVous.rendez_vous!)}.`;
-  if (discussions) return `Shlomo discute avec ${discussions > 1 ? `${discussions} repreneurs` : "un repreneur"}.`;
+  if (rendezVous) return `Shlomo is talking to ${acheteurs(discussions)}. You meet ${nomLisible(rendezVous.nom)} on ${direCreneau(rendezVous.rendez_vous!)}.`;
+  if (discussions) return `Shlomo is talking to ${acheteurs(discussions)}.`;
   const contactes = actifs.filter((p) => etapeDe(p) === 2).length;
-  if (contactes) return `${n(contactes, "repreneur contacté", "repreneurs contactés")}. Shlomo attend ${contactes > 1 ? "leurs réponses" : "sa réponse"}.`;
+  if (contactes) return `${contactes > 1 ? `${contactes} buyers` : "One buyer"} contacted. Shlomo is waiting for ${contactes > 1 ? "their replies" : "a reply"}.`;
   const prets = actifs.filter((p) => etapeDe(p) === 1).length;
-  if (prets) return `${prets > 1 ? `${prets} messages sont prêts` : "Un message est prêt"}. Rien ne part sans relecture.`;
-  return actifs.length ? `Shlomo prépare un message pour chacun de vos ${actifs.length} repreneurs.` : "Aucun repreneur n'est en course pour l'instant.";
+  if (prets) return `${prets > 1 ? `${prets} messages are ready` : "One message is ready"}. Nothing goes out unreviewed.`;
+  return actifs.length ? `Shlomo is preparing a message for each of your ${actifs.length} buyers.` : "No buyer is in the running for now.";
 }
 
 /** Ce qui va se passer ensuite, dit sans promesse de date que rien ne garantit. */
 export function prochaineEtape(suivi: Suivi): string {
   const actifs = suivi.presentations.filter((p) => !horsCourse(p));
-  if (!suivi.mandat?.autorisation_approche) return "Aucune approche n'est autorisée par votre mandat.";
-  if (suivi.qualite === "refusee") return "Votre qualité de dirigeant n'a pas pu être confirmée : écrivez-nous.";
-  if (suivi.qualite !== "validee") return "Vérification de votre qualité de dirigeant, sous 24 heures. Aucun message ne part avant.";
-  if (actifs.some((p) => (p.offres ?? []).some((o) => o.reponse === "acceptee"))) return "Préparation de la vente avec votre expert-comptable et votre avocat : lettre d'intention, vérifications, acte.";
-  if (!suivi.fourchette && actifs.some((p) => etapeDe(p) >= 3)) return "Fixez votre fourchette de prix : des repreneurs vont la demander.";
-  if (actifs.some((p) => etapeDe(p) === 0)) return "Préparation des messages restants : le bon interlocuteur, ce qu'on sait de lui, le message.";
+  if (!suivi.mandat?.autorisation_approche) return "Your engagement does not authorise any approach.";
+  if (suivi.qualite === "refusee") return "We could not confirm that you are a director of this company: please write to us.";
+  if (suivi.qualite !== "validee") return "We are confirming that you are a director of this company, within 24 hours. No message goes out before that.";
+  if (actifs.some((p) => (p.offres ?? []).some((o) => o.reponse === "acceptee"))) return "Preparing the sale with your accountant and your solicitor: heads of terms, due diligence, completion.";
+  if (!suivi.fourchette && actifs.some((p) => etapeDe(p) >= 3)) return "Set your price range: buyers are about to ask for it.";
+  if (actifs.some((p) => etapeDe(p) === 0)) return "Preparing the remaining messages: the right person, what we know about them, the message.";
   const prets = actifs.filter((p) => etapeDe(p) === 1).length;
-  if (prets) return `Vérifiez la liste ci-dessous et retirez qui vous voulez. ${prets > 1 ? `Les ${prets} messages partent` : "Le message part"} ensuite, après relecture par l'équipe Shlomo.`;
-  if (actifs.some((p) => etapeDe(p) === 2)) return "Relance des repreneurs restés sans réponse.";
-  if (actifs.some((p) => etapeDe(p) === 3)) return "Réponse aux questions des repreneurs, puis accord de confidentialité.";
-  if (actifs.some((p) => etapeDe(p) === 4 && p.revelation === "autorisee" && !p.rendez_vous)) return (suivi.creneaux?.length ?? 0) ? "Choix d'un rendez-vous par le repreneur qui connaît votre nom." : "Indiquez vos disponibilités : un repreneur peut vous rencontrer.";
-  if (actifs.some((p) => etapeDe(p) === 5)) return "Rencontre, puis offre du repreneur.";
-  return "Shlomo suit chaque repreneur et vous prévient à chaque étape.";
+  if (prets) return `Check the list below and remove anyone you like. ${prets > 1 ? `The ${prets} messages then go out` : "The message then goes out"}, once the Shlomo team has reviewed ${prets > 1 ? "them" : "it"}.`;
+  if (actifs.some((p) => etapeDe(p) === 2)) return "Following up with buyers who have not replied.";
+  if (actifs.some((p) => etapeDe(p) === 3)) return "Answering buyers' questions, then the NDA.";
+  if (actifs.some((p) => etapeDe(p) === 4 && p.revelation === "autorisee" && !p.rendez_vous)) return (suivi.creneaux?.length ?? 0) ? "The buyer who knows your name picks a meeting time." : "Give your availability: a buyer is ready to meet you.";
+  if (actifs.some((p) => etapeDe(p) === 5)) return "The meeting, then the buyer's offer.";
+  return "Shlomo is following every buyer and tells you at each step.";
 }
 
 /** L'étape dite en mots, pour la ligne d'un repreneur. */
@@ -65,7 +65,7 @@ export function direEtape(p: Presentation): string {
   const etape = etapeDe(p);
   if (etape === 6) {
     const derniere = [...(p.offres ?? [])].sort((a, b) => a.deposee_le.localeCompare(b.deposee_le)).at(-1);
-    return derniere?.reponse === "acceptee" ? "Offre acceptée" : derniere?.reponse === "refusee" ? "Offre refusée" : derniere?.reponse === "a_ameliorer" ? "Meilleure offre attendue" : "Offre remise";
+    return derniere?.reponse === "acceptee" ? "Offer accepted" : derniere?.reponse === "refusee" ? "Offer declined" : derniere?.reponse === "a_ameliorer" ? "Better offer awaited" : "Offer received";
   }
-  return etape === 5 ? "Rendez-vous pris" : etape ? PISTE[etape - 1] : "En préparation";
+  return etape === 5 ? "Meeting booked" : etape ? PISTE[etape - 1] : "In preparation";
 }

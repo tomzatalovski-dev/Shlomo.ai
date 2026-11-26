@@ -41,7 +41,7 @@ describe("faits transmis au négociateur", () => {
     const creneaux = ["2026-11-24T10:00", "2026-11-26T15:00"];
     expect(dossierPour(d([r("111111111", "a_repondu")], { creneaux }), "111111111")!.creneaux).toEqual([]);
     const faits = dossierPour(d([r("111111111", "confidentialite_signee", { accord, revelation: "autorisee" }), r("222222222", "rendez_vous", { rendez_vous: "2026-11-24T10:00" })], { creneaux }), "111111111")!;
-    expect(faits.creneaux).toEqual(["jeudi 26 novembre à 15 h 00"]);
+    expect(faits.creneaux).toEqual(["Thursday 26 November at 15:00"]);
   });
   it("refuse un repreneur rayé ou inconnu", () => {
     expect(dossierPour(d([r("111111111", "a_repondu", { exclu: true })]), "111111111")).toBeNull();

@@ -22,9 +22,9 @@ export function destination(dossierEssai: boolean, courrielRepreneur?: string | 
 export const lienCourt = (origine: string, code: string) => `${origine}/r/${code.replace(/(.{4})(?=.)/g, "$1-")}`;
 export const codeDe = (saisi: string) => saisi.toLowerCase().replace(/[^0-9a-f]/g, "");
 
-const SIGNATURE = "L'équipe Shlomo\nMessage envoyé par un assistant d'intelligence artificielle.";
-const RELU = "Message préparé par une intelligence artificielle et relu par l'équipe Shlomo.";
-const STOP = "Pour ne plus recevoir de message de notre part, répondez simplement « stop ».";
+const SIGNATURE = "The Shlomo team\nThis message was sent by an AI assistant.";
+const RELU = "This message was prepared by an artificial intelligence and reviewed by the Shlomo team.";
+const STOP = "To stop receiving messages from us, simply reply \"stop\".";
 
 /**
  * Le premier message tel qu'il part : celui que les agents ont préparé et qu'une personne a relu, avec le lien vers la page écrite
@@ -33,27 +33,27 @@ const STOP = "Pour ne plus recevoir de message de notre part, répondez simpleme
  */
 export function composerPremier(message: string, lien: string): { sujet: string; texte: string } {
   const sans = message.replace(/\n?[^\n]*https?:\/\/\S+\/fiche\?f=\S+[^\n]*/g, "").trim();
-  const page = `La page écrite pour vous, sans engagement : ${lien}`;
-  const signature = sans.match(/\n(?:L'équipe Shlomo|L'assistant de Shlomo)[^\n]*/);
-  let texte = signature?.index !== undefined ? `${sans.slice(0, signature.index).trimEnd()}\n\n${page}\n\n${sans.slice(signature.index).trim()}` : `${sans}\n\n${page}\n\nL'équipe Shlomo`;
-  if (!/intelligence artificielle/i.test(texte)) texte += `\n\n${RELU}`;
+  const page = `The page written for you, with no commitment: ${lien}`;
+  const signature = sans.match(/\n(?:The Shlomo team|L'équipe Shlomo|L'assistant de Shlomo)[^\n]*/);
+  let texte = signature?.index !== undefined ? `${sans.slice(0, signature.index).trimEnd()}\n\n${page}\n\n${sans.slice(signature.index).trim()}` : `${sans}\n\n${page}\n\nThe Shlomo team`;
+  if (!/artificial intelligence|intelligence artificielle/i.test(texte) && !/\bAI (?:assistant|system|model)\b/.test(texte)) texte += `\n\n${RELU}`;
   if (!/\bstop\b/i.test(texte)) texte += `\n\n${STOP}`;
-  return { sujet: "Une société à reprendre dans votre métier", texte: texte.replace(/\n{3,}/g, "\n\n") };
+  return { sujet: "A business for sale in your trade", texte: texte.replace(/\n{3,}/g, "\n\n") };
 }
 
-const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+const jour = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London" });
 
 /** Les deux relances. Écrites ici, sans IA : elles ne disent rien de plus que le premier message. */
 export function composerRelance(numero: 1 | 2, r: { decideur?: string | null; premierLe?: string | null; lien: string }): { sujet: string; texte: string } {
-  const bonjour = r.decideur ? `Bonjour ${r.decideur},` : "Bonjour,";
-  const quand = r.premierLe ? ` le ${jour(r.premierLe)}` : "";
+  const bonjour = r.decideur ? `Dear ${r.decideur},` : "Hello,";
+  const quand = r.premierLe ? ` on ${jour(r.premierLe)}` : "";
   const corps = numero === 1
-    ? `Je reviens vers vous au sujet de la société à reprendre dont je vous ai parlé${quand}. La page écrite pour vous explique pourquoi nous avons pensé à votre société : ${r.lien}\n\nUn mot de votre part suffit, y compris pour me dire que le sujet ne vous concerne pas.`
-    : `C'est mon dernier message au sujet de la société à reprendre dont je vous ai parlé${quand}. Si le sujet vous intéresse un jour, la page reste ouverte : ${r.lien}\n\nSans réponse de votre part, je ne vous écrirai plus.`;
-  return { sujet: numero === 1 ? "Suite à mon message : une société à reprendre" : "Dernier message : une société à reprendre", texte: `${bonjour}\n\n${corps}\n\n${SIGNATURE}\n\n${STOP}` };
+    ? `I am following up on the business for sale I wrote to you about${quand}. The page written for you explains why we thought of your company: ${r.lien}\n\nA word from you is enough, including to tell me this is not for you.`
+    : `This is my last message about the business for sale I wrote to you about${quand}. If it is of interest one day, the page stays open: ${r.lien}\n\nIf I do not hear from you, I will not write again.`;
+  return { sujet: numero === 1 ? "Following up: a business for sale" : "Last message: a business for sale", texte: `${bonjour}\n\n${corps}\n\n${SIGNATURE}\n\n${STOP}` };
 }
 
 /** En essai, le message dit en tête à qui il serait parti. */
 export function habillerEssai(m: { sujet: string; texte: string }, repreneur: string, destinataireReel?: string | null): { sujet: string; texte: string } {
-  return { sujet: `[Essai] ${m.sujet}`, texte: `Message d'essai. En réel, il partirait vers ${repreneur}${destinataireReel ? ` (${destinataireReel})` : ", dont l'adresse n'est pas encore saisie"}.\n— — —\n\n${m.texte}` };
+  return { sujet: `[Test] ${m.sujet}`, texte: `Test message. Live, it would go to ${repreneur}${destinataireReel ? ` (${destinataireReel})` : ", whose address has not been entered yet"}.\n— — —\n\n${m.texte}` };
 }

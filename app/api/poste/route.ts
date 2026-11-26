@@ -119,7 +119,7 @@ export async function POST(requete: Request) {
       const faits = d && dossierPour(d, siren, d.jeton_fiche ? (await lireFiche(d.jeton_fiche).catch(() => null))?.presentation : null);
       if (!d || !lui || !faits) return refus("Repreneur introuvable.", 404);
       // Le cédant apprend qu'une réponse est arrivée : c'est un fait réel, il le retrouve sur sa page.
-      if (lui.jeton_accord) await prevenirVendeur(lui.jeton_accord, new URL(requete.url).origin, (n) => `${n} a répondu`, (n) => `${n} a répondu à notre message. Shlomo prépare la suite ; l'échange est sur votre page.`);
+      if (lui.jeton_accord) await prevenirVendeur(lui.jeton_accord, new URL(requete.url).origin, (n) => `${n} has replied`, (n) => `${n} has replied to our message. Shlomo is preparing the next step; the exchange is on your dashboard.`);
       const r = await repondre(faits, conversation(lui));
       const fautes = [...r.fautes.map((f) => ({ ...f, arretee: false })), ...r.arretees.map((f) => ({ ...f, arretee: true }))];
       const id = await proposerReponse(code, dossier, siren, { texte: r.texte, situation: r.situation, lecture: r.lecture, version: VERSION, fautes, repli: r.repli });

@@ -6,7 +6,7 @@ import type { DocumentDepose } from "@/lib/base";
 import { poids } from "@/lib/creneaux";
 
 const LIMITE = 3_000_000;
-const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+const jour = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London" });
 
 function enBase64(fichier: File): Promise<string> {
   return new Promise((ok, non) => {
@@ -29,12 +29,12 @@ export function Documents({ jeton, documents }: { jeton: string; documents: Docu
     setErreur("");
     for (const f of Array.from(fichiers)) {
       if (f.size > LIMITE) {
-        setErreur(`« ${f.name} » dépasse 3 Mo. Réduisez-le ou scindez-le.`);
+        setErreur(`"${f.name}" is over 3 MB. Please reduce it or split it.`);
         continue;
       }
-      setEtat(`Dépôt de ${f.name}…`);
+      setEtat(`Uploading ${f.name}…`);
       const rep = await fetch("/api/suivi/document", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jeton, nom: f.name, type: f.type, contenu: await enBase64(f).catch(() => "") }) }).catch(() => null);
-      if (!rep?.ok) setErreur(((await rep?.json().catch(() => null)) as { erreur?: string } | null)?.erreur ?? `« ${f.name} » n'a pas pu être déposé.`);
+      if (!rep?.ok) setErreur(((await rep?.json().catch(() => null)) as { erreur?: string } | null)?.erreur ?? `"${f.name}" could not be uploaded.`);
     }
     setEtat("");
     if (champ.current) champ.current.value = "";
@@ -42,7 +42,7 @@ export function Documents({ jeton, documents }: { jeton: string; documents: Docu
   }
 
   async function retirer(id: string) {
-    setEtat("Retrait…");
+    setEtat("Removing…");
     await fetch("/api/suivi/document", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jeton, retirer: id }) }).catch(() => null);
     setEtat("");
     routeur.refresh();
@@ -50,27 +50,27 @@ export function Documents({ jeton, documents }: { jeton: string; documents: Docu
 
   return (
     <div className="carte">
-      <p className="message"><b>Votre dossier.</b> Déposez une fois vos trois derniers bilans, votre bail et vos principaux contrats. Seuls les repreneurs à qui vous avez communiqué votre nom peuvent les télécharger, et vous voyez qui les a ouverts.</p>
+      <p className="message"><b>Your file.</b> Upload once your last three years of accounts, your lease and your main contracts. Only buyers you have shared your name with can download them, and you see who opened them.</p>
       {documents.length > 0 && (
         <div>
           {documents.map((d) => (
             <div key={d.id} className="ligne">
               <span className="quoi">
                 <b><a href={`/api/document?d=${jeton}&id=${d.id}`}>{d.nom}</a></b>
-                <small>{poids(d.taille)}{d.depose_le ? `, déposé le ${jour(d.depose_le)}` : ""}</small>
-                <small>{d.consultations?.length ? `Ouvert par ${d.consultations.map((c) => `${c.nom} le ${jour(c.vu_le)}`).join(", ")}` : "Pas encore consulté"}</small>
+                <small>{poids(d.taille)}{d.depose_le ? `, uploaded ${jour(d.depose_le)}` : ""}</small>
+                <small>{d.consultations?.length ? `Opened by ${d.consultations.map((c) => `${c.nom} on ${jour(c.vu_le)}`).join(", ")}` : "Not opened yet"}</small>
               </span>
-              <span className="ou"><button type="button" className="lien discret" disabled={etat !== ""} onClick={() => retirer(d.id)}>Retirer</button></span>
+              <span className="ou"><button type="button" className="lien discret" disabled={etat !== ""} onClick={() => retirer(d.id)}>Remove</button></span>
             </div>
           ))}
         </div>
       )}
       <div className="actions">
         <label className="bouton petit depot">
-          {etat || "Déposer des documents"}
+          {etat || "Upload documents"}
           <input ref={champ} className="cache" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.xls,.xlsx,.doc,.docx,.csv,.txt" disabled={etat !== ""} onChange={(e) => deposer(e.target.files)} />
         </label>
-        <span className="source">PDF, image, Excel ou Word. 3 Mo par fichier, vingt fichiers au plus.</span>
+        <span className="source">PDF, image, Excel or Word. 3 MB per file, twenty files at most.</span>
       </div>
       {erreur && <p className="message alerte" role="alert">{erreur}</p>}
     </div>

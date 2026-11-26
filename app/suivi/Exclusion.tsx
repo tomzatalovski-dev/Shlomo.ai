@@ -27,7 +27,7 @@ export function Exclusion({ jeton, siren, exclu }: { jeton: string; siren: strin
         else setRate(true);
       }}
     >
-      {rate ? "Échec, réessayer" : exclu ? "Remettre dans la liste" : "Retirer"}
+      {rate ? "Failed, try again" : exclu ? "Put back on the list" : "Remove"}
     </button>
   );
 }

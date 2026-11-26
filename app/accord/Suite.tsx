@@ -7,7 +7,7 @@ import { direCreneau } from "@/lib/creneaux";
 async function envoyer(corps: Record<string, unknown>): Promise<string | null> {
   const rep = await fetch("/api/accord", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) }).catch(() => null);
   if (rep?.ok) return null;
-  return ((await rep?.json().catch(() => null)) as { erreur?: string } | null)?.erreur ?? "L'enregistrement a échoué. Réessayez.";
+  return ((await rep?.json().catch(() => null)) as { erreur?: string } | null)?.erreur ?? "It could not be saved. Please try again.";
 }
 
 /** Le repreneur choisit l'une des dates données par le cédant. */
@@ -25,7 +25,7 @@ export function Creneau({ jeton, creneaux }: { jeton: string; creneaux: string[]
             setAttente("");
             setErreur(e ?? "");
             routeur.refresh();
-          }}>{attente === c ? "Enregistrement…" : direCreneau(c)}</button>
+          }}>{attente === c ? "Saving…" : direCreneau(c)}</button>
         ))}
       </div>
       {erreur && <p className="message alerte" role="alert">{erreur}</p>}
@@ -45,7 +45,7 @@ export function DeposerOffre({ jeton, deja }: { jeton: string; deja: boolean }) 
   const [erreur, setErreur] = useState("");
   const montant = Number(prix.replace(/[^\d]/g, ""));
 
-  if (!ouvert) return <div className="actions"><button type="button" className="lien" onClick={() => setOuvert(true)}>Déposer une nouvelle offre</button></div>;
+  if (!ouvert) return <div className="actions"><button type="button" className="lien" onClick={() => setOuvert(true)}>Submit a new offer</button></div>;
 
   return (
     <form
@@ -63,16 +63,16 @@ export function DeposerOffre({ jeton, deja }: { jeton: string; deja: boolean }) 
         }
       }}
     >
-      <div className="champ"><label htmlFor="prix">Prix proposé, en euros</label><input id="prix" inputMode="numeric" required value={prix} onChange={(e) => setPrix(e.target.value)} placeholder="450000" /></div>
-      <div className="champ"><label htmlFor="financement">Financement</label><input id="financement" value={financement} onChange={(e) => setFinancement(e.target.value)} maxLength={600} placeholder="Fonds propres, prêt bancaire, crédit-vendeur…" /></div>
-      <div className="champ"><label htmlFor="calendrier">Calendrier</label><input id="calendrier" value={calendrier} onChange={(e) => setCalendrier(e.target.value)} maxLength={600} placeholder="Signature visée, durée d'accompagnement souhaitée" /></div>
-      <div className="champ"><label htmlFor="conditions">Conditions</label><textarea id="conditions" rows={3} value={conditions} onChange={(e) => setConditions(e.target.value)} maxLength={1200} placeholder="Ce dont dépend votre offre : audit, financement, maintien de l'équipe…" /></div>
+      <div className="champ"><label htmlFor="prix">Price offered, in pounds</label><input id="prix" inputMode="numeric" required value={prix} onChange={(e) => setPrix(e.target.value)} placeholder="450000" /></div>
+      <div className="champ"><label htmlFor="financement">Funding</label><input id="financement" value={financement} onChange={(e) => setFinancement(e.target.value)} maxLength={600} placeholder="Own funds, bank loan, deferred consideration…" /></div>
+      <div className="champ"><label htmlFor="calendrier">Timetable</label><input id="calendrier" value={calendrier} onChange={(e) => setCalendrier(e.target.value)} maxLength={600} placeholder="Target completion date, handover period you would like" /></div>
+      <div className="champ"><label htmlFor="conditions">Conditions</label><textarea id="conditions" rows={3} value={conditions} onChange={(e) => setConditions(e.target.value)} maxLength={1200} placeholder="What your offer depends on: due diligence, funding, the team staying on…" /></div>
       {erreur && <p className="message alerte" role="alert">{erreur}</p>}
       <div className="actions">
-        <button className="bouton" type="submit" disabled={etat === "envoi" || montant < 1000}>{etat === "envoi" ? "Envoi…" : montant >= 1000 ? `Déposer une offre de ${montant.toLocaleString("fr-FR")} €` : "Déposer mon offre"}</button>
-        {deja && <button type="button" className="lien" onClick={() => setOuvert(false)}>Annuler</button>}
+        <button className="bouton" type="submit" disabled={etat === "envoi" || montant < 1000}>{etat === "envoi" ? "Sending…" : montant >= 1000 ? `Submit an offer of £${montant.toLocaleString("en-GB")}` : "Submit my offer"}</button>
+        {deja && <button type="button" className="lien" onClick={() => setOuvert(false)}>Cancel</button>}
       </div>
-      <p className="source">Cette offre n'engage pas définitivement : elle ouvre la discussion. Le cédant y répond lui-même.</p>
+      <p className="source">This offer is not final and binding: it opens the discussion. The seller answers it personally.</p>
     </form>
   );
 }

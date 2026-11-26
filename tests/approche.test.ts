@@ -23,8 +23,8 @@ describe("message", () => {
   it("ne cite jamais le vendeur dans le modèle", () => {
     const m = messageModele(faits);
     expect(citeLeVendeur(m, faits.interdits)).toBe(false);
-    expect(m).toContain("Bonjour Jean Durand,");
-    expect(m).toContain("dans une région où vous êtes implanté");
+    expect(m).toContain("Dear Jean Durand,");
+    expect(m).toContain("in a region where you already operate, with 10 to 19 employees");
   });
   it("repère un texte qui cite le vendeur", () => {
     expect(citeLeVendeur("La société Atelier Morel est à céder.", faits.interdits)).toBe(true);
@@ -50,8 +50,8 @@ describe("relecture par un second agent", () => {
 import { MENTION_PROSPECTION } from "@/lib/approche";
 describe("mention de prospection", () => {
   it("dit d'où viennent les coordonnées, pour qui Shlomo écrit et comment s'opposer", () => {
-    expect(MENTION_PROSPECTION).toMatch(/registre public/);
-    expect(MENTION_PROSPECTION).toMatch(/pour le compte d'une société à céder/);
+    expect(MENTION_PROSPECTION).toMatch(/public register at Companies House/);
+    expect(MENTION_PROSPECTION).toMatch(/on behalf of a business for sale/);
     expect(MENTION_PROSPECTION).toMatch(/STOP/);
   });
 });
