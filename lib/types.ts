@@ -5,9 +5,10 @@ export type Saisie =
   | { type: "invalide"; raison: string };
 
 /** `societe` vaut vrai quand le dirigeant inscrit au registre est lui-même une société. */
-export type Dirigeant = { nom: string; qualite?: string; societe?: boolean; siren?: string };
+export type Dirigeant = { nom: string; qualite?: string; societe?: boolean; siren?: string; anneeNaissance?: number };
 
-export type ExerciceFinancier = { annee: number; chiffreAffaires?: number; resultat?: number };
+/** `actifNet`, `tresorerie` et `effectif` viennent des comptes britanniques, qui donnent le bilan plus souvent que le résultat. */
+export type ExerciceFinancier = { annee: number; chiffreAffaires?: number; resultat?: number; actifNet?: number; tresorerie?: number; effectif?: number };
 
 /** Fiche d'une société telle que lue au registre. Tout champ absent du registre reste absent. */
 export type Societe = {
@@ -37,6 +38,12 @@ export type Societe = {
   dirigeants: Dirigeant[];
   finances: ExerciceFinancier[];
   source: string;
+  /** Royaume-Uni : catégorie des derniers comptes déposés (micro-entity, small, medium, full, group, dormant…). Elle dit la taille quand aucun chiffre n'est publié. */
+  typeComptes?: string;
+  /** Royaume-Uni : sociétés qui exercent un contrôle déclaré sur celle-ci. */
+  detenuePar?: string[];
+  /** Royaume-Uni : nombre de personnes physiques qui exercent un contrôle déclaré. */
+  proprietaires?: number;
 };
 
 /** Une activité où chercher des repreneurs : celle du vendeur, ou une activité voisine. */
