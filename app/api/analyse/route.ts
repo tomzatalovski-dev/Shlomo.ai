@@ -69,7 +69,18 @@ export async function GET(requete: Request) {
           site = await lireSite(saisie.domaine);
           if (!site) {
             dire({ type: "journal", texte: `${saisie.domaine} cannot be read`, etat: "alerte" });
-            dire({ type: "besoin_siren", message: "I can't read this website. Give me your company number to carry on." });
+            // Le site refuse les robots : le web sait souvent quelle société l'exploite. La réponse est relue au registre, et proposée au vendeur.
+            let trouvee: Societe | undefined;
+            if (iaActive()) {
+              dire({ type: "encours", texte: "Finding which registered company runs this website" });
+              const parLeWeb = await retrouverParLeWeb({ domaine: saisie.domaine, texte: "", pagesLues: [] }).catch(() => ({}) as Awaited<ReturnType<typeof retrouverParLeWeb>>);
+              trouvee = parLeWeb.sure ?? parLeWeb.proposition;
+            }
+            dire({
+              type: "besoin_siren",
+              message: trouvee ? "I can't read this website. Is this your company? If not, enter your company number." : "I can't read this website. Give me your company number to carry on.",
+              propositions: trouvee ? [{ siren: trouvee.siren, nom: trouvee.nom, ville: trouvee.ville, codePostal: trouvee.codePostal }] : [],
+            });
             return;
           }
           dire({ type: "journal", texte: `${saisie.domaine} read, ${site.pagesLues.length} page${site.pagesLues.length > 1 ? "s" : ""}`, etat: "ok" });
