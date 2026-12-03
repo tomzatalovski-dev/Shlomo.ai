@@ -7,13 +7,14 @@ import { contactVendeur } from "./base";
  */
 export const courrielActif = () => Boolean(process.env.RESEND_API_KEY && process.env.COURRIEL_EXPEDITEUR);
 
-export async function envoyer(a: string, sujet: string, texte: string): Promise<boolean> {
+/** `repondreA` : l'adresse où arrivera la réponse, pour qu'elle soit captée et rangée seule (voir `lib/reponses.ts`). */
+export async function envoyer(a: string, sujet: string, texte: string, repondreA?: string): Promise<boolean> {
   if (!courrielActif()) return false;
   try {
     const rep = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: process.env.COURRIEL_EXPEDITEUR, to: [a], subject: sujet, text: `${texte}\n\nShlomo.ai` }),
+      body: JSON.stringify({ from: process.env.COURRIEL_EXPEDITEUR, to: [a], subject: sujet, text: `${texte}\n\nShlomo.ai`, ...(repondreA ? { reply_to: repondreA } : {}) }),
       signal: AbortSignal.timeout(8_000),
       cache: "no-store",
     });
