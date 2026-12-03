@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { choisirDecideur, citeLeVendeur, messageModele, nomLisible } from "@/lib/approche";
+import { choisirDecideur, citeLeVendeur, gainParDefaut, memePersonne, messageModele, metierLisible, nomLisible, sujetPremier } from "@/lib/approche";
 
 describe("décideur", () => {
   it("préfère un administrateur à un simple membre", () => {
@@ -14,6 +14,20 @@ describe("décideur", () => {
     expect(choisirDecideur([{ nom: "TESSI", qualite: "Président de SAS", societe: true }, { nom: "MARIE DURAND", qualite: "Directeur Général" }])).toEqual({ nom: "Marie Durand", qualite: "Directeur Général" });
     expect(choisirDecideur([{ nom: "TESSI", qualite: "Président de SAS", societe: true }])).toEqual({ nom: "TESSI", qualite: "Président de SAS", societe: true });
   });
+  it("écrit d'abord à l'actionnaire majoritaire, pas au premier administrateur de la liste", () => {
+    const conseil = [{ nom: "Anna Brown", qualite: "Director", depuis: "2019-03-01" }, { nom: "Mark Ian Cockerham", qualite: "Director", depuis: "2004-04-08" }];
+    expect(choisirDecideur(conseil, [{ nom: "Mark Ian Cockerham", part: 75 }])).toMatchObject({ nom: "Mark Ian Cockerham", qualite: "Director and majority shareholder" });
+    // Un majoritaire qui ne siège pas au conseil reste celui qui dit oui.
+    expect(choisirDecideur(conseil, [{ nom: "Peter Long", part: 50 }])).toMatchObject({ nom: "Peter Long", qualite: "Majority shareholder" });
+    // Sans majoritaire : l'administrateur qui détient une part, puis le plus ancien en poste.
+    expect(choisirDecideur(conseil, [{ nom: "Anna Brown", part: 25 }])).toMatchObject({ nom: "Anna Brown", qualite: "Director and shareholder" });
+    expect(choisirDecideur(conseil)).toMatchObject({ nom: "Mark Ian Cockerham", pourquoi: "Longest-serving director, since 2004" });
+    expect(choisirDecideur([...conseil, { nom: "Zoe Hart", qualite: "Director", occupation: "Managing Director", depuis: "2022-01-01" }])).toMatchObject({ nom: "Zoe Hart" });
+  });
+  it("rapproche un nom du registre des contrôles de celui des dirigeants", () => {
+    expect(memePersonne("Mark Ian Cockerham", "Mark Cockerham")).toBe(true);
+    expect(memePersonne("Mark Ian Cockerham", "Mary Cockerham")).toBe(false);
+  });
   it("retire le nom d'usage entre parenthèses", () => expect(nomLisible("ERIC VIALATOUX (VIALATOUX)")).toBe("Eric Vialatoux"));
   it("met les noms en forme", () => expect(nomLisible("ÉLODIE DE LA TOUR")).toBe("Élodie De La Tour"));
 });
@@ -25,6 +39,34 @@ describe("message", () => {
     expect(citeLeVendeur(m, faits.interdits)).toBe(false);
     expect(m).toContain("Dear Jean Durand,");
     expect(m).toContain("in a region where you already operate, with 10 to 19 employees");
+  });
+  it("dit d'abord ce que le repreneur y gagnerait, puis demande un simple oui", () => {
+    const m = messageModele({ ...faits, interet: "It would add a team that installs heat pumps for housing associations, a client type you do not yet serve." });
+    expect(m.split("\n\n")[2]).toMatch(/^It would add a team that installs heat pumps/);
+    expect(m).toMatch(/simply reply "yes"/);
+    expect(m).not.toMatch(/fifteen-minute call|for its size and its standing/);
+  });
+  it("écrit une phrase de gain sûre quand l'IA n'en a pas", () => {
+    const m = messageModele({ ...faits, profil: "Same trade, your area", effectifVendeur: "25 employees", metierVendeur: "Electrical installation" });
+    expect(m).toContain("owner of an electrical installation business, in the same trade as you");
+    expect(m).toContain("in an area where you already operate, with 25 employees");
+    expect(m).toContain("It would add a trained team of 25 employees and an established client base where you already work");
+    expect(gainParDefaut({ profil: "Related trade, elsewhere in the UK", metierVendeur: "Plumbing" })).toMatch(/^It would let you offer plumbing to your own customers/);
+    expect(gainParDefaut({ profil: "Same trade, elsewhere in the UK", effectifVendeur: "Up to 50 employees" })).toBe("It would give you a trained team and an established client base in another part of the country, without opening a site from scratch.");
+  });
+  it("ne récite pas les comptes du repreneur, mais dit qu'il a déjà racheté dans le métier", () => {
+    const m = messageModele({ ...faits, raisons: ["Over £1m of cash in the bank", "Has already bought a company in your trade (2021)"] });
+    expect(m).not.toMatch(/£|cash/);
+    expect(m).toContain("already taken over a company in this trade");
+  });
+  it("lit les libellés du registre comme on parle", () => {
+    expect(metierLisible("Manufacture of condiments and seasonings")).toBe("condiments and seasonings manufacturing");
+    expect(metierLisible("Retail sale of hardware, paints and glass in specialised stores")).toBe("hardware, paints and glass retail");
+    expect(metierLisible("Other building completion and finishing")).toBe("building completion and finishing");
+  });
+  it("donne un objet qui dit le métier, la taille et la zone", () => {
+    expect(sujetPremier({ profil: "Same trade, your area", effectifVendeur: "25 employees", metierVendeur: "Electrical installation" })).toBe("Confidential: Electrical installation business, 25 employees, in your area, open to a sale");
+    expect(sujetPremier({ profil: "Same trade, elsewhere in the UK" })).toBe("Confidential: A business in your trade, open to a sale");
   });
   it("repère un texte qui cite le vendeur", () => {
     expect(citeLeVendeur("La société Atelier Morel est à céder.", faits.interdits)).toBe(true);
