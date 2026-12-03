@@ -135,6 +135,11 @@ export async function GET(requete: Request) {
         }
         dire({ type: "journal", texte: `Company found: ${societe.nom}`, etat: "ok" });
         dire({ type: "societe", societe });
+        // Mode de contrôle : s'arrêter dès que la société est reconnue. Sert à vérifier vite, en ligne, que « site → société » fonctionne.
+        if (parametres.get("identite") === "1") {
+          dire({ type: "fin" });
+          return;
+        }
 
         // Ce qui ne se vend pas est dit tout de suite : ni recherche web, ni liste de repreneurs.
         if (societe.horsParcours) {
