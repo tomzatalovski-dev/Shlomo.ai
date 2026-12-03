@@ -95,7 +95,7 @@ export function Avance({ pct, texte, trace }: { pct: number; texte: string; trac
     <div className={fini ? "avance fini" : "avance"}>
       <div className="avance-tete">
         <span key={texte} className="avance-texte">{texte}</span>
-        <span className="avance-pct">{fini ? "Terminé" : `${borne} %`}</span>
+        <span className="avance-pct">{fini ? "Done" : `${borne}%`}</span>
       </div>
       <div className="segments" role="progressbar" aria-valuenow={borne} aria-valuemin={0} aria-valuemax={100} aria-label={texte} onMouseLeave={() => setSurvol(null)}>
         {Array.from({ length: SEGMENTS }).map((_, i) => {
@@ -122,9 +122,10 @@ export function Avance({ pct, texte, trace }: { pct: number; texte: string; trac
 }
 
 export function euros(n?: number): string {
-  if (n === undefined) return "Non publié";
+  if (n === undefined) return "Not published";
   const a = Math.abs(n);
-  if (a >= 1_000_000) return `${(n / 1_000_000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} M€`;
-  if (a >= 1_000) return `${Math.round(n / 1_000).toLocaleString("fr-FR")} k€`;
-  return `${n.toLocaleString("fr-FR")} €`;
+  const signe = n < 0 ? "-" : "";
+  if (a >= 1_000_000) return `${signe}£${(a / 1_000_000).toLocaleString("en-GB", { maximumFractionDigits: 1 })}m`;
+  if (a >= 1_000) return `${signe}£${Math.round(a / 1_000).toLocaleString("en-GB")}k`;
+  return `${signe}£${a.toLocaleString("en-GB")}`;
 }

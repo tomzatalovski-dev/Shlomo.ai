@@ -1,0 +1,231 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { argumentsDuRegistre, composerArguments } from "@/lib/arguments";
+import { societesQuiDirigent } from "@/lib/filiale";
+import { direVille, nomLisible } from "@/lib/lieu";
+import { classer, effectifMasque, examiner, masquer, noter, rapportDeTaille, retenable, reveler, situer, trouverRepreneurs } from "@/lib/repreneurs";
+import { analyserSaisie } from "@/lib/saisie";
+import { avecTaille, ecartNet, lireTaille, rangDe, sansDateContraire, trancheDe } from "@/lib/taille";
+import { direBilanUK, environ } from "@/lib/uk/bilan";
+import type { Societe } from "@/lib/types";
+
+// Une menuiserie de Leeds, sur le modèle d'une fiche réelle du registre britannique : comptes de petite société, 24 salariés, bilan publié.
+const vendeur: Societe = {
+  siren: "05098701", nom: "VENDEUR JOINERY LIMITED", active: true, codeActivite: "43320", ville: "Leeds", codePostal: "LS11 9LS", departement: "LS", region: "YH",
+  trancheEffectif: "2", effectif: "24 employees", anneeCreation: 2004, dirigeants: [], source: "test",
+  finances: [{ annee: 2024, actifNet: 400_000, tresorerie: 150_000, effectif: 22 }, { annee: 2025, actifNet: 500_000, tresorerie: 180_000, effectif: 24 }],
+};
+const soc = (siren: string, plus: Partial<Societe> = {}): Societe => ({
+  siren, nom: `COMPANY ${siren} LIMITED`, active: true, codeActivite: "43320", ville: "Leeds", codePostal: "LS1 4AP", departement: "LS", region: "YH",
+  trancheEffectif: "3", effectif: "Up to 250 employees", anneeCreation: 1998, dirigeants: [], finances: [], source: "test", ...plus,
+});
+
+describe("saisie", () => {
+  it("reconnaît un numéro de société britannique, complété à huit chiffres", () => {
+    expect(analyserSaisie("05098701")).toEqual({ type: "siren", siren: "05098701" });
+    expect(analyserSaisie(" 5098701 ")).toEqual({ type: "siren", siren: "05098701" });
+    expect(analyserSaisie("sc123456")).toEqual({ type: "siren", siren: "SC123456" });
+    expect(analyserSaisie("NI 654321")).toEqual({ type: "siren", siren: "NI654321" });
+  });
+  it("reconnaît un site, quelle que soit la façon de l'écrire", () => {
+    expect(analyserSaisie("https://www.Example.co.uk/contact?x=1")).toEqual({ type: "site", domaine: "example.co.uk", url: "https://example.co.uk/" });
+  });
+  it("explique plutôt que de chercher un mauvais numéro", () => {
+    expect(analyserSaisie("GB123456789")).toMatchObject({ type: "invalide", raison: expect.stringContaining("VAT") });
+    expect(analyserSaisie("552 032 534")).toMatchObject({ type: "invalide", raison: expect.stringContaining("UK companies") });
+    expect(analyserSaisie("12345").type).toBe("invalide");
+    expect(analyserSaisie("hello").type).toBe("invalide");
+    expect(analyserSaisie("   ").type).toBe("invalide");
+  });
+});
+
+describe("taille", () => {
+  it("range un nombre de personnes dans son rang", () => {
+    expect([1, 10, 11, 50, 51, 250, 251].map(trancheDe)).toEqual(["1", "1", "2", "2", "3", "3", "4"]);
+  });
+  it("prend l'effectif publié avant la catégorie des comptes", () => {
+    expect(rangDe(vendeur)).toBe(2);
+    expect(rangDe(soc("1", { trancheEffectif: "1", finances: [{ annee: 2025, effectif: 60 }] }))).toBe(3);
+    expect(rangDe(soc("1", { trancheEffectif: undefined }))).toBeUndefined();
+  });
+  it("ne retient qu'un écart net entre le site et les comptes", () => {
+    expect(ecartNet(vendeur, 70)).toBe(true);
+    expect(ecartNet(vendeur, 27)).toBe(false);
+    expect(ecartNet(vendeur, undefined)).toBe(false);
+    expect(ecartNet(soc("1", { trancheEffectif: "2" }), 40)).toBe(false);
+    expect(ecartNet(soc("1", { trancheEffectif: "2" }), 80)).toBe(true);
+    expect(ecartNet(soc("1", { trancheEffectif: undefined }), 8)).toBe(true);
+  });
+  it("cherche à partir de la taille déclarée, sans toucher au reste", () => {
+    const s = avecTaille(vendeur, 70);
+    expect(s.trancheEffectif).toBe("3");
+    expect(s.effectif).toBe("about 70 people");
+    expect(rangDe(s)).toBe(3);
+    expect(s.finances.at(-1)?.actifNet).toBe(500_000);
+    expect(avecTaille(vendeur)).toBe(vendeur);
+    expect(lireTaille("70")).toBe(70);
+    expect(lireTaille("70 people")).toBeUndefined();
+  });
+  it("retire le fait qui donne une autre année de création que le registre", () => {
+    const faits = [{ texte: "The firm says it was founded in 1998 by two partners." }, { texte: "It fits staircases for housebuilders." }, { texte: "Established 2004 in Leeds." }];
+    expect(sansDateContraire(faits, 2004).map((f) => f.texte)).toEqual([faits[1].texte, faits[2].texte]);
+    expect(sansDateContraire(faits)).toHaveLength(3);
+  });
+});
+
+describe("repreneurs", () => {
+  it("écarte le vendeur, les sociétés cessées, dormantes ou qui ne se rachètent pas ainsi", () => {
+    expect(retenable(vendeur, soc(vendeur.siren))).toBe(false);
+    expect(retenable(vendeur, soc("2", { active: false }))).toBe(false);
+    expect(retenable(vendeur, soc("2", { trancheEffectif: "0" }))).toBe(false);
+    expect(retenable(vendeur, soc("2", { horsParcours: "A charity cannot be sold." }))).toBe(false);
+    expect(retenable(vendeur, soc("2"))).toBe(true);
+  });
+  it("situe un candidat par sa zone postale, puis sa région", () => {
+    expect(situer(vendeur, soc("2"))).toBe("departement");
+    expect(situer(vendeur, soc("2", { departement: "S", region: "YH" }))).toBe("region");
+    expect(situer(vendeur, soc("2", { departement: "B", region: "WM" }))).toBe("national");
+  });
+  it("compare les tailles par l'effectif publié, sinon par la catégorie des comptes", () => {
+    expect(rapportDeTaille(vendeur, soc("2", { finances: [{ annee: 2025, effectif: 96 }] }))).toBe(4);
+    expect(rapportDeTaille(vendeur, soc("2"))).toBe(5);
+    expect(rapportDeTaille(vendeur, soc("2", { trancheEffectif: undefined }))).toBeUndefined();
+  });
+  it("note mieux un voisin solide qu'un groupe lointain sans comptes, et le dit avec des faits", () => {
+    const voisin = noter(vendeur, soc("2", { finances: [{ annee: 2024, actifNet: 1_000_000, tresorerie: 900_000, effectif: 90 }, { annee: 2025, actifNet: 1_300_000, tresorerie: 1_500_000, effectif: 96 }] }), "departement", undefined, 2026);
+    const lointain = noter(vendeur, soc("3", { trancheEffectif: "4", departement: "B", region: "WM" }), "national", undefined, 2026);
+    expect(voisin.score).toBeGreaterThan(lointain.score);
+    expect(voisin.raisons).toEqual(expect.arrayContaining(["Growing: net assets up 30% since 2024", "Over £1m of cash in the bank", "About 4 times your headcount", "Net assets about 3 times yours", "Trading for 28 years"]));
+    expect(voisin.raisons[0]).toBe("Growing: net assets up 30% since 2024");
+    expect(voisin.reserves).toEqual([]);
+    expect(lointain.criteres.find((c) => c.nom === "Accounts")?.niveau).toBeNull();
+  });
+  it("range ce qui joue contre un repreneur dans les réserves, jamais dans les raisons", () => {
+    const fragile = noter(vendeur, soc("4", { finances: [{ annee: 2024, actifNet: 300_000 }, { annee: 2025, actifNet: -50_000, resultat: -120_000 }] }), "departement", undefined, 2026);
+    const plate = noter(vendeur, soc("5"), "departement", undefined, 2026);
+    expect(fragile.score).toBeLessThan(plate.score);
+    expect(fragile.reserves).toEqual(["Negative net assets in its 2025 accounts", "Loss reported in 2025"]);
+    expect(fragile.raisons.join(" ")).not.toMatch(/negative|loss/i);
+  });
+  it("ne compte pas des comptes de plus de trois ans", () => {
+    const vieux = noter(vendeur, soc("6", { finances: [{ annee: 2019, actifNet: 5_000_000, tresorerie: 3_000_000 }] }), "departement", undefined, 2026);
+    expect(vieux.raisons.join(" ")).not.toMatch(/cash|net assets/i);
+  });
+  it("ne dit que ce que la catégorie des comptes prouve quand l'effectif n'est pas publié", () => {
+    expect(noter(vendeur, soc("7"), "region").raisons).toContain("Files accounts in a larger size category than you");
+    expect(noter(vendeur, soc("8", { trancheEffectif: "2", effectif: "Up to 50 employees" }), "region").raisons).toContain("Files accounts in the same size category as you");
+  });
+  it("note une activité voisine un peu moins bien, et nomme son métier sans en faire un titre", () => {
+    const meme = noter(vendeur, soc("2"), "region", { code: "43320", libelle: "Joinery installation", lien: "meme" });
+    const voisine = noter(vendeur, soc("3"), "region", { code: "43910", libelle: "Roofing activities", lien: "voisin" });
+    expect(meme.score).toBeGreaterThan(voisine.score);
+    expect(voisine.raisons.at(-1)).toBe("Its trade: roofing activities");
+    expect(masquer([voisine])[0].profil).toBe("Related trade, your region");
+  });
+  it("dit pourquoi une société examinée est écartée", () => {
+    expect(examiner(vendeur, soc("2", { trancheEffectif: "1", effectif: "Up to 10 employees" }), "departement").motif).toBe("Too small to take you over");
+    expect(examiner(vendeur, soc("2", { trancheEffectif: "0" }), "departement").motif).toBe("Dormant company");
+    expect(examiner(vendeur, soc("2", { trancheEffectif: undefined }), "departement").motif).toBe("No accounts filed yet");
+    expect(examiner(vendeur, soc("2", { finances: [{ annee: 2025, effectif: 2000 }] }), "departement").motif).toBe("Too large to look at a company your size");
+    expect(examiner(vendeur, soc("2"), "departement")).toMatchObject({ retenu: true });
+  });
+  it("classe sans doublon, limite à dix, et garde un concurrent direct même très grand", () => {
+    const beaucoup = Array.from({ length: 14 }, (_, i) => soc(String(10000000 + i)));
+    const liste = classer(vendeur, [{ profil: "departement", societes: beaucoup }, { profil: "region", societes: beaucoup }]);
+    expect(liste).toHaveLength(10);
+    expect(new Set(liste.map((r) => r.societe.siren)).size).toBe(10);
+    expect(liste.every((r) => r.profil === "departement")).toBe(true);
+    const geant = soc("99999999", { finances: [{ annee: 2025, effectif: 5000 }] });
+    expect(classer(vendeur, [{ profil: "national", societes: [geant] }])).toHaveLength(0);
+    const direct = classer(vendeur, [{ profil: "national", societes: [geant] }], 10, new Set(["99999999"]));
+    expect(direct[0].raisons[0]).toMatch(/^Direct competitor/);
+  });
+  it("ne laisse sortir ni nom, ni numéro, ni ville, ni chiffre exact avant le mandat", () => {
+    const riche = soc("20000007", { nom: "HALIFAX STAIRCASES LIMITED", ville: "Halifax", effectif: "96 employees", detenuePar: ["HALIFAX GROUP HOLDINGS LIMITED"], finances: [{ annee: 2025, actifNet: 1_339_966, tresorerie: 1_507_650, effectif: 96 }] });
+    const texte = JSON.stringify(masquer(classer(vendeur, [{ profil: "region", societes: [riche] }])));
+    for (const interdit of ["HALIFAX", "Halifax", "20000007", "1,507", "1507650", "1339966", "96 employees", "HOLDINGS"]) expect(texte).not.toContain(interdit);
+    expect(texte).toContain("Owned by a parent company");
+    expect(effectifMasque(riche)).toBe("Up to 250 employees");
+  });
+  it("donne le nom et le numéro au vendeur qui a signé", () => {
+    const r = reveler(classer(vendeur, [{ profil: "departement", societes: [soc("20000007")] }]))[0];
+    expect(r).toMatchObject({ rang: 1, nom: "COMPANY 20000007 LIMITED", siren: "20000007", profil: "Same trade, your area" });
+  });
+});
+
+describe("trouverRepreneurs, registre simulé", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+  const trouvee = (n: string, cp: string, annee = "1998-03-01") => ({ company_name: `CO ${n} LTD`, company_number: n, company_status: "active", company_type: "ltd", date_of_creation: annee, sic_codes: ["43320"], registered_office_address: { locality: "Leeds", postal_code: cp } });
+  const profil = (n: string, cp: string, type: string) => ({ company_name: `CO ${n} LTD`, company_number: n, company_status: "active", type: "ltd", date_of_creation: "1998-03-01", sic_codes: ["43320"], registered_office_address: { locality: "Leeds", postal_code: cp }, accounts: { last_accounts: { type } } });
+  const types: Record<string, [string, string]> = { "11111111": ["LS2 7EW", "medium"], "22222222": ["LS9 8AG", "micro-entity"], "33333333": ["B1 1AA", "small"], "44444444": ["S1 2BJ", "dormant"], "55555555": ["LS3 1AB", "small"] };
+
+  it("cherche en ville puis dans tout le pays, lit les profils, écarte les trop petites et classe par proximité", async () => {
+    vi.stubEnv("COMPANIES_HOUSE_API_KEY", "cle-de-test");
+    const appels: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (adresse: string | URL) => {
+      const u = new URL(String(adresse));
+      appels.push(u.pathname + u.search);
+      const json = (corps: unknown, statut = 200) => new Response(JSON.stringify(corps), { status: statut, headers: { "content-type": "application/json" } });
+      if (u.pathname === "/advanced-search/companies") {
+        if (u.searchParams.get("size") === "1") return json({ hits: 328 });
+        return u.searchParams.get("location")
+          ? json({ hits: 3, items: [trouvee("05098701", "LS11 9LS"), trouvee("11111111", "LS2 7EW"), trouvee("22222222", "LS9 8AG"), trouvee("55555555", "LS3 1AB", "2025-06-01")] })
+          : json({ hits: 4, items: [trouvee("11111111", "LS2 7EW"), trouvee("33333333", "B1 1AA"), trouvee("44444444", "S1 2BJ")] });
+      }
+      const m = u.pathname.match(/^\/company\/(\d{8})(\/.*)?$/);
+      if (m && !m[2]) return types[m[1]] ? json(profil(m[1], ...types[m[1]])) : json({}, 404);
+      if (m) return json({ items: [] });
+      return json({}, 404);
+    }));
+    const passages: string[] = [];
+    let total = 0;
+    const { repreneurs, examinees } = await trouverRepreneurs(vendeur, (p) => passages.push(`${p.libelle}:${p.trouvees}`), (t) => (total = t), undefined, undefined, 2026);
+    expect(total).toBe(328);
+    // Le vendeur n'est jamais compté ; la société créée en 2025 est vue, mais trop récente pour qu'on lise son profil.
+    expect(examinees).toBe(5);
+    expect(appels.some((a) => a.startsWith("/company/55555555"))).toBe(false);
+    expect(passages).toEqual(["Same trade, your area:2", "Same trade, your region:1", "Same trade, elsewhere in the UK:1"]);
+    // Restent la moyenne de Leeds et la petite de Birmingham : la micro est trop petite, la dormante ne rachète pas.
+    expect(repreneurs.map((r) => [r.societe.siren, r.profil])).toEqual([["11111111", "departement"], ["33333333", "national"]]);
+    expect(appels.filter((a) => a.startsWith("/advanced-search")).some((a) => a.includes("location=Leeds") && a.includes("sic_codes=43320"))).toBe(true);
+  });
+
+  it("le dit quand la clé du registre manque, au lieu de rendre une liste vide", async () => {
+    vi.stubEnv("COMPANIES_HOUSE_API_KEY", "");
+    await expect(trouverRepreneurs(vendeur)).rejects.toBeDefined();
+  });
+});
+
+describe("fiche du vendeur", () => {
+  it("tire ses arguments du bilan déposé", () => {
+    const registre = argumentsDuRegistre(vendeur, 2026);
+    expect(registre).toEqual(["22 years of trading, incorporated in 2004", "Net assets up from £400k to £500k between 2024 and 2025", "£180k of cash in the bank", "Team in place: 24 employees"]);
+    expect(composerArguments(registre, ["Established since 2004", "Bespoke staircases for housebuilders"], false)).toEqual([...registre.slice(0, 3), "Bespoke staircases for housebuilders"]);
+    expect(composerArguments(registre, ["A", "B", "C", "D"], true)).toEqual(["A", "B", "C", registre[0]]);
+  });
+  it("demande qui décide quand une société contrôle celle-ci, sauf si une personne la contrôle aussi", () => {
+    expect(societesQuiDirigent({ ...vendeur, detenuePar: ["SIGMA (LEEDS) HOLDINGS LIMITED"], proprietaires: 0 })).toEqual(["SIGMA (LEEDS) HOLDINGS LIMITED"]);
+    expect(societesQuiDirigent({ ...vendeur, detenuePar: ["SIGMA (LEEDS) HOLDINGS LIMITED"], proprietaires: 1 })).toEqual([]);
+    expect(societesQuiDirigent(vendeur)).toEqual([]);
+  });
+  it("écrit les noms et les villes lisiblement", () => {
+    expect(direVille("STOKE-ON-TRENT")).toBe("Stoke-on-Trent");
+    expect(direVille("LEEDS")).toBe("Leeds");
+    expect(direVille("  ")).toBeUndefined();
+    expect(nomLisible("MARTIN JOINERY (LEEDS) LIMITED")).toBe("Martin Joinery (Leeds) Limited");
+    expect(nomLisible("ABC STAIRCASES UK LTD")).toBe("Abc Staircases UK Ltd");
+    expect(nomLisible("Circus Studio Ltd")).toBe("Circus Studio Ltd");
+  });
+  it("lit le bilan d'un repreneur en montants arrondis", () => {
+    expect(environ(1_507_650)).toBe("about £1.5m");
+    expect(environ(339_966)).toBe("about £340k");
+    expect(environ(-12_300)).toBe("about -£12k");
+    const lu = direBilanUK(soc("2", { finances: [{ annee: 2024, actifNet: 1_031_357, tresorerie: 1_562_341 }, { annee: 2025, actifNet: 1_339_966, tresorerie: 1_507_650 }] }), 2026);
+    expect(lu).toEqual({ annee: 2025, titre: "Has the means to buy", lignes: ["Cash in the bank: about £1.5m", "Net assets: about £1.3m", "Net assets up 30% in a year"], reserves: [] });
+    expect(direBilanUK(soc("2"), 2026)).toBeNull();
+    expect(direBilanUK(soc("2", { finances: [{ annee: 2020, actifNet: 1 }] }), 2026)).toBeNull();
+    expect(direBilanUK(soc("2", { finances: [{ annee: 2025, actifNet: -80_000, tresorerie: 12_000 }] }), 2026)?.reserves).toEqual(["Net assets are negative: about -£80k", "Little cash: it would need to borrow to buy"]);
+  });
+});

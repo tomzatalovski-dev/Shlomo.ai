@@ -1,41 +1,41 @@
 import type { Metadata } from "next";
 import { PageLegale } from "../composants/Pied";
 
-export const metadata: Metadata = { title: "Données personnelles — Shlomo.ai" };
+export const metadata: Metadata = { title: "Privacy — Shlomo.ai" };
 
 export default function Page() {
   return (
-    <PageLegale titre="Vos données personnelles." chapeau="Quelles données nous traitons, pourquoi, combien de temps, et comment exercer vos droits.">
+    <PageLegale titre="Privacy." chapeau="What we hold about you, why, for how long, and how to object.">
       <section>
-        <h2>Responsable du traitement</h2>
-        <p>[Dénomination sociale], [adresse du siège]. Pour toute question : [adresse de contact].</p>
+        <h2>Data controller</h2>
+        <p>[Company name], [registered office address]. For any question: [contact address].</p>
       </section>
       <section>
-        <h2>Si vous vendez votre société</h2>
-        <p>Nous traitons votre nom, votre fonction, vos coordonnées, les documents que vous déposez, le prix que vous fixez et vos disponibilités. Ces données servent à exécuter le mandat que vous nous confiez. Votre nom n'est communiqué à un repreneur qu'après la signature d'un accord de confidentialité et votre accord exprès.</p>
+        <h2>If you are selling your company</h2>
+        <p>We process your name, your role, your contact details, the documents you upload, the price you set and your availability. This data is used to carry out the mandate you give us. Your name is only passed to a buyer after a non-disclosure agreement has been signed and with your express agreement.</p>
       </section>
       <section>
-        <h2>Si nous vous avons écrit pour vous proposer un rachat</h2>
-        <p>Nous avons trouvé le nom de votre société, votre nom et votre fonction dans le registre public des entreprises. Votre adresse professionnelle a pu nous être fournie par [prestataire de coordonnées]. Nous vous écrivons parce que votre société exerce le même métier ou un métier voisin de celui d'une société à céder : c'est notre intérêt légitime à vous contacter.</p>
-        <p>Vous pouvez vous y opposer à tout moment en répondant STOP à l'un de nos messages ou en écrivant à [adresse de contact]. Votre société est alors inscrite sur notre liste d'opposition et ne reçoit plus aucun message, pour aucun dossier.</p>
-        <p>Vos coordonnées ne sont jamais montrées au vendeur.</p>
+        <h2>If we wrote to you about a possible acquisition</h2>
+        <p>We found your company's name, your name and your role on the public register at Companies House. Your business address may have been supplied to us by [contact data provider]. We write to you because your company is in the same trade as, or a trade related to, a company for sale: that is our legitimate interest in contacting you.</p>
+        <p>You can object at any time by replying STOP to one of our messages or by writing to [contact address]. Your company is then placed on our do-not-contact list and receives no further message, for any file.</p>
+        <p>Your contact details are never shown to the seller.</p>
       </section>
       <section>
-        <h2>Durées de conservation</h2>
-        <p>Les coordonnées et les messages d'un repreneur resté sans réponse ou sans suite sont effacés au bout de [180 jours]. Les mandats, accords de confidentialité, offres et le journal des actes sont conservés [durée à fixer avec notre avocat] à titre de preuve. La liste d'opposition est conservée tant qu'elle est nécessaire pour respecter votre refus.</p>
+        <h2>How long we keep data</h2>
+        <p>The contact details and messages of a buyer who has not replied or did not proceed are deleted after [180 days]. Mandates, non-disclosure agreements, offers and the record of actions are kept for [period to be set with our solicitor] as evidence. The do-not-contact list is kept for as long as it is needed to respect your objection.</p>
       </section>
       <section>
-        <h2>Qui reçoit vos données</h2>
-        <p>Nos prestataires techniques, pour le seul fonctionnement du service : Supabase (base de données, Paris), Vercel (hébergement du site, États-Unis), Anthropic (système d'intelligence artificielle, États-Unis) et [prestataire de coordonnées]. Les transferts vers les États-Unis sont encadrés par [mécanisme à préciser].</p>
-        <p>L'adresse de connexion des visiteurs n'est pas conservée en clair : seule une empreinte sert à limiter les abus.</p>
+        <h2>Who receives your data</h2>
+        <p>Our technical providers, solely to run the service: Supabase (database), Vercel (website hosting, United States), Anthropic (artificial intelligence system, United States) and [contact data provider]. Transfers outside the United Kingdom are covered by [mechanism to be specified].</p>
+        <p>Visitors' connection addresses are not kept in clear: only a fingerprint is used to limit abuse.</p>
       </section>
       <section>
-        <h2>Vos droits</h2>
-        <p>Vous pouvez demander l'accès à vos données, leur rectification, leur effacement, la limitation de leur traitement, et vous opposer à leur utilisation, en écrivant à [adresse de contact]. Nous répondons dans un délai d'un mois. Vous pouvez aussi adresser une réclamation à la CNIL, sur cnil.fr.</p>
+        <h2>Your rights</h2>
+        <p>You can ask for access to your data, for it to be corrected or erased, for its processing to be restricted, and you can object to its use, by writing to [contact address]. We reply within one month. You can also complain to the Information Commissioner's Office, at ico.org.uk.</p>
       </section>
       <section>
-        <h2>Traceurs</h2>
-        <p>Ce site ne dépose aucun traceur publicitaire ni de mesure d'audience.</p>
+        <h2>Cookies</h2>
+        <p>This site sets no advertising or analytics cookies.</p>
       </section>
     </PageLegale>
   );

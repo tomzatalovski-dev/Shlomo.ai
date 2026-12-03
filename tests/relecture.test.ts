@@ -24,10 +24,10 @@ describe("relecture des faits", () => {
   });
 
   it("ne fait confiance sans relecture qu'aux sources officielles", () => {
-    expect(sourceOfficielle("https://annuaire-entreprises.data.gouv.fr/entreprise/123")).toBe(true);
-    expect(sourceOfficielle("https://www.bodacc.fr/pages/annonces")).toBe(true);
-    expect(sourceOfficielle("https://fr.linkedin.com/company/x")).toBe(false);
-    expect(sourceOfficielle("https://faux-gouv.fr.exemple.com/")).toBe(false);
+    expect(sourceOfficielle("https://find-and-update.company-information.service.gov.uk/company/05098701")).toBe(true);
+    expect(sourceOfficielle("https://www.thegazette.co.uk/notice/123")).toBe(true);
+    expect(sourceOfficielle("https://uk.linkedin.com/company/x")).toBe(false);
+    expect(sourceOfficielle("https://fake-gov.uk.example.com/")).toBe(false);
     expect(sourceOfficielle("pas une adresse")).toBe(false);
   });
 });

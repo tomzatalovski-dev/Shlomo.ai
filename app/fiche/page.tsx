@@ -4,7 +4,7 @@ import { lignesFiche } from "@/lib/fiche";
 import Demande from "./Demande";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Société à céder, présentation anonyme — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Company for sale, anonymous profile — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 /** Présentation anonyme remise aux repreneurs : aucun nom, aucun SIREN, aucune ville. */
 export default async function Page({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
@@ -21,18 +21,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
         <main className="resultat">
           {!fiche ? (
             <>
-              <h1>Cette présentation n'est pas disponible.</h1>
-              <p className="sous">Le lien est incomplet, ou la société n'est plus à céder.</p>
+              <h1>This profile is not available.</h1>
+              <p className="sous">The link is incomplete, or the company is no longer for sale.</p>
             </>
           ) : (
             <>
               <div>
-                <h1>Une société est à céder.</h1>
-                <p className="sous">Présentation anonyme, à l'attention des repreneurs contactés par Shlomo. Le nom vous sera communiqué après un accord de confidentialité.</p>
+                <h1>A company is for sale.</h1>
+                <p className="sous">An anonymous profile, for buyers contacted by Shlomo. The name will be given to you once a non-disclosure agreement is signed.</p>
               </div>
               {fiche.presentation && (
                 <div className="carte">
-                  <p className="source">La société, en quelques lignes</p>
+                  <p className="source">The company, in a few lines</p>
                   <p className="lettre" style={{ minHeight: 0 }}>{fiche.presentation}</p>
                 </div>
               )}
@@ -42,7 +42,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
                     <div key={l.libelle}><dt>{l.libelle}</dt><dd>{l.valeur}</dd></div>
                   ))}
                 </dl>
-                <p className="source">Chiffres tirés des comptes publiés, arrondis pour préserver l'anonymat du cédant.</p>
+                <p className="source">Figures taken from filed accounts, rounded to protect the seller's anonymity.</p>
               </div>
               <Demande jeton={jeton} />
             </>

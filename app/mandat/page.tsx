@@ -7,21 +7,21 @@ import { direVille } from "@/lib/lieu";
 type Societe = { nom: string; formeJuridique: string | null; ville: string | null; siren: string };
 
 const CLES = [
-  { chiffre: "0 €", texte: "à payer aujourd'hui" },
-  { chiffre: "5 %", texte: "du prix de vente, minimum 5 000 €, seulement si la vente se fait" },
-  { chiffre: "24 mois", texte: "de protection après chaque présentation" },
-  { chiffre: "Anonyme", texte: "ni votre nom ni votre ville ne sont cités" },
+  { chiffre: "£0", texte: "to pay today" },
+  { chiffre: "5%", texte: "of the sale price, minimum £5,000, only if the sale completes" },
+  { chiffre: "24 months", texte: "of protection after each introduction" },
+  { chiffre: "Anonymous", texte: "neither your name nor your town is mentioned" },
 ];
 
 const ARTICLES = [
-  { titre: "Objet", texte: "Vous confiez à Shlomo la recherche de repreneurs pour votre société." },
-  { titre: "Rémunération", texte: "Rien à payer aujourd'hui. Commission de 5 % du prix de vente, minimum 5 000 €, seulement si la vente se fait avec un repreneur présenté par Shlomo." },
-  { titre: "Durée du mandat", texte: "Douze mois à compter de la signature. Il porte un numéro d'ordre, inscrit au registre des mandats et rappelé dans votre suivi." },
-  { titre: "Durée de la protection", texte: "Cette commission reste due pendant 24 mois après chaque présentation, chacune étant datée et enregistrée." },
-  { titre: "Confidentialité", texte: "Les repreneurs sont approchés sans que votre nom ni votre ville soient cités. Vous pouvez rayer qui vous voulez avant tout contact." },
+  { titre: "Purpose", texte: "You appoint Shlomo to find buyers for your company." },
+  { titre: "Fee", texte: "Nothing to pay today. A fee of 5% of the sale price, minimum £5,000, only if the sale completes with a buyer introduced by Shlomo." },
+  { titre: "Term", texte: "Twelve months from signature. The mandate carries a reference number, shown on your dashboard." },
+  { titre: "Protection period", texte: "This fee remains due for 24 months after each introduction, each one being dated and recorded." },
+  { titre: "Confidentiality", texte: "Buyers are approached without your name or your town being mentioned. You can strike off anyone you like before any contact." },
 ];
 
-const dateLongue = () => new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+const dateLongue = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 function Mandat() {
   const parametres = useSearchParams();
@@ -41,7 +41,7 @@ function Mandat() {
 
   useEffect(() => {
     setDate(dateLongue());
-    if (!/^\d{9}$/.test(siren)) return;
+    if (!/^(?:\d{8}|[A-Z]{2}\d{6})$/.test(siren)) return;
     // Mesure du parcours : la page du mandat a été ouverte pour ce dossier.
     fetch("/api/mesure", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ siren }), keepalive: true }).catch(() => {});
     fetch(`/api/societe?siren=${siren}`).then((r) => (r.ok ? r.json() : null)).then((s: Societe | null) => setSociete(s)).catch(() => {});
@@ -64,7 +64,7 @@ function Mandat() {
       setEtat("signe");
       setTimeout(() => window.location.assign(`/${autorisation ? "atelier" : "suivi"}?d=${json.jeton}`), 1400);
     } else {
-      setErreur(json?.erreur ?? "La signature n'a pas pu être enregistrée. Réessayez.");
+      setErreur(json?.erreur ?? "Your signature could not be saved. Please try again.");
       setEtat("saisie");
     }
   }
@@ -75,14 +75,14 @@ function Mandat() {
     <div className="page epure">
       <header className="haut">
         <a className="logo" href="/">Shlomo.ai</a>
-        <span className="repere">{societe?.nom ? `${societe.nom} · ` : ""}étape 4 sur 6</span>
+        <span className="repere">{societe?.nom ? `${societe.nom} · ` : ""}step 4 of 6</span>
       </header>
 
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>
-            <h1>Votre mandat.</h1>
-            <p className="sous">Une page, cinq articles. Vous signez en bas. Nous vérifions que vous êtes bien le dirigeant, sous 24 heures, puis les agents se mettent au travail.</p>
+            <h1>Your mandate.</h1>
+            <p className="sous">One page, five clauses. You sign at the bottom. We check that you are a director of the company, within 24 hours, then the agents get to work.</p>
           </div>
 
           <ul className="cles">
@@ -94,22 +94,22 @@ function Mandat() {
           <article className="contrat">
             <header className="contrat-tete">
               <div>
-                <p className="surtitre">Mandat de recherche de repreneurs</p>
-                <p className="date">{date ? `Établi le ${date}` : " "}</p>
+                <p className="surtitre">Mandate to find buyers</p>
+                <p className="date">{date ? `Dated ${date}` : " "}</p>
               </div>
-              <span className="essai">Version d'essai, sans valeur juridique</span>
+              <span className="essai">Trial version, with no legal effect</span>
             </header>
 
             <div className="parties">
               <div>
-                <span>Le mandant</span>
-                <b>{societe?.nom ?? "Votre société"}</b>
-                <small>{[societe?.formeJuridique, direVille(societe?.ville ?? undefined), `SIREN ${siren}`].filter(Boolean).join(" · ")}</small>
+                <span>The seller</span>
+                <b>{societe?.nom ?? "Your company"}</b>
+                <small>{[societe?.formeJuridique, direVille(societe?.ville ?? undefined), `Company no. ${siren}`].filter(Boolean).join(" · ")}</small>
               </div>
               <div>
-                <span>Le mandataire</span>
+                <span>The agent</span>
                 <b>Shlomo.ai</b>
-                <small>Recherche et approche de repreneurs</small>
+                <small>Finding and approaching buyers</small>
               </div>
             </div>
 
@@ -125,49 +125,49 @@ function Mandat() {
             <div className="options">
               <label className="case">
                 <input type="checkbox" checked={autorisation} onChange={(e) => setAutorisation(e.target.checked)} />
-                <span><b>Approche déléguée.</b> J'autorise Shlomo à approcher les repreneurs pour mon compte, sans me nommer et sans me soumettre chaque message. Je reste seul à décider de révéler mon nom et d'accepter une offre.</span>
+                <span><b>Delegated approach.</b> I authorise Shlomo to approach buyers on my behalf, without naming me and without showing me each message first. I alone decide whether to reveal my name and whether to accept an offer.</span>
               </label>
               <div className="champ">
-                <label htmlFor="raison">Pourquoi vendez-vous ? Facultatif : les repreneurs répondent mieux quand ils le savent.</label>
+                <label htmlFor="raison">Why are you selling? Optional: buyers respond better when they know.</label>
                 <select id="raison" value={raison} onChange={(e) => setRaison(e.target.value)}>
-                  <option value="">Je préfère ne pas le dire</option>
-                  <option value="retraite">Départ à la retraite</option>
-                  <option value="projet">Nouveau projet</option>
-                  <option value="recentrage">Recentrage sur d'autres activités</option>
+                  <option value="">I'd rather not say</option>
+                  <option value="retraite">Retirement</option>
+                  <option value="projet">A new venture</option>
+                  <option value="recentrage">Refocusing on other activities</option>
                 </select>
               </div>
             </div>
 
             <section className="signature" aria-label="Signature">
               <div className="champ">
-                <label htmlFor="signataire">Votre nom et prénom</label>
-                <input id="signataire" type="text" autoComplete="name" placeholder="Nom et prénom" value={nom} onChange={(e) => setNom(e.target.value)} disabled={etat !== "saisie"} />
+                <label htmlFor="signataire">Your full name</label>
+                <input id="signataire" type="text" autoComplete="name" placeholder="First name and surname" value={nom} onChange={(e) => setNom(e.target.value)} disabled={etat !== "saisie"} />
               </div>
               <div className="champ">
-                <label htmlFor="courriel">Votre adresse électronique</label>
-                <input id="courriel" type="email" autoComplete="email" placeholder="vous@votresociete.fr" value={courriel} onChange={(e) => setCourriel(e.target.value)} disabled={etat !== "saisie"} />
-                <small className="source">Nous y envoyons votre lien de suivi et les étapes de votre dossier. Une adresse au nom de votre société accélère la vérification.</small>
+                <label htmlFor="courriel">Your email address</label>
+                <input id="courriel" type="email" autoComplete="email" placeholder="you@yourcompany.co.uk" value={courriel} onChange={(e) => setCourriel(e.target.value)} disabled={etat !== "saisie"} />
+                <small className="source">We send your dashboard link and each step of your file there. An address at your company's domain speeds up the check.</small>
               </div>
 
               <div className={signataire ? "paraphe rempli" : "paraphe"} aria-hidden="true">
-                <span className="trace-signature">{signataire || "Votre signature"}</span>
-                <small>{signataire ? `Signé électroniquement par ${signataire}${date ? `, le ${date}` : ""}` : "Elle apparaît ici dès que vous tapez votre nom"}</small>
+                <span className="trace-signature">{signataire || "Your signature"}</span>
+                <small>{signataire ? `Signed electronically by ${signataire}${date ? `, on ${date}` : ""}` : "It appears here as soon as you type your name"}</small>
               </div>
 
               <label className="case">
                 <input type="checkbox" checked={accord} onChange={(e) => setAccord(e.target.checked)} disabled={etat !== "saisie"} />
-                <span>J'ai lu le mandat et je l'accepte.</span>
+                <span>I have read the mandate and I accept it.</span>
               </label>
 
               {erreur && <p className="message alerte" role="alert">{erreur}</p>}
 
               <div className="actions">
                 <button className="bouton large" type="button" disabled={!pret} onClick={signer}>
-                  {etat === "envoi" ? "Enregistrement…" : "Signer le mandat"}
+                  {etat === "envoi" ? "Saving…" : "Sign the mandate"}
                 </button>
-                <a className="lien" href={retour}>Revenir à la liste</a>
+                <a className="lien" href={retour}>Back to the list</a>
               </div>
-              <p className="source">La signature est enregistrée et datée. Le mandat définitif sera rédigé avec un avocat.</p>
+              <p className="source">The signature is recorded and dated. The final mandate will be drafted with a solicitor.</p>
             </section>
           </article>
         </main>
@@ -177,8 +177,8 @@ function Mandat() {
         <div className="voile" role="status">
           <div className="scelle">
             <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" /><path d="M15 27l8 8 15-17" /></svg>
-            <b>Mandat signé</b>
-            <span>{autorisation ? "Vos agents se mettent au travail." : "Votre suivi s'ouvre."}</span>
+            <b>Mandate signed</b>
+            <span>{autorisation ? "Your agents are getting to work." : "Opening your dashboard."}</span>
           </div>
         </div>
       )}

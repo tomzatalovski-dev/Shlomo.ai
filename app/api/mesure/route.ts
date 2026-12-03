@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function POST(requete: Request) {
   if (tropDappels(`mesure:${adresseDe(requete)}`, 10)) return new Response(null, { status: 429 });
   const corps = (await requete.json().catch(() => null)) as { siren?: unknown } | null;
-  const siren = typeof corps?.siren === "string" && /^\d{9}$/.test(corps.siren) ? corps.siren : null;
+  const siren = typeof corps?.siren === "string" && /^(?:\d{8}|[A-Z]{2}\d{6})$/.test(corps.siren) ? corps.siren : null;
   if (siren) await mesurer("mandat_ouvert", siren);
   return new Response(null, { status: 204 });
 }

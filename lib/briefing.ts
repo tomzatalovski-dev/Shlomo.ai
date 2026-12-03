@@ -86,7 +86,7 @@ export function interditsDe(v: VendeurBriefing): string[] {
 
 export const nomme = (texte: string, interdits: string[]) => {
   const propre = ` ${mots(texte).join(" ")} `;
-  return interdits.some((m) => propre.includes(` ${m} `)) || interdits.some((m) => /^\d{9}$/.test(m) && texte.replace(/\s/g, "").includes(m));
+  return interdits.some((m) => propre.includes(` ${m} `)) || interdits.some((m) => /^(?:\d{8}|[A-Z]{2}\d{6})$/.test(m) && texte.replace(/\s/g, "").includes(m));
 };
 
 /** Un chiffre n'est admis que s'il figure dans les éléments fournis à l'IA. */

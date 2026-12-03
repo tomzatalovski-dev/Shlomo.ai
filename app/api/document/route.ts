@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
  * la base ne rend le fichier que s'il a signé l'accord et reçu le feu vert du vendeur, et elle note la consultation.
  */
 export async function GET(requete: Request) {
-  if (tropDappels(`document:${adresseDe(requete)}`, 30)) return new Response("Trop de demandes.", { status: 429 });
+  if (tropDappels(`document:${adresseDe(requete)}`, 30)) return new Response("Too many requests.", { status: 429 });
   const p = new URL(requete.url).searchParams;
   const id = p.get("id") ?? "";
   try {
@@ -27,6 +27,6 @@ export async function GET(requete: Request) {
       },
     });
   } catch (e) {
-    return new Response("Document indisponible pour le moment.", { status: e instanceof BaseIndisponible ? 503 : 500 });
+    return new Response("Document unavailable for now.", { status: e instanceof BaseIndisponible ? 503 : 500 });
   }
 }

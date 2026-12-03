@@ -2,7 +2,7 @@ import { ecrire } from "./ia";
 import type { Dirigeant } from "./types";
 
 /** Fonctions qui décident d'un rachat, de la plus à la moins directe. */
-const ORDRE = [/managing director|chief executive|\bCEO\b/i, /pr[ée]sident(?! du conseil de surveillance)/i, /g[ée]rant/i, /directeur g[ée]n[ée]ral/i, /^director$|\bdirector\b/i, /associ[ée]/i];
+const ORDRE = [/managing director|chief executive|\bCEO\b/i, /^director$|\bdirector\b/i, /designated member/i, /member/i];
 
 /** Met en forme un nom écrit en capitales au registre : « JEAN DUPONT » devient « Jean Dupont ». */
 export function nomLisible(nom: string): string {

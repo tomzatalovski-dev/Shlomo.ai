@@ -1,7 +1,7 @@
 import type { Metier } from "./types";
 
-/** Forme d'un code d'activité français : « 43.32A ». */
-export const CODE = /^\d{2}\.\d{2}[A-Z]$/;
+/** Forme d'un code d'activité britannique (SIC 2007) : cinq chiffres, « 43320 ». */
+export const CODE = /^\d{5}$/;
 
 const MAXIMUM = 4;
 

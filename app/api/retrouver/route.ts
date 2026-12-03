@@ -11,11 +11,11 @@ export const dynamic = "force-dynamic";
  * on ne révèle jamais si une société a un dossier chez Shlomo.
  */
 export async function POST(requete: Request) {
-  if (tropDappels(`retrouver:${adresseDe(requete)}`, 4)) return Response.json({ erreur: "Trop de demandes. Réessayez dans une minute." }, { status: 429 });
+  if (tropDappels(`retrouver:${adresseDe(requete)}`, 4)) return Response.json({ erreur: "Too many requests. Try again in a minute." }, { status: 429 });
   const c = (await requete.json().catch(() => null)) as { courriel?: unknown } | null;
   const courriel = typeof c?.courriel === "string" ? c.courriel.trim().toLowerCase() : "";
-  if (!COURRIEL.test(courriel)) return Response.json({ erreur: "Indiquez l'adresse donnée à la signature du mandat." }, { status: 400 });
-  if (!courrielActif() || !process.env.CLE_SERVEUR) return Response.json({ erreur: "L'envoi de courriels n'est pas encore activé. Écrivez-nous pour retrouver votre lien." }, { status: 503 });
+  if (!COURRIEL.test(courriel)) return Response.json({ erreur: "Enter the email address you gave when you signed the mandate." }, { status: 400 });
+  if (!courrielActif() || !process.env.CLE_SERVEUR) return Response.json({ erreur: "Email sending is not switched on yet. Write to us to get your link back." }, { status: 503 });
   try {
     const liens = (await liensParCourriel(process.env.CLE_SERVEUR, courriel)) ?? [];
     const origine = new URL(requete.url).origin;

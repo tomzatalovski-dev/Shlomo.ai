@@ -6,7 +6,7 @@ export function normaliser(nom: string): string {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/\b(sas|sasu|sarl|eurl|sa|snc|sci|societe|groupe|holding)\b/g, " ")
+    .replace(/\b(limited|ltd|plc|llp|lp|cic|company|co|group|holdings?|uk|the)\b/g, " ")
     .replace(/[^a-z0-9]/g, "");
 }
 

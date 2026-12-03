@@ -141,6 +141,18 @@ export async function chercherParActiviteUK(c: { sic: string; lieu?: string; max
   };
 }
 
+/** Le profil seul, en un appel : il dit le type de société, son statut et la catégorie de ses comptes, donc sa taille. */
+export async function profilUK(numero: string): Promise<Societe | null> {
+  const profil = await lire<ProfilUK>(`/company/${numero}`);
+  return profil ? versSociete(profil) : null;
+}
+
+/** Combien de sociétés actives portent ce code d'activité. */
+export async function compterActiviteUK(sic: string): Promise<number | undefined> {
+  const lu = await lire<{ hits?: number }>(`/advanced-search/companies?${new URLSearchParams({ sic_codes: sic, company_status: "active", size: "1" })}`, 10_000);
+  return lu?.hits === undefined ? undefined : Number(lu.hits);
+}
+
 /** Recherche par nom, pour retrouver au registre une société nommée sur le web. */
 export async function chercherParNomUK(nom: string, maximum = 5): Promise<{ siren: string; nom: string; ville?: string; codePostal?: string; active: boolean }[]> {
   const lu = await lire<{ items?: { title: string; company_number: string; company_status?: string; address?: Adresse }[] }>(`/search/companies?q=${encodeURIComponent(nom)}&items_per_page=${maximum}`).catch(() => null);

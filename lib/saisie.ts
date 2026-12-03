@@ -1,6 +1,7 @@
 import type { Saisie } from "./types";
+import { numeroUK } from "./uk/registre";
 
-/** Clé de Luhn : vraie pour tout SIREN ou SIRET valide. */
+/** Clé de Luhn : vraie pour tout SIREN ou SIRET français valide. Gardée pour les outils internes. */
 export function luhnValide(chiffres: string): boolean {
   let somme = 0;
   for (let i = 0; i < chiffres.length; i++) {
@@ -17,32 +18,28 @@ export function luhnValide(chiffres: string): boolean {
 const DOMAINE = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
 
 /**
- * Comprend la saisie unique de la page d'accueil :
- * un SIREN (9 chiffres), un SIRET (14), un numéro de TVA français, ou un site.
+ * Comprend la saisie unique de la page d'accueil : un numéro de société britannique (huit caractères, « 05098701 » ou « SC123456 »), ou un site.
+ * Le numéro est rangé dans le champ `siren`, qui sert de clé à tout le parcours.
  */
 export function analyserSaisie(brut: string): Saisie {
   const texte = brut.trim();
-  if (!texte) return { type: "invalide", raison: "Saisissez votre site ou votre numéro SIREN." };
+  if (!texte) return { type: "invalide", raison: "Enter your website or your company number." };
 
-  const compact = texte.replace(/[\s. -]/g, "").toUpperCase();
+  const compact = texte.replace(/[\s. -]/g, "").toUpperCase();
 
-  // Numéro de TVA français : FR + 2 caractères + SIREN
-  const tva = compact.match(/^FR[0-9A-Z]{2}(\d{9})$/);
-  const chiffres = tva ? tva[1] : compact;
-
-  if (/^\d+$/.test(chiffres)) {
-    if (chiffres.length !== 9 && chiffres.length !== 14) {
-      return { type: "invalide", raison: "Un SIREN compte 9 chiffres, un SIRET 14." };
-    }
-    const siren = chiffres.slice(0, 9);
-    if (!luhnValide(siren)) {
-      return { type: "invalide", raison: "Ce numéro SIREN n'est pas valide. Vérifiez les chiffres." };
-    }
-    return { type: "siren", siren };
+  // Un numéro de TVA n'est pas au registre des sociétés : on le dit plutôt que de chercher un mauvais numéro.
+  if (/^GB\d{9}(\d{3})?$/.test(compact)) {
+    return { type: "invalide", raison: "That looks like a VAT number. Enter your company number instead: the 8 characters on your certificate of incorporation." };
   }
-
-  if (/^BE0?\d{9,10}$/.test(compact)) {
-    return { type: "invalide", raison: "Shlomo ne couvre pour l'instant que les sociétés françaises." };
+  if (/^\d{9}$|^\d{14}$|^FR[0-9A-Z]{2}\d{9}$/.test(compact)) {
+    return { type: "invalide", raison: "Shlomo works with UK companies. A UK company number has 8 characters, for example 05098701." };
+  }
+  if (/^\d{6,8}$/.test(compact) || /^[A-Z]{2}\d{6}$/.test(compact)) {
+    const numero = numeroUK(compact);
+    if (numero) return { type: "siren", siren: numero };
+  }
+  if (/^[A-Z]{0,2}\d+$/.test(compact)) {
+    return { type: "invalide", raison: "A UK company number has 8 characters, for example 05098701 or SC123456." };
   }
 
   const domaine = texte
@@ -54,5 +51,5 @@ export function analyserSaisie(brut: string): Saisie {
   if (DOMAINE.test(domaine)) {
     return { type: "site", domaine, url: `https://${domaine}/` };
   }
-  return { type: "invalide", raison: "Je n'ai reconnu ni un site ni un numéro SIREN." };
+  return { type: "invalide", raison: "I couldn't read that as a website or a company number." };
 }

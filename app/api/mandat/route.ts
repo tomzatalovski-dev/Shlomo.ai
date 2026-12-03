@@ -2,7 +2,7 @@ import { analyserSaisie } from "@/lib/saisie";
 import { avecTaille, lireTaille } from "@/lib/taille";
 import { lireConcurrents } from "@/lib/base";
 import { relireConcurrents } from "@/lib/concurrents";
-import { chercherSociete, RegistreIndisponible } from "@/lib/registre";
+import { chercherSociete, messageRegistre, RegistreIndisponible } from "@/lib/registre";
 import { reveler, trouverRepreneurs } from "@/lib/repreneurs";
 import { BaseIndisponible, fixerCourriel, mesurer, signerMandat } from "@/lib/base";
 import { envoyer } from "@/lib/courriel";
@@ -13,7 +13,7 @@ import { adresseDe, tropDappels } from "@/lib/limite";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 180;
 
 const refus = (message: string, statut = 400) => Response.json({ erreur: message }, { status: statut });
 
@@ -22,23 +22,23 @@ const refus = (message: string, statut = 400) => Response.json({ erreur: message
  * Le serveur refait lui-même la recherche : la liste enregistrée ne vient jamais du navigateur.
  */
 export async function POST(requete: Request) {
-  if (tropDappels(`mandat:${adresseDe(requete)}`, 4)) return refus("Trop de signatures en peu de temps. Réessayez dans une minute.", 429);
+  if (tropDappels(`mandat:${adresseDe(requete)}`, 4)) return refus("Too many signatures in a short time. Try again in a minute.", 429);
 
   const corps = (await requete.json().catch(() => null)) as { siren?: unknown; courriel?: unknown; signataire?: unknown; autorisation?: unknown; metiers?: unknown; site?: unknown; raison?: unknown; taille?: unknown } | null;
   const saisie = analyserSaisie(typeof corps?.siren === "string" ? corps.siren : "");
   const signataire = typeof corps?.signataire === "string" ? corps.signataire.trim().slice(0, 120) : "";
-  if (saisie.type !== "siren") return refus("Numéro SIREN manquant ou invalide.");
+  if (saisie.type !== "siren") return refus("Company number missing or invalid.");
   // Le site sert à rédiger la présentation anonyme ; la raison vient d'une liste fermée.
   const siteSaisi = analyserSaisie(typeof corps?.site === "string" ? corps.site : "");
   const site = siteSaisi.type === "site" ? siteSaisi.domaine : undefined;
   const raison = typeof corps?.raison === "string" && corps.raison in RAISONS ? corps.raison : undefined;
-  if (signataire.length < 3) return refus("Indiquez votre nom et votre prénom.");
+  if (signataire.length < 3) return refus("Enter your first name and surname.");
   const courriel = typeof corps?.courriel === "string" ? corps.courriel.trim().toLowerCase().slice(0, 250) : "";
-  if (!COURRIEL.test(courriel)) return refus("Indiquez une adresse électronique : nous vous y envoyons votre lien de suivi.");
+  if (!COURRIEL.test(courriel)) return refus("Enter an email address: we send your dashboard link there.");
 
   try {
     const fiche = await chercherSociete(saisie.siren);
-    if (!fiche) return refus("Le registre ne connaît pas cette société.", 404);
+    if (!fiche) return refus("Companies House does not know this company.", 404);
     // Même taille que celle de la recherche montrée au vendeur : la liste signée est celle qu'il a vue.
     const vendeur = avecTaille(fiche, lireTaille(corps?.taille));
 
@@ -46,7 +46,7 @@ export async function POST(requete: Request) {
     // Les concurrents directs trouvés pendant la recherche montrée au vendeur : la liste signée est la même.
     const directs = lireConcurrents(vendeur.siren).then((liste) => relireConcurrents(liste, vendeur));
     const { repreneurs } = await trouverRepreneurs(vendeur, undefined, undefined, metiers, directs);
-    if (repreneurs.length === 0) return refus("Aucun repreneur à présenter pour l'instant : le mandat ne peut pas être signé.", 409);
+    if (repreneurs.length === 0) return refus("No buyer to present for now: the mandate cannot be signed.", 409);
 
     const jeton = await signerMandat({
       siren: vendeur.siren,
@@ -76,8 +76,8 @@ export async function POST(requete: Request) {
     await envoyer(courriel, `Your Shlomo mandate for ${vendeur.nom}`, `Dear ${signataire},\n\nYour mandate is signed. Here is the link to your dashboard. Keep it: it is personal and opens your file.\n${suivi}\n\nWe first confirm that you are a director of the company. No message goes to a buyer before that check.`);
     return Response.json({ jeton });
   } catch (e) {
-    if (e instanceof RegistreIndisponible) return refus("Le registre des entreprises ne répond pas. Réessayez dans quelques minutes.", 503);
-    if (e instanceof BaseIndisponible) return refus("L'enregistrement du mandat a échoué. Réessayez dans quelques minutes.", 503);
-    return refus("Un imprévu a interrompu la signature. Réessayez.", 500);
+    if (e instanceof RegistreIndisponible) return refus(messageRegistre(e), 503);
+    if (e instanceof BaseIndisponible) return refus("Your mandate could not be saved. Please try again in a few minutes.", 503);
+    return refus("Something unexpected interrupted the signature. Please try again.", 500);
   }
 }

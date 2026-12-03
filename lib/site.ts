@@ -1,11 +1,11 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { luhnValide } from "./saisie";
+import { numeroUK } from "./uk/registre";
 import type { LectureSite } from "./types";
 
 const AGENT = "ShlomoBot/0.1 (lecture ponctuelle a la demande du dirigeant)";
 const TAILLE_MAX = 600_000;
-const PAGES_LEGALES = ["mentions-legales", "mentions-legales/", "mentions", "legal", "cgv"];
+const PAGES_LEGALES = ["privacy-policy", "privacy", "terms-and-conditions", "terms", "legal", "about", "about-us", "contact"];
 
 /** Vrai pour une adresse privée, locale ou réservée : on ne s'y connecte jamais. */
 export function adressePrivee(ip: string): boolean {
@@ -85,13 +85,17 @@ export function texteBrut(html: string): string {
     .trim();
 }
 
-/** Cherche un SIREN ou SIRET annoncé comme tel dans un texte (mentions légales). */
+/**
+ * Cherche le numéro de société qu'un site britannique doit afficher (« Company No. 05098701 », « Registered in England and Wales, number 5098701 »).
+ * Un numéro de TVA ou de téléphone n'est jamais pris : il faut le mot « company », « registered » ou « registration » juste avant.
+ */
 export function extraireSiren(texte: string): string | undefined {
-  const motif = /(?:siren|siret|rcs|r\.c\.s\.?)[^0-9]{0,60}((?:\d[\s. ]?){9,14})/gi;
+  const motif = /(?:compan(?:y|ies)(?:\s+house)?|registered|registration|reg\.?)\s*(?:in\s+(?:england(?:\s*(?:and|&)\s*wales)?|wales|scotland|northern\s+ireland)\s*)?[^0-9a-z]{0,6}(?:(?:company\s+)?(?:number|no|nr|num|#)\.?\s*[:.\-]?\s*)?((?:SC|NI|OC|SO|NC)\s?\d{6}|\d{6,8})(?!\d)/gi;
   for (const m of texte.matchAll(motif)) {
-    const chiffres = m[1].replace(/\D/g, "");
-    const siren = chiffres.slice(0, 9);
-    if (siren.length === 9 && luhnValide(siren)) return siren;
+    // « VAT registration number » désigne la TVA, pas la société.
+    if (/vat\s*$/i.test(texte.slice(Math.max(0, m.index - 6), m.index))) continue;
+    const numero = numeroUK(m[1]);
+    if (numero) return numero;
   }
   return undefined;
 }

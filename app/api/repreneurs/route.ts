@@ -2,7 +2,7 @@ import { analyserSaisie } from "@/lib/saisie";
 import { clore, ouvrir } from "@/lib/compteur";
 import { garderConcurrents, lireConcurrents, noterConsommation } from "@/lib/base";
 import { chercherConcurrents, relireConcurrents } from "@/lib/concurrents";
-import { chercherSociete, RegistreIndisponible } from "@/lib/registre";
+import { chercherSociete, messageRegistre, RegistreIndisponible } from "@/lib/registre";
 import { libelleProfil, masquer, trouverRepreneurs } from "@/lib/repreneurs";
 import { ecrireInteret } from "@/lib/interet";
 import { lireSite } from "@/lib/site";
@@ -10,8 +10,8 @@ import { mesurer } from "@/lib/base";
 import { iaActive } from "@/lib/ia";
 import { veiller } from "@/lib/veille";
 import { avecTaille, lireTaille } from "@/lib/taille";
-import { bilanActif, direBilan, lireBilan } from "@/lib/bilan";
 import { lireMetiers } from "@/lib/metiers";
+import { direBilanUK } from "@/lib/uk/bilan";
 import { adresseDe, messagePlafond, plafondAtteint, tropDappels } from "@/lib/limite";
 import type { EvenementRepreneurs } from "@/lib/types";
 
@@ -21,9 +21,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 const PASSAGE = {
-  departement: "dans votre département",
-  region: "dans votre région",
-  national: "dans toute la France",
+  departement: "in your area",
+  region: "in your region",
+  national: "elsewhere in the UK",
 } as const;
 
 export async function GET(requete: Request) {
@@ -38,7 +38,7 @@ export async function GET(requete: Request) {
       const dire = (e: EvenementRepreneurs) => controleur.enqueue(encodeur.encode(`data: ${JSON.stringify(e)}\n\n`));
       try {
         if (tropDappels(`repreneurs:${adresseDe(requete)}`, 6)) {
-          dire({ type: "erreur", message: "Trop de recherches en peu de temps. Réessayez dans une minute." });
+          dire({ type: "erreur", message: "Too many searches in a short time. Try again in a minute." });
           return;
         }
         const plafond = await plafondAtteint("repreneurs", requete, 20, 300);
@@ -47,17 +47,17 @@ export async function GET(requete: Request) {
           return;
         }
         if (saisie.type !== "siren") {
-          dire({ type: "erreur", message: "Il me faut le numéro SIREN de votre société pour chercher ses repreneurs." });
+          dire({ type: "erreur", message: "I need your company number to look for buyers." });
           return;
         }
 
-        dire({ type: "encours", texte: "Relecture de votre fiche au registre" });
+        dire({ type: "encours", texte: "Re-reading your company at Companies House" });
         const fiche = await chercherSociete(saisie.siren);
         // La taille que le vendeur a retenue sur sa fiche (celle de son site quand elle dépasse nettement le registre).
         const taille = lireTaille(parametres.get("e"));
         const vendeur = fiche && avecTaille(fiche, taille);
         if (!vendeur) {
-          dire({ type: "erreur", message: `Le registre ne connaît pas de société au SIREN ${saisie.siren}.` });
+          dire({ type: "erreur", message: `Companies House has no company with the number ${saisie.siren}.` });
           return;
         }
         dire({ type: "vendeur", nom: vendeur.nom, siren: vendeur.siren });
@@ -68,16 +68,16 @@ export async function GET(requete: Request) {
 
         const metiers = lireMetiers(parametres.get("m"), vendeur.codeActivite);
         if (metiers.length === 0) {
-          dire({ type: "erreur", message: "Le registre n'indique pas votre code d'activité. Je ne peux pas chercher de sociétés du même métier." });
+          dire({ type: "erreur", message: "The register shows no SIC code for your company. I cannot search for companies in the same trade." });
           return;
         }
         dire({ type: "metiers", liste: metiers });
-        if (taille && fiche) dire({ type: "journal", texte: `Taille retenue : environ ${taille} personnes, d'après votre site${fiche.effectif ? ` (le registre en compte ${fiche.effectif.replace(/ salariés?$/, "")})` : ""}`, etat: "ok" });
+        if (taille && fiche) dire({ type: "journal", texte: `Size used: about ${taille} people, from your website${fiche.effectif ? ` (your filed accounts say: ${fiche.effectif.toLowerCase()})` : ""}`, etat: "ok" });
         for (const m of metiers) {
-          dire({ type: "journal", texte: `${m.lien === "meme" ? "Votre activité" : "Activité voisine"} : ${m.libelle ? `${m.libelle} (${m.code})` : `code ${m.code}`}`, etat: "ok" });
+          dire({ type: "journal", texte: `${m.lien === "meme" ? "Your trade" : "Related trade"}: ${m.libelle ? `${m.libelle} (SIC ${m.code})` : `SIC ${m.code}`}`, etat: "ok" });
         }
 
-        dire({ type: "encours", texte: metiers.length > 1 ? "Recherche des sociétés de ces activités, plus grandes que vous" : "Recherche des sociétés du même métier, plus grandes que vous" });
+        dire({ type: "encours", texte: metiers.length > 1 ? "Searching companies in these trades, your size or larger" : "Searching companies in your trade, your size or larger" });
         // Le site du vendeur, lu une fois : il sert à trouver ses concurrents directs, puis à écrire ce que chacun y gagnerait.
         const siteSaisi = analyserSaisie(parametres.get("site") ?? "");
         const lecture = siteSaisi.type === "site" ? await lireSite(siteSaisi.domaine).catch(() => null) : null;
@@ -93,18 +93,14 @@ export async function GET(requete: Request) {
           const trouves = await chercherConcurrents(vendeur, texteSite, metiers.map((m) => m.libelle).filter(Boolean));
           if (!trouves) return [];
           await garderConcurrents(vendeur.siren, trouves.concurrents);
-          dire({ type: "journal", texte: trouves.nommes ? `${trouves.nommes} concurrent${trouves.nommes > 1 ? "s" : ""} direct${trouves.nommes > 1 ? "s" : ""} repéré${trouves.nommes > 1 ? "s" : ""} sur le web, ${trouves.societes.length} retrouvé${trouves.societes.length > 1 ? "s" : ""} au registre et en mesure de vous racheter` : "Aucun concurrent direct repéré sur le web", etat: trouves.societes.length ? "ok" : "alerte" });
+          dire({ type: "journal", texte: trouves.nommes ? `${trouves.nommes} direct competitor${trouves.nommes > 1 ? "s" : ""} spotted on the web, ${trouves.societes.length} matched on the register and able to buy you` : "No direct competitor spotted on the web", etat: trouves.societes.length ? "ok" : "alerte" });
           return trouves.societes;
         })();
         const { repreneurs, examinees } = await trouverRepreneurs(vendeur, (p) => {
           dire({ type: "passage", profil: p.profil, libelle: p.libelle, candidats: p.candidats, echec: p.echec });
-          if (p.rachats) {
-            dire({ type: "journal", texte: `${p.ventes} vente${(p.ventes ?? 0) > 1 ? "s" : ""} de fonds de votre métier publiée${(p.ventes ?? 0) > 1 ? "s" : ""} dans votre région depuis trois ans, dont ${p.trouvees} par une société déjà installée`, etat: "ok" });
-            return;
-          }
-          dire(p.echec ? { type: "journal", texte: `Le registre n'a pas répondu ${PASSAGE[p.profil]} : je continue sans`, etat: "alerte" } : {
+          dire(p.echec ? { type: "journal", texte: `The register did not answer ${PASSAGE[p.profil]}: carrying on without it`, etat: "alerte" } : {
             type: "journal",
-            texte: `${p.trouvees} société${p.trouvees > 1 ? "s" : ""} examinée${p.trouvees > 1 ? "s" : ""} ${PASSAGE[p.profil]}${p.metier?.lien === "voisin" ? `, activité voisine${p.metier.libelle ? ` (${p.metier.libelle})` : ""}` : ""}`,
+            texte: `${p.trouvees} compan${p.trouvees > 1 ? "ies" : "y"} examined ${PASSAGE[p.profil]}${p.metier?.lien === "voisin" ? `, related trade${p.metier.libelle ? ` (${p.metier.libelle})` : ""}` : ""}`,
             etat: p.trouvees ? "ok" : "alerte",
           });
         }, (total) => dire({ type: "metier", total }), metiers, directs);
@@ -114,14 +110,14 @@ export async function GET(requete: Request) {
         dire({ type: "repreneurs", liste: masquer(repreneurs), examinees });
         dire({
           type: "journal",
-          texte: repreneurs.length ? `${repreneurs.length} repreneur${repreneurs.length > 1 ? "s" : ""} classé${repreneurs.length > 1 ? "s" : ""}` : "Aucun repreneur retenu à ce stade",
+          texte: repreneurs.length ? `${repreneurs.length} buyer${repreneurs.length > 1 ? "s" : ""} ranked` : "No buyer shortlisted at this stage",
           etat: repreneurs.length ? "ok" : "alerte",
         });
 
         // Avant le mandat, le vendeur apprend ce que ses trois premiers repreneurs ont annoncé, sans rien qui les nomme :
         // seuls le genre des faits et le nombre de pages lues quittent le serveur.
         if (iaActive() && repreneurs.length > 0) {
-          dire({ type: "encours", texte: "Lecture de ce que vos premiers repreneurs ont annoncé publiquement" });
+          dire({ type: "encours", texte: "Reading what your top buyers have announced publicly" });
           const premiers = repreneurs.slice(0, 3);
           let pagesLues = 0;
           // Ce que le vendeur fait, pour écrire ce que chaque repreneur y gagnerait : ses métiers, et son site s'il en a donné un.
@@ -156,23 +152,16 @@ export async function GET(requete: Request) {
           // Les suivants, tous ensemble : sept études courtes en parallèle tiennent sous les limites du modèle.
           // Les suivants ne sont étudiés que si le site du vendeur est connu : sans lui, aucune phrase ne peut être écrite.
           const suivants = contexte.site && contexte.site.trim().length >= 80 ? repreneurs.slice(3) : [];
-          if (suivants.length) dire({ type: "encours", texte: "Ce que chacun des suivants gagnerait à vous racheter" });
+          if (suivants.length) dire({ type: "encours", texte: "What each of the others would gain by buying you" });
           await Promise.all(suivants.map((r, i) => etudier(r, 4 + i, false)));
-          if (pagesLues) dire({ type: "journal", texte: `${pagesLues} pages web lues sur vos ${3 + suivants.length} repreneurs les mieux classés`, etat: "ok" });
+          if (pagesLues) dire({ type: "journal", texte: `${pagesLues} web pages read about your ${3 + suivants.length} top-ranked buyers`, etat: "ok" });
         }
         // Lecture du dernier bilan des trois premiers : a-t-il de quoi payer ? Montants arrondis, rien qui nomme la société.
-        if (bilanActif() && repreneurs.length > 0) {
-          dire({ type: "encours", texte: "Lecture du dernier bilan de vos premiers repreneurs" });
-          let lus = 0;
-          await Promise.all(
-            repreneurs.slice(0, 3).map(async (r, i) => {
-              const bilan = await lireBilan(r.societe.siren);
-              if (!bilan) return;
-              lus++;
-              dire({ type: "bilan", rang: i + 1, ...direBilan(bilan) });
-            }),
-          );
-          dire({ type: "journal", texte: lus ? `${lus} bilan${lus > 1 ? "s" : ""} lu${lus > 1 ? "s" : ""} ligne à ligne` : "Bilans confidentiels ou trop anciens : je garde les chiffres du registre", etat: lus ? "ok" : "alerte" });
+        const bilans = repreneurs.slice(0, 3).map((r, i) => ({ rang: i + 1, lecture: direBilanUK(r.societe) })).filter((b) => b.lecture);
+        if (repreneurs.length > 0) {
+          dire({ type: "encours", texte: "Reading the latest balance sheet of your top buyers" });
+          for (const b of bilans) dire({ type: "bilan", rang: b.rang, ...b.lecture! });
+          dire({ type: "journal", texte: bilans.length ? `${bilans.length} balance sheet${bilans.length > 1 ? "s" : ""} read line by line` : "Their filed accounts cannot be read automatically: I keep what the register gives", etat: bilans.length ? "ok" : "alerte" });
         }
         await mesurer("repreneurs_vus", vendeur.siren);
         dire({ type: "fin" });
@@ -181,8 +170,8 @@ export async function GET(requete: Request) {
           type: "erreur",
           message:
             e instanceof RegistreIndisponible
-              ? "Le registre des entreprises ne répond pas. Réessayez dans quelques minutes."
-              : "Un imprévu a interrompu la recherche. Réessayez.",
+              ? messageRegistre(e)
+              : "Something unexpected interrupted the search. Please try again.",
         });
       } finally {
         await noterConsommation("repreneurs", String(parametres.get("siren") ?? "").replace(/\s/g, "").slice(0, 40), clore(releve));

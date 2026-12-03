@@ -23,8 +23,8 @@ describe("site retrouvé par la recherche", () => {
 
 describe("résultat de l'enquête", () => {
   it("refuse les annuaires et les réseaux sociaux comme site officiel", () => {
-    expect(nettoyerEnquete({ site: "https://www.societe.com/societe/zm", faits: [] }).site).toBeUndefined();
-    expect(nettoyerEnquete({ site: "fr.linkedin.com", faits: [] }).site).toBeUndefined();
+    expect(nettoyerEnquete({ site: "https://www.endole.co.uk/company/zm", faits: [] }).site).toBeUndefined();
+    expect(nettoyerEnquete({ site: "uk.linkedin.com", faits: [] }).site).toBeUndefined();
     expect(nettoyerEnquete({ site: "https://www.zm-agencements.fr/contact", faits: [] }).site).toBe("zm-agencements.fr");
   });
   it("ne garde que des faits avec une adresse https", () => {
@@ -32,7 +32,7 @@ describe("résultat de l'enquête", () => {
     expect(propre.faits).toHaveLength(1);
   });
   it("écarte ce que disent les annuaires qui recopient le registre", () => {
-    expect(nettoyerEnquete({ faits: [{ fait: "Le siège a été transféré à Paris en 2026.", source: "https://www.societe.com/societe/x-123.html" }] }).faits).toHaveLength(0);
+    expect(nettoyerEnquete({ faits: [{ fait: "Le siège a été transféré à Paris en 2026.", source: "https://find-and-update.company-information.service.gov.uk/company/05098701" }] }).faits).toHaveLength(0);
   });
   it("écarte un fait dont la source n'a pas été réellement lue", () => {
     const { gardes, ecartes } = faitsProuves([{ texte: "Fait lu sur une page reçue.", source: "https://www.exemple.fr/a/" }, { texte: "Fait à la source inventée.", source: "https://exemple.fr/inventee" }], [{ url: "https://exemple.fr/a" }]);

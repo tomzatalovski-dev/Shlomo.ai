@@ -12,7 +12,7 @@ export default function Demande({ jeton }: { jeton: string }) {
   if (etat === "recu") {
     return (
       <div className="carte apparait">
-        <p className="message"><b>Demande reçue.</b> L'équipe Shlomo vous recontacte pour convenir d'un échange. Rien n'est transmis au cédant sans votre accord.</p>
+        <p className="message"><b>Request received.</b> The Shlomo team will get back to you to arrange a call. Nothing is passed to the seller without your agreement.</p>
       </div>
     );
   }
@@ -27,12 +27,12 @@ export default function Demande({ jeton }: { jeton: string }) {
         setEtat(rep?.ok ? "recu" : "echec");
       }}
     >
-      <p className="message"><b>En savoir plus.</b> Laissez vos coordonnées : un échange téléphonique de quinze minutes, sans engagement.</p>
-      <div className="champ"><label htmlFor="nom">Votre nom</label><input id="nom" value={nom} onChange={(e) => setNom(e.target.value)} required minLength={3} maxLength={120} autoComplete="name" /></div>
-      <div className="champ"><label htmlFor="societe">Votre société</label><input id="societe" value={societe} onChange={(e) => setSociete(e.target.value)} maxLength={160} autoComplete="organization" /></div>
-      <div className="champ"><label htmlFor="contact">Courriel ou téléphone</label><input id="contact" value={contact} onChange={(e) => setContact(e.target.value)} required minLength={5} maxLength={160} /></div>
-      {etat === "echec" && <p className="message alerte">L'envoi n'a pas abouti. Réessayez dans un instant.</p>}
-      <div className="actions"><button className="bouton" type="submit" disabled={etat === "envoi"}>{etat === "envoi" ? "Envoi…" : "Je souhaite en savoir plus"}</button></div>
+      <p className="message"><b>Find out more.</b> Leave your details: a fifteen-minute call, with no commitment.</p>
+      <div className="champ"><label htmlFor="nom">Your name</label><input id="nom" value={nom} onChange={(e) => setNom(e.target.value)} required minLength={3} maxLength={120} autoComplete="name" /></div>
+      <div className="champ"><label htmlFor="societe">Your company</label><input id="societe" value={societe} onChange={(e) => setSociete(e.target.value)} maxLength={160} autoComplete="organization" /></div>
+      <div className="champ"><label htmlFor="contact">Email or phone</label><input id="contact" value={contact} onChange={(e) => setContact(e.target.value)} required minLength={5} maxLength={160} /></div>
+      {etat === "echec" && <p className="message alerte">That didn't go through. Please try again in a moment.</p>}
+      <div className="actions"><button className="bouton" type="submit" disabled={etat === "envoi"}>{etat === "envoi" ? "Sending…" : "I'd like to know more"}</button></div>
     </form>
   );
 }

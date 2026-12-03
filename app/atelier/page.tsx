@@ -16,11 +16,11 @@ const AGENTS = [1, 2, 3];
 
 const ETAT: Record<LigneAtelier["etat"], string> = {
   a_faire: "En attente",
-  pret: "Prête à partir",
-  refus: "Laissé de côté",
-  raye: "Rayé à votre demande",
-  contacte: "Déjà contacté",
-  echec: "À reprendre",
+  pret: "Ready to send",
+  refus: "Set aside",
+  raye: "Struck off at your request",
+  contacte: "Already contacted",
+  echec: "To redo",
 };
 
 function Agent({ n }: { n: number }) {
@@ -53,7 +53,7 @@ function Atelier() {
       const sans = ecran.traces.filter((t) => t.cle !== cle);
       return { ...e, [agent]: { ...ecran, traces: [...sans, { ...trace, cle }].slice(-9) } };
     });
-  const nomDe = (siren: string) => lignes?.find((l) => l.siren === siren)?.nom ?? "ce repreneur";
+  const nomDe = (siren: string) => lignes?.find((l) => l.siren === siren)?.nom ?? "this buyer";
 
   // Chaque événement réel du serveur est joué à son tour, à un rythme lisible.
   const jouer = useFile<EvenementAtelier>(async (e) => {
@@ -65,17 +65,17 @@ function Atelier() {
       const colonne: Colonne = e.etape === "registre" ? "decideur" : e.etape === "veille" ? "nom" : e.etape === "redaction" ? "message" : "etat";
       placer(e.agent, { siren: e.siren, colonne });
       if (e.etape === "registre") {
-        noter(e.agent, `ouvre la fiche de ${nomDe(e.siren)} au registre`);
-        regler(e.agent, { cible: nomDe(e.siren), etat: "lit sa fiche au registre des entreprises", actif: true, traces: [] });
+        noter(e.agent, `opens ${nomDe(e.siren)}'s record at Companies House`);
+        regler(e.agent, { cible: nomDe(e.siren), etat: "reading its Companies House record", actif: true, traces: [] });
       }
       if (e.etape === "veille") {
-        noter(e.agent, `cherche sur le web ce que ${nomDe(e.siren)} a annoncé`);
-        regler(e.agent, { etat: "cherche sur le web ce qu'elle a annoncé" });
+        noter(e.agent, `is searching the web for what ${nomDe(e.siren)} has announced`);
+        regler(e.agent, { etat: "searching the web for what it has announced" });
       }
-      if (e.etape === "redaction") regler(e.agent, { etat: "rédige le message" });
-      if (e.etape === "relecture") regler(e.agent, { etat: "fait relire le message par un second agent" });
-      if (e.etape === "enregistrement") regler(e.agent, { etat: "range l'approche dans votre suivi" });
-      if (e.etape === "briefing") regler(e.agent, { etat: "écrit les deux briefings : le vôtre et celui du repreneur" });
+      if (e.etape === "redaction") regler(e.agent, { etat: "writing the message" });
+      if (e.etape === "relecture") regler(e.agent, { etat: "having the message reviewed by a second agent" });
+      if (e.etape === "enregistrement") regler(e.agent, { etat: "filing the approach on your dashboard" });
+      if (e.etape === "briefing") regler(e.agent, { etat: "writing the two briefings: yours and the buyer's" });
       await attendre(e.etape === "registre" || e.etape === "veille" ? 650 : 350);
     } else if (e.type === "signaux") {
       // On rejoue ce que la recherche a réellement fait : ses requêtes, les pages reçues, les faits retenus.
@@ -95,41 +95,41 @@ function Atelier() {
         await attendre(170);
       }
       if (pages.length > 5) {
-        tracer(e.agent, { genre: "info", texte: `et ${pages.length - 5} autres pages lues` });
+        tracer(e.agent, { genre: "info", texte: `and ${pages.length - 5} more pages read` });
         setPagesLues((n) => n + pages.length - 5);
         await attendre(200);
       }
       for (const signal of e.signaux) {
-        tracer(e.agent, { genre: "fait", texte: signal.genre === "alerte" ? `À vérifier : ${signal.texte}` : signal.texte });
+        tracer(e.agent, { genre: "fait", texte: signal.genre === "alerte" ? `To check: ${signal.texte}` : signal.texte });
         await attendre(350);
       }
-      if (e.ecartes) tracer(e.agent, { genre: "info", texte: `${e.ecartes} fait${e.ecartes > 1 ? "s écartés" : " écarté"} : la source citée n'est pas une page que j'ai lue` });
-      if (!e.signaux.length) tracer(e.agent, { genre: "info", texte: "Rien de sûr à retenir : je n'invente pas." });
+      if (e.ecartes) tracer(e.agent, { genre: "info", texte: `${e.ecartes} fact${e.ecartes > 1 ? "s" : ""} set aside: the source cited is not a page I read` });
+      if (!e.signaux.length) tracer(e.agent, { genre: "info", texte: "Nothing certain to keep: I don't make things up." });
       changer(e.siren, { site: e.site, signaux: e.signaux });
-      noter(e.agent, e.signaux.length ? `a trouvé ${e.signaux.length} fait${e.signaux.length > 1 ? "s" : ""} public${e.signaux.length > 1 ? "s" : ""} sur ${nomDe(e.siren)}` : `n'a rien trouvé de sûr sur ${nomDe(e.siren)}`);
+      noter(e.agent, e.signaux.length ? `found ${e.signaux.length} public fact${e.signaux.length > 1 ? "s" : ""} about ${nomDe(e.siren)}` : `found nothing certain about ${nomDe(e.siren)}`);
       await attendre(500);
     } else if (e.type === "decideur") {
       changer(e.siren, { decideur: e.nom ?? "", qualite: e.qualite });
-      tracer(e.agent, { genre: "info", texte: e.nom ? `Décideur : ${e.nom}${e.qualite ? `, ${e.qualite}` : ""}` : "Aucun dirigeant publié au registre" });
-      noter(e.agent, e.nom ? `a trouvé qui décide chez ${nomDe(e.siren)} : ${e.nom}` : `ne trouve pas de dirigeant publié chez ${nomDe(e.siren)}`);
+      tracer(e.agent, { genre: "info", texte: e.nom ? `Decision-maker: ${e.nom}${e.qualite ? `, ${e.qualite}` : ""}` : "No director published on the register" });
+      noter(e.agent, e.nom ? `found who decides at ${nomDe(e.siren)}: ${e.nom}` : `finds no published director at ${nomDe(e.siren)}`);
       await attendre(450);
     } else if (e.type === "refus") {
       changer(e.siren, { etat: "refus" });
       placer(e.agent, null);
-      regler(e.agent, { etat: "la laisse de côté : elle refuse le démarchage", actif: false });
-      noter(e.agent, `laisse ${nomDe(e.siren)} de côté : la société a demandé à ne pas être démarchée`);
+      regler(e.agent, { etat: "setting it aside: it has asked not to be contacted", actif: false });
+      noter(e.agent, `sets ${nomDe(e.siren)} aside: the company has asked not to be contacted`);
       await attendre(600);
     } else if (e.type === "relecture") {
       if (e.issue === "valide") {
         setRelus((n) => n + 1);
-        tracer(e.agent, { genre: "relu", texte: "Relecture : message validé par le second agent" });
+        tracer(e.agent, { genre: "relu", texte: "Review: message approved by the second agent" });
       } else if (e.issue === "corrige" || e.issue === "remplace") {
         setRelus((n) => n + 1);
         setCorriges((n) => n + 1);
-        tracer(e.agent, { genre: "relu corrige", texte: `Relecture : ${e.issue === "corrige" ? "message corrigé" : "message remplacé par le modèle sûr"}${e.problemes[0] ? ` (${e.problemes[0]})` : ""}` });
-        noter(e.agent, `a ${e.issue === "corrige" ? "corrigé" : "remplacé"} le message pour ${nomDe(e.siren)} après relecture`);
+        tracer(e.agent, { genre: "relu corrige", texte: `Review: ${e.issue === "corrige" ? "message corrected" : "message replaced by the safe template"}${e.problemes[0] ? ` (${e.problemes[0]})` : ""}` });
+        noter(e.agent, `${e.issue === "corrige" ? "corrected" : "replaced"} the message for ${nomDe(e.siren)} after review`);
       } else {
-        tracer(e.agent, { genre: "info", texte: "Relecture indisponible : message à relire par l'équipe" });
+        tracer(e.agent, { genre: "info", texte: "Review unavailable: message to be checked by the team" });
       }
       await attendre(450);
     } else if (e.type === "presentation") {
@@ -145,7 +145,7 @@ function Atelier() {
       await attendre(300);
     } else if (e.type === "message") {
       const pour = nomDe(e.siren);
-      noter(e.agent, `écrit à ${pour}`);
+      noter(e.agent, `is writing to ${pour}`);
       for (let i = 0; i < e.texte.length; i += 7) {
         setDirect({ agent: e.agent, pour, texte: e.texte.slice(0, i + 7) });
         await attendre(14);
@@ -156,14 +156,14 @@ function Atelier() {
     } else if (e.type === "pret" || e.type === "echec") {
       changer(e.siren, { etat: e.type });
       placer(e.agent, null);
-      regler(e.agent, { etat: e.type === "pret" ? "approche prête" : "à reprendre", actif: false });
-      if (e.type === "pret") noter(e.agent, `a rangé l'approche de ${nomDe(e.siren)}, prête à partir`);
+      regler(e.agent, { etat: e.type === "pret" ? "approach ready" : "to redo", actif: false });
+      if (e.type === "pret") noter(e.agent, `filed the approach to ${nomDe(e.siren)}, ready to send`);
       await attendre(300);
     } else if (e.type === "erreur") {
       setErreur(e.message);
     } else if (e.type === "fin") {
       setPostes({});
-      setEcrans((tous) => Object.fromEntries(Object.entries(tous).map(([n, ecran]) => [n, { ...ecran, actif: false, etat: "a terminé" }])));
+      setEcrans((tous) => Object.fromEntries(Object.entries(tous).map(([n, ecran]) => [n, { ...ecran, actif: false, etat: "finished" }])));
       await attendre(500);
       setFini(true);
     }
@@ -188,7 +188,7 @@ function Atelier() {
         flux?.close();
         if (termine) return;
         if (reprises++ < 4) setTimeout(ouvrir, 1500);
-        else jouer({ type: "erreur", message: "La connexion s'est interrompue. Rechargez la page : le travail déjà fait est conservé." });
+        else jouer({ type: "erreur", message: "The connection dropped. Reload the page: the work already done is kept." });
       };
     };
     ouvrir();
@@ -213,36 +213,36 @@ function Atelier() {
     // Un agent est sur cette ligne : on dit ce qu'il y fait, en direct.
     const n = [1, 2, 3].find((a) => postes[a]?.siren === l.siren);
     if (n && ecrans[n]?.actif && ecrans[n]?.etat) return <span className="etat-net vivant">{ecrans[n].etat}</span>;
-    if (l.etat === "pret" && prioriteDe(l.signaux) === "a_verifier") return <span className="etat-net alerte">À vérifier avant envoi</span>;
-    return <span className={l.etat === "pret" ? "etat-net fort" : "etat-net"}>{l.etat === "pret" && prioriteDe(l.signaux) === "prioritaire" ? "Prête, en priorité" : ETAT[l.etat]}</span>;
+    if (l.etat === "pret" && prioriteDe(l.signaux) === "a_verifier") return <span className="etat-net alerte">To check before sending</span>;
+    return <span className={l.etat === "pret" ? "etat-net fort" : "etat-net"}>{l.etat === "pret" && prioriteDe(l.signaux) === "prioritaire" ? "Ready, top priority" : ETAT[l.etat]}</span>;
   };
   const faits = utiles.reduce((n, l) => n + (l.signaux?.length ?? 0), 0);
   const lu = ouvert && lignes ? lignes.find((l) => l.siren === ouvert) : null;
-  const montre = lu?.message ? { titre: `Message pour ${lu.nom}`, vivant: false, texte: lu.message } : direct ? { titre: `Agent ${direct.agent} écrit à ${direct.pour}`, vivant: !fini, texte: direct.texte } : null;
+  const montre = lu?.message ? { titre: `Message for ${lu.nom}`, vivant: false, texte: lu.message } : direct ? { titre: `Agent ${direct.agent} is writing to ${direct.pour}`, vivant: !fini, texte: direct.texte } : null;
 
   return (
     <div className="page epure">
       <header className="haut">
         <a className="logo" href="/">Shlomo.ai</a>
-        <span className="repere">{societe ? `${societe} · ` : ""}étape 5 sur 6</span>
+        <span className="repere">{societe ? `${societe} · ` : ""}step 5 of 6</span>
       </header>
 
       <main className="colonne">
         <div className="entete">
-          <h1>{erreur ? "La préparation s'est arrêtée." : fini ? (pretes ? `${pretes} approche${pretes > 1 ? "s prêtes" : " prête"} à partir.` : aVerifier ? `${aVerifier} approche${aVerifier > 1 ? "s" : ""} à vérifier.` : "Aucune approche à préparer.") : "Vos agents préparent chaque approche."}</h1>
-          <p className="sous">{erreur ?? (fini ? `Vous n'avez rien eu à faire.${aVerifier && pretes ? ` ${aVerifier} approche${aVerifier > 1 ? "s restent" : " reste"} à vérifier avant envoi.` : ""} Les repreneurs qui ont déjà racheté passent en tête.` : "Pour chaque repreneur : qui décide, ce qu'il a annoncé publiquement, et le message qui lui donnera envie de vous appeler.")}</p>
+          <h1>{erreur ? "The preparation stopped." : fini ? (pretes ? `${pretes} approach${pretes > 1 ? "es" : ""} ready to send.` : aVerifier ? `${aVerifier} approach${aVerifier > 1 ? "es" : ""} to check.` : "No approach to prepare.") : "Your agents are preparing each approach."}</h1>
+          <p className="sous">{erreur ?? (fini ? `You didn't have to do a thing.${aVerifier && pretes ? ` ${aVerifier} approach${aVerifier > 1 ? "es remain" : " remains"} to check before sending.` : ""} Buyers who have already made an acquisition go first.` : "For each buyer: who decides, what it has announced publicly, and the message that will make them want to call you.")}</p>
           {lignes && (
             <p className="bilan" aria-live="polite">
-              <b><Compteur valeur={decideurs} duree={400} /></b> décideur{decideurs > 1 ? "s" : ""} identifié{decideurs > 1 ? "s" : ""} sur {utiles.length}
-              {pagesLues > 0 && <>, <b><Compteur valeur={pagesLues} duree={300} /></b> pages lues</>}
+              <b><Compteur valeur={decideurs} duree={400} /></b> decision-maker{decideurs > 1 ? "s" : ""} identified out of {utiles.length}
+              {pagesLues > 0 && <>, <b><Compteur valeur={pagesLues} duree={300} /></b> pages read</>}
               {faits > 0 && <>, <b><Compteur valeur={faits} duree={400} /></b> fait{faits > 1 ? "s" : ""} public{faits > 1 ? "s" : ""}</>}
-              , <b><Compteur valeur={messages} duree={400} /></b> message{messages > 1 ? "s" : ""} rédigé{messages > 1 ? "s" : ""}
-              {relus > 0 && <> dont <Compteur valeur={relus} duree={400} /> relu{relus > 1 ? "s" : ""} par un second agent{corriges > 0 ? ` et ${corriges} corrigé${corriges > 1 ? "s" : ""}` : ""}</>}.
+              , <b><Compteur valeur={messages} duree={400} /></b> message{messages > 1 ? "s" : ""} written
+              {relus > 0 && <>, of which <Compteur valeur={relus} duree={400} /> reviewed by a second agent{corriges > 0 ? ` and ${corriges} corrected` : ""}</>}.
             </p>
           )}
         </div>
 
-        {!erreur && <Avance pct={pct} texte={fini ? "Préparation terminée" : `${traites} repreneur${traites > 1 ? "s" : ""} traité${traites > 1 ? "s" : ""} sur ${utiles.length}`} trace={journal.length ? `Agent ${journal[journal.length - 1].agent} ${journal[journal.length - 1].texte}` : undefined} />}
+        {!erreur && <Avance pct={pct} texte={fini ? "Preparation complete" : `${traites} buyer${traites > 1 ? "s" : ""} done out of ${utiles.length}`} trace={journal.length ? `Agent ${journal[journal.length - 1].agent} ${journal[journal.length - 1].texte}` : undefined} />}
 
         {!fini && !erreur && Object.keys(ecrans).length > 0 && (
           <section className="agents-net" aria-label="Les agents au travail">
@@ -254,7 +254,7 @@ function Atelier() {
                   <span className="qui-net">Agent {n}</span>
                   <span className="quoi-net">
                     <b>{ecran?.cible ?? "En attente"}</b>
-                    <span className={ecran?.actif ? "fait-net vivant" : "fait-net"}>{ecran?.etat || "attend son premier repreneur"}</span>
+                    <span className={ecran?.actif ? "fait-net vivant" : "fait-net"}>{ecran?.etat || "waiting for its first buyer"}</span>
                     {trace && <small>{trace.genre === "page" ? `${trace.texte} ${trace.detail ?? ""}` : trace.texte}</small>}
                   </span>
                 </div>
@@ -272,27 +272,27 @@ function Atelier() {
 
         {presentation && presentation.etat !== "sans" && presentation.texte && (
           <section className="lettre-net apparait">
-            <p className="intertitre">{presentation.etat === "prete" ? "Présentation anonyme de votre société, remise aux repreneurs" : "Un agent rédige la présentation anonyme de votre société"}</p>
+            <p className="intertitre">{presentation.etat === "prete" ? "Anonymous profile of your company, given to buyers" : "An agent is writing the anonymous profile of your company"}</p>
             <p className="lettre" style={{ minHeight: 0 }}>{presentation.texte}{presentation.etat !== "prete" && <span className="curseur" />}</p>
           </section>
         )}
 
         {lignes && (
           <section>
-            <p className="intertitre">{fini ? "Vos repreneurs, dans l'ordre où les approcher" : "Vos repreneurs"}</p>
+            <p className="intertitre">{fini ? "Your buyers, in the order to approach them" : "Your buyers"}</p>
             <div className="flux">
               {affichees.map((l) => (
                 <div key={l.siren} className={l.etat === "raye" || l.etat === "refus" ? "flux-ligne ecartee" : "flux-ligne"}>
                   <span className="quoi">
                     <b>{l.rang}. {l.nom}</b>
-                    {l.signaux?.some((x) => x.genre === "rachat") && <span className="marque">A déjà racheté</span>}
-                    {l.signaux?.some((x) => x.genre === "alerte") && <span className="marque alerte">À vérifier</span>}
-                    <small>{l.decideur ? `${l.decideur}${l.qualite ? `, ${l.qualite}` : ""}` : l.decideur === "" ? "Décideur non publié" : [l.ville, l.effectif].filter(Boolean).join(" · ")}</small>
+                    {l.signaux?.some((x) => x.genre === "rachat") && <span className="marque">Has bought before</span>}
+                    {l.signaux?.some((x) => x.genre === "alerte") && <span className="marque alerte">To check</span>}
+                    <small>{l.decideur ? `${l.decideur}${l.qualite ? `, ${l.qualite}` : ""}` : l.decideur === "" ? "Decision-maker not published" : [l.ville, l.effectif].filter(Boolean).join(" · ")}</small>
                     {l.signaux?.map((x) => (
-                      <small key={x.source + x.texte} className="apparait">{x.genre === "alerte" ? "À vérifier : " : ""}{x.texte} <a href={x.source} target="_blank" rel="noreferrer nofollow">source</a></small>
+                      <small key={x.source + x.texte} className="apparait">{x.genre === "alerte" ? "To check: " : ""}{x.texte} <a href={x.source} target="_blank" rel="noreferrer nofollow">source</a></small>
                     ))}
                   </span>
-                  <span className="ou">{l.message ? <button className="lien" type="button" onClick={() => setOuvert(ouvert === l.siren ? null : l.siren)}>{ouvert === l.siren ? "Refermer" : "Lire le message"}</button> : null}</span>
+                  <span className="ou">{l.message ? <button className="lien" type="button" onClick={() => setOuvert(ouvert === l.siren ? null : l.siren)}>{ouvert === l.siren ? "Close" : "Read the message"}</button> : null}</span>
                   {etatDeLigne(l)}
                 </div>
               ))}
@@ -302,21 +302,21 @@ function Atelier() {
 
         {(fini || erreur) && (
           <section className="appel apparait">
-            <h2>{erreur ? "Le travail déjà fait est conservé." : "La suite se lit dans votre suivi."}</h2>
-            <p>{erreur ? "Rechargez la page, ou ouvrez votre suivi : rien n'est perdu." : "L'équipe Shlomo relit chaque message et l'envoie elle-même. Chaque envoi, chaque réponse et chaque rendez-vous s'y inscrit."}</p>
-            <a className="bouton" href={`/suivi?d=${encodeURIComponent(jeton)}`}>Voir mon suivi</a>
+            <h2>{erreur ? "The work already done is kept." : "The rest happens on your dashboard."}</h2>
+            <p>{erreur ? "Reload the page, or open your dashboard: nothing is lost." : "The Shlomo team reviews each message and sends it. Every message sent, every reply and every meeting is recorded there."}</p>
+            <a className="bouton" href={`/suivi?d=${encodeURIComponent(jeton)}`}>Open my dashboard</a>
           </section>
         )}
 
         {journal.length > 0 && (
           <details className="detail">
-            <summary>Voir le journal des agents</summary>
+            <summary>See the agents' log</summary>
             <ul className="lignes">
               {journal.slice().reverse().map((j) => <li key={j.cle}>Agent {j.agent} {j.texte}</li>)}
             </ul>
           </details>
         )}
-        <p className="promesse">Aucun message ne cite votre nom ni votre ville. Rien ne part sans relecture.</p>
+        <p className="promesse">No message mentions your name or your town. Nothing goes out without review.</p>
       </main>
     </div>
   );

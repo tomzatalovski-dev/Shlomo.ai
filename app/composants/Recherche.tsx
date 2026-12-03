@@ -3,19 +3,19 @@
 import { useEffect, useState } from "react";
 import { analyserSaisie } from "@/lib/saisie";
 
-const EXEMPLES = ["votresociete.fr", "812 781 797", "www.atelier-martin.fr"];
+const EXEMPLES = ["yourcompany.co.uk", "05098701", "www.martin-joinery.co.uk"];
 
 /** Ce que Shlomo comprend de la saisie, dit au fur et à mesure : rien n'est deviné, c'est la même lecture que celle du serveur. */
 function lecture(valeur: string): { etat: "attente" | "compris" | "doute"; texte: string } {
   const v = valeur.trim();
-  if (!v) return { etat: "attente", texte: "Un site ou un numéro SIREN suffit. Rien d'autre à remplir." };
+  if (!v) return { etat: "attente", texte: "A website or a company number is enough. Nothing else to fill in." };
   const s = analyserSaisie(v);
-  if (s.type === "siren") return { etat: "compris", texte: `Numéro SIREN reconnu : ${s.siren.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3")}` };
-  if (s.type === "site") return { etat: "compris", texte: `Site reconnu : ${s.domaine}` };
+  if (s.type === "siren") return { etat: "compris", texte: `Company number recognised: ${s.siren}` };
+  if (s.type === "site") return { etat: "compris", texte: `Website recognised: ${s.domaine}` };
   const chiffres = v.replace(/[\s.-]/g, "");
   // On ne corrige pas quelqu'un qui est encore en train de taper.
-  if (/^\d{9,}$/.test(chiffres) || (v.includes(".") && v.length > 6 && !/^\d/.test(v))) return { etat: "doute", texte: s.raison };
-  return { etat: "attente", texte: /^\d+$/.test(chiffres) ? `Un SIREN compte 9 chiffres : encore ${Math.max(0, 9 - chiffres.length)}.` : "Continuez : l'adresse de votre site, ou votre numéro SIREN." };
+  if (/^\d{9,}$/.test(chiffres) || /^GB\d{9}/i.test(chiffres) || (v.includes(".") && v.length > 6 && !/^\d/.test(v))) return { etat: "doute", texte: s.raison };
+  return { etat: "attente", texte: /^\d+$/.test(chiffres) ? "A company number has 8 characters: keep going." : "Keep going: your website address, or your company number." };
 }
 
 /** Le champ unique de l'accueil. Sans JavaScript, c'est un formulaire ordinaire qui mène à la fiche. */
@@ -51,15 +51,15 @@ export function Recherche() {
     <>
       <form className={envoi ? "invite envoi" : "invite"} action="/dossier" method="get" onSubmit={() => setEnvoi(true)}>
         <div className="invite-corps">
-          <label className="cache" htmlFor="q">Site internet ou numéro SIREN</label>
+          <label className="cache" htmlFor="q">Website or company number</label>
           <input id="q" name="q" type="text" inputMode="url" enterKeyHint="go" placeholder={exemple || " "} autoComplete="off" autoCapitalize="none" spellCheck={false} required value={valeur} onChange={(e) => setValeur(e.target.value)} />
-          <button type="submit" aria-label="Trouver mes repreneurs" disabled={envoi}>
-            <span>Trouver mes repreneurs</span>
+          <button type="submit" aria-label="Find my buyers" disabled={envoi}>
+            <span>Find my buyers</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
           </button>
         </div>
       </form>
-      <p className={`invite-lecture ${lu.etat}`} aria-live="polite">{envoi ? "Shlomo ouvre votre dossier…" : lu.texte}</p>
+      <p className={`invite-lecture ${lu.etat}`} aria-live="polite">{envoi ? "Shlomo is opening your file…" : lu.texte}</p>
     </>
   );
 }

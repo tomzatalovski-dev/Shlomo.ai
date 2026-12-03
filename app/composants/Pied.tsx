@@ -1,12 +1,12 @@
 /** Liens vers les pages légales, au pied du site. */
 export function Pied() {
   return (
-    <nav className="liens-pied" aria-label="Informations légales">
-      <a href="/a-propos">Qui sommes-nous</a>
-      <a href="/mentions-legales">Mentions légales</a>
-      <a href="/confidentialite">Données personnelles</a>
-      <a href="/conditions">Conditions d'utilisation</a>
-      <a href="/retrouver">Retrouver mon dossier</a>
+    <nav className="liens-pied" aria-label="Legal information">
+      <a href="/a-propos">About us</a>
+      <a href="/mentions-legales">Legal notice</a>
+      <a href="/confidentialite">Privacy</a>
+      <a href="/conditions">Terms of use</a>
+      <a href="/retrouver">Find my file</a>
     </nav>
   );
 }
@@ -22,7 +22,7 @@ export function PageLegale({ titre, chapeau, children }: { titre: string; chapea
             <h1>{titre}</h1>
             <p className="sous">{chapeau}</p>
           </div>
-          <p className="message alerte-douce"><b>Projet en attente de validation juridique.</b> Les passages entre crochets seront complétés à la création de la société et après relecture par notre avocat. Le service est en phase d'essai : les mandats et accords signés sur ce site n'ont, à ce stade, pas de valeur juridique.</p>
+          <p className="message alerte-douce"><b>Draft awaiting legal review.</b> The passages in square brackets will be completed once the company is incorporated and our solicitor has reviewed them. The service is in a trial phase: mandates and agreements signed on this site have, at this stage, no legal effect.</p>
           <article className="contrat legal">{children}</article>
           <Pied />
         </main>

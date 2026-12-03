@@ -105,13 +105,13 @@ export async function lireSuivi(jeton: string): Promise<Suivi | null> {
 }
 
 export async function exclureRepreneur(jeton: string, siren: string, exclu: boolean): Promise<boolean> {
-  if (!jetonValide(jeton) || !/^\d{9}$/.test(siren)) return false;
+  if (!jetonValide(jeton) || !/^(?:\d{8}|[A-Z]{2}\d{6})$/.test(siren)) return false;
   return appeler<boolean>("exclure_repreneur", { p_jeton: jeton, p_siren: siren, p_exclu: exclu });
 }
 
 /** Enregistre l'approche préparée pour un repreneur (une seule fois). Avec refus, note qu'il ne veut pas être démarché. */
 export async function enregistrerApproche(jeton: string, siren: string, approche: { decideur?: string; qualite?: string; message?: string; refus?: boolean; site?: string; signaux?: Signal[] }): Promise<boolean> {
-  if (!jetonValide(jeton) || !/^\d{9}$/.test(siren)) return false;
+  if (!jetonValide(jeton) || !/^(?:\d{8}|[A-Z]{2}\d{6})$/.test(siren)) return false;
   return appeler<boolean>("enregistrer_approche", {
     p_jeton: jeton,
     p_siren: siren,
@@ -200,7 +200,7 @@ export type DossierPoste = {
   interets: { id: number; nom: string; societe?: string | null; contact: string; cree_le: string; siren?: string | null }[];
 };
 
-const SIREN = /^\d{9}$/;
+const SIREN = /^(?:\d{8}|[A-Z]{2}\d{6})$/;
 
 /** Dossiers dont le mandat autorise l'approche, pour le poste de négociation. Null si le code est faux. */
 export async function lirePoste(code: string): Promise<LignePoste[] | null> {

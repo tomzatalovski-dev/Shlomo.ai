@@ -3,8 +3,6 @@ import { clore, ouvrir } from "@/lib/compteur";
 import { noterConsommation } from "@/lib/base";
 import { BaseIndisponible, enregistrerApproche, enregistrerBriefings, enregistrerPresentation, jetonValide, lireSuivi, lireTravail, mesurer, type Presentation } from "@/lib/base";
 import { briefingRepreneurSur, ecrireBriefings, type VendeurBriefing } from "@/lib/briefing";
-import { chercherComparables, direComparables } from "@/lib/comparables";
-import { REGIONS } from "@/lib/fiche";
 import type { Signal, Societe } from "@/lib/types";
 import { presenter } from "@/lib/fiche";
 import { lireSite } from "@/lib/site";
@@ -45,14 +43,14 @@ export async function GET(requete: Request) {
         if (ouvert) controleur.enqueue(encodeur.encode(`data: ${JSON.stringify(e)}\n\n`));
       };
       try {
-        if (!jetonValide(jeton)) return dire({ type: "erreur", message: "Ce lien n'est pas reconnu." });
-        if (tropDappels(`atelier:${adresseDe(requete)}`, 6)) return dire({ type: "erreur", message: "Trop de demandes en peu de temps. Réessayez dans une minute." });
+        if (!jetonValide(jeton)) return dire({ type: "erreur", message: "This link is not recognised." });
+        if (tropDappels(`atelier:${adresseDe(requete)}`, 6)) return dire({ type: "erreur", message: "Too many requests in a short time. Try again in a minute." });
         const plafond = await plafondAtteint("atelier", requete, 20, 100);
         if (plafond) return dire({ type: "erreur", message: messagePlafond(plafond) });
 
         const suivi = await lireSuivi(jeton);
-        if (!suivi) return dire({ type: "erreur", message: "Ce lien n'est pas reconnu." });
-        if (!suivi.mandat?.autorisation_approche) return dire({ type: "erreur", message: "Vous n'avez pas autorisé l'approche : aucun message n'est préparé." });
+        if (!suivi) return dire({ type: "erreur", message: "This link is not recognised." });
+        if (!suivi.mandat?.autorisation_approche) return dire({ type: "erreur", message: "You have not authorised us to approach buyers: no message is prepared." });
 
         dire({
           type: "plan",
@@ -67,10 +65,8 @@ export async function GET(requete: Request) {
 
         // Les deux briefings de chaque rapprochement partent des mêmes faits : les comptes du cédant, lus une fois, et les prix de vente publiés pour son métier.
         const ficheVendeur = await chercherSociete(suivi.societe.siren).catch(() => null);
-        // Les prix publiés sont ceux de fonds de commerce : ils ne disent rien d'une société de vingt salariés ou plus.
-        const petite = Number((suivi.fiche?.effectif ?? "").match(/\d+/)?.[0] ?? 0) < 20;
-        const repere = petite && suivi.fiche?.activite ? await chercherComparables([{ code: suivi.fiche.codeActivite ?? "", libelle: suivi.fiche.activite, lien: "meme" }], suivi.fiche.region ?? undefined) : null;
-        const comparables = repere ? direComparables(repere, REGIONS[suivi.fiche?.region ?? ""]) : undefined;
+        // Le Royaume-Uni ne publie pas les prix de vente des petites sociétés : aucun prix comparable n'est avancé.
+        const comparables = undefined;
         const cedant: VendeurBriefing = {
           nom: suivi.societe.nom, siren: suivi.societe.siren, codeActivite: suivi.fiche?.codeActivite, ville: suivi.fiche?.ville, site: suivi.fiche?.site, metier: suivi.fiche?.activite,
           presentation: suivi.presentation, region: suivi.fiche?.region, effectif: suivi.fiche?.effectif, anneeCreation: suivi.fiche?.anneeCreation, finances: ficheVendeur?.finances ?? [],
@@ -109,9 +105,9 @@ export async function GET(requete: Request) {
                 const suivant = holding ? choisirDecideur(holding.dirigeants) : null;
                 if (!holding || !suivant) break;
                 chaine.push(holding.nom);
-                decideur = suivant.societe ? suivant : { nom: suivant.nom, qualite: `${suivant.qualite ?? "Dirigeant"} de ${chaine.at(-1)}, qui dirige la société` };
+                decideur = suivant.societe ? suivant : { nom: suivant.nom, qualite: `${suivant.qualite ?? "Director"} of ${chaine.at(-1)}, which runs the company` };
               }
-              const qualite = decideur?.societe ? `${decideur.qualite ?? "Dirigeant"} (société : personne à identifier)` : decideur?.qualite;
+              const qualite = decideur?.societe ? `${decideur.qualite ?? "Director"} (a company: person to be identified)` : decideur?.qualite;
               dire({ type: "decideur", agent, siren: p.siren, nom: decideur?.nom, qualite });
 
               // Veille : ce que le web dit de ce repreneur. Sans IA, ou si la recherche échoue, on continue sans.
@@ -128,7 +124,7 @@ export async function GET(requete: Request) {
                 dire({ type: "etape", agent, siren: p.siren, etape: "relecture" });
                 dire({ type: "relecture", agent, siren: p.siren, issue, problemes });
               }
-              const texte = `${lienFiche ? `${redige}\n\nPrésentation anonyme de la société, sans nom ni ville : ${lienFiche}` : redige}\n\n${MENTION_PROSPECTION}`;
+              const texte = `${lienFiche ? `${redige}\n\nAnonymous profile of the company, with no name and no town: ${lienFiche}` : redige}\n\n${MENTION_PROSPECTION}`;
               dire({ type: "message", agent, siren: p.siren, texte });
 
               dire({ type: "etape", agent, siren: p.siren, etape: "enregistrement" });
@@ -164,7 +160,7 @@ export async function GET(requete: Request) {
         await mesurer("approches_pretes", suivi.societe.siren);
         dire({ type: "fin" });
       } catch (e) {
-        dire({ type: "erreur", message: e instanceof BaseIndisponible ? "Le dossier est momentanément indisponible. Rechargez la page dans quelques minutes." : "Un imprévu a interrompu la préparation. Rechargez la page." });
+        dire({ type: "erreur", message: e instanceof BaseIndisponible ? "Your file is temporarily unavailable. Reload the page in a few minutes." : "Something unexpected interrupted the preparation. Reload the page." });
       } finally {
         await noterConsommation("atelier", String("atelier").replace(/\s/g, "").slice(0, 40), clore(releve));
         ouvert = false;

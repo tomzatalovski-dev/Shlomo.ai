@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { choisirDecideur, citeLeVendeur, messageModele, nomLisible } from "@/lib/approche";
 
 describe("décideur", () => {
-  it("préfère le président au directeur général", () => {
-    const d = choisirDecideur([{ nom: "PAUL MARTIN", qualite: "Directeur Général" }, { nom: "ANNE-LISE D'ORMESSON", qualite: "Président de SAS" }]);
-    expect(d).toEqual({ nom: "Anne-Lise D'Ormesson", qualite: "Président de SAS" });
+  it("préfère un administrateur à un simple membre", () => {
+    const d = choisirDecideur([{ nom: "PAUL MARTIN", qualite: "LLP member" }, { nom: "ANNE-LISE D'ORMESSON", qualite: "Director" }]);
+    expect(d).toEqual({ nom: "Anne-Lise D'Ormesson", qualite: "Director" });
   });
   it("prend le premier dirigeant à défaut, et rien s'il n'y en a pas", () => {
     expect(choisirDecideur([{ nom: "JEAN DUPONT" }])?.nom).toBe("Jean Dupont");

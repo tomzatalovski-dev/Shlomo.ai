@@ -1,38 +1,38 @@
 import type { Metadata } from "next";
 import { PageLegale } from "../composants/Pied";
 
-export const metadata: Metadata = { title: "Conditions d'utilisation — Shlomo.ai" };
+export const metadata: Metadata = { title: "Terms of use — Shlomo.ai" };
 
 export default function Page() {
   return (
-    <PageLegale titre="Conditions d'utilisation." chapeau="Ce que Shlomo fait pour vous, ce qu'il ne fait pas, et ce que vous lui devez.">
+    <PageLegale titre="Terms of use." chapeau="What Shlomo does for you, what it doesn't do, and what you owe it.">
       <section>
-        <h2>Le service</h2>
-        <p>Shlomo recherche, pour le compte d'un dirigeant qui souhaite céder sa société, des repreneurs susceptibles de la racheter, prépare les messages d'approche et accompagne les échanges jusqu'au dépôt d'une offre. Shlomo agit comme intermédiaire : il n'a pas le pouvoir d'engager le vendeur, qui accepte ou refuse lui-même chaque offre.</p>
+        <h2>The service</h2>
+        <p>Shlomo finds, on behalf of an owner who wishes to sell their company, buyers who may want to acquire it, prepares the approach messages and supports the conversations until an offer is made. Shlomo acts as an intermediary: it has no power to bind the seller, who accepts or refuses each offer personally. Shlomo does not give investment, legal or tax advice.</p>
       </section>
       <section>
-        <h2>Ce qui est gratuit, ce qui est payant</h2>
-        <p>La fiche de la société, l'estimation et la liste des repreneurs sont gratuites. Aucune somme n'est due avant la vente. Si la vente se conclut avec un repreneur présenté par Shlomo, une commission de 5 % du prix de vente est due, avec un minimum de 5 000 euros, dans les conditions du mandat signé. [Modalités et moment de l'exigibilité à préciser par notre avocat.]</p>
+        <h2>What is free, what is paid</h2>
+        <p>The company profile and the list of buyers are free. Nothing is due before the sale. If the sale completes with a buyer introduced by Shlomo, a fee of 5% of the sale price is due, with a minimum of £5,000, on the terms of the signed mandate. [How and when the fee becomes payable, and VAT, to be specified by our solicitor.]</p>
       </section>
       <section>
-        <h2>Le mandat</h2>
-        <p>La recherche active ne commence qu'après la signature d'un mandat écrit, numéroté et inscrit au registre des mandats. Il est conclu pour douze mois. La commission reste due pendant 24 mois après chaque présentation enregistrée. [Clause à valider par notre avocat.]</p>
+        <h2>The mandate</h2>
+        <p>Active searching only starts once a written mandate, carrying a reference number, has been signed. It runs for twelve months. The fee remains due for 24 months after each recorded introduction. [Clause to be approved by our solicitor.]</p>
       </section>
       <section>
-        <h2>L'estimation</h2>
-        <p>La fourchette affichée est un ordre de grandeur calculé sur les comptes publiés. Ce n'est ni une évaluation, ni un prix garanti. Le prix annoncé aux repreneurs est celui que le vendeur fixe lui-même.</p>
+        <h2>Indicative figures</h2>
+        <p>Any range shown is a rough order of value calculated from filed accounts or from a figure you enter. It is neither a valuation nor a guaranteed price. The asking price given to buyers is the one the seller sets.</p>
       </section>
       <section>
-        <h2>L'intelligence artificielle</h2>
-        <p>Les textes proposés par Shlomo sont rédigés par un système d'intelligence artificielle et relus par une personne avant tout envoi. Les messages adressés aux repreneurs l'indiquent.</p>
+        <h2>Artificial intelligence</h2>
+        <p>The texts proposed by Shlomo are written by an artificial intelligence system and reviewed by a person before anything is sent. Messages sent to buyers say so.</p>
       </section>
       <section>
-        <h2>Vos engagements</h2>
-        <p>Vous déclarez avoir qualité pour engager la société ou pour céder ses titres. Vous répondez de l'exactitude des documents et des chiffres que vous fournissez. Si vous êtes repreneur, vous respectez l'accord de confidentialité que vous signez avant de connaître le nom de la société.</p>
+        <h2>Your commitments</h2>
+        <p>You confirm that you have authority to act for the company or to sell its shares. You are responsible for the accuracy of the documents and figures you provide. If you are a buyer, you comply with the non-disclosure agreement you sign before learning the company's name.</p>
       </section>
       <section>
-        <h2>Fin du service</h2>
-        <p>Vous pouvez demander le retrait de votre dossier en écrivant à [adresse de contact]. Les présentations déjà faites restent couvertes par le mandat. [Droit applicable et tribunal compétent à préciser par notre avocat.]</p>
+        <h2>Ending the service</h2>
+        <p>You can ask for your file to be withdrawn by writing to [contact address]. Introductions already made remain covered by the mandate. [Governing law and jurisdiction to be specified by our solicitor.]</p>
       </section>
     </PageLegale>
   );

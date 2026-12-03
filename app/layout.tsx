@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Shlomo.ai — Trouvez qui a une vraie raison de racheter votre société",
-  description: "Donnez votre site ou votre numéro SIREN. Shlomo comprend votre société et cherche ses repreneurs, sous vos yeux.",
+  title: "Shlomo.ai — Find who has a real reason to buy your company",
+  description: "Enter your website or your company number. Shlomo understands your business and finds its buyers, in front of you.",
 };
 
 export default function Racine({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
+    <html lang="en-GB">
       <body>{children}</body>
     </html>
   );

@@ -1,57 +1,48 @@
-import { chercherParActivite, chercherSociete, compterMetier } from "./registre";
-import { chercherRachats, direRachat, type Rachat } from "./acheteurs";
+import { chercherSociete, chercherProfil, RegistreIndisponible } from "./registre";
+import { chercherParActiviteUK, compterActiviteUK } from "./uk/registre";
+import { effectifPublie, rangDe } from "./taille";
 import type { Critere, CandidatMasque, Metier, ProfilRepreneur, Repreneur, RepreneurMasque, RepreneurRevele, Societe } from "./types";
 
 /**
- * Recherche sans IA : les sociétés des activités retenues, plus grandes que le vendeur,
- * d'abord dans son département, puis dans sa région, puis en France.
+ * Recherche sans IA au registre britannique : les sociétés des activités retenues, de la taille du vendeur ou plus grandes,
+ * d'abord dans sa zone postale, puis dans sa région, puis dans le reste du Royaume-Uni.
  * Tout ce qui est affiché vient du registre. Rien n'est supposé.
+ * Les profils gardent leurs noms d'origine : « departement » désigne la zone postale (LS pour Leeds), « region » la région, « national » le reste du pays.
  */
 
-/** Tranches d'effectif de l'INSEE, de la plus petite à la plus grande. */
-export const TRANCHES = ["NN", "00", "01", "02", "03", "11", "12", "21", "22", "31", "32", "41", "42", "51", "52", "53"];
-
-/** Effectif médian approximatif de chaque tranche, pour comparer deux sociétés. */
-const MEDIANE: Record<string, number> = {
-  NN: 0, "00": 0, "01": 1.5, "02": 4, "03": 7.5, "11": 15, "12": 35, "21": 75, "22": 150,
-  "31": 225, "32": 375, "41": 750, "42": 1500, "51": 3500, "52": 7500, "53": 15000,
-};
-
-const LIEU: Record<ProfilRepreneur, string> = { departement: "votre département", region: "votre région", national: "ailleurs en France" };
+const LIEU: Record<ProfilRepreneur, string> = { departement: "your area", region: "your region", national: "elsewhere in the UK" };
 
 /** Libellé d'un repreneur : son lien avec le métier du vendeur, puis sa zone. */
 export function libelleProfil(profil: ProfilRepreneur, metier?: Metier): string {
-  return `${metier?.lien === "voisin" ? "Activité voisine" : "Même activité"}, ${LIEU[profil]}`;
+  return `${metier?.lien === "voisin" ? "Related trade" : "Same trade"}, ${LIEU[profil]}`;
 }
 
-const ZONE: Record<ProfilRepreneur, string> = {
-  departement: "Dans votre département",
-  region: "Dans votre région",
-  national: "Ailleurs en France",
-};
+const ZONE: Record<ProfilRepreneur, string> = { departement: "In your area", region: "In your region", national: "Elsewhere in the UK" };
 
-/** Tranches strictement au-dessus de celle du vendeur. Sans tranche connue : à partir de 10 salariés. */
-export function tranchesAuDessus(tranche?: string): string[] {
-  const i = tranche ? TRANCHES.indexOf(tranche) : -1;
-  const depart = i >= 0 ? i + 1 : TRANCHES.indexOf("11");
-  return TRANCHES.slice(Math.max(depart, TRANCHES.indexOf("01")));
-}
+/** Effectif médian approximatif de chaque rang, pour comparer deux sociétés quand l'une n'a pas publié le sien. */
+const MEDIANE = [0, 5, 25, 120, 600];
 
-function rapportDeTaille(vendeur: Societe, candidat: Societe): number | undefined {
-  const v = vendeur.trancheEffectif ? MEDIANE[vendeur.trancheEffectif] : undefined;
-  const c = candidat.trancheEffectif ? MEDIANE[candidat.trancheEffectif] : undefined;
+const personnes = (s: Societe) => s.effectifRetenu ?? effectifPublie(s) ?? (rangDe(s) !== undefined ? MEDIANE[rangDe(s)!] : undefined);
+
+/** Combien de fois le candidat est plus grand que le vendeur. Indéfini si l'un des deux n'a pas de taille connue. */
+export function rapportDeTaille(vendeur: Societe, candidat: Societe): number | undefined {
+  const v = personnes(vendeur);
+  const c = personnes(candidat);
+  // Deux sociétés dont on ne connaît que la catégorie de comptes, et la même : on ne sait pas laquelle est la plus grande.
   if (!v || !c) return undefined;
   return c / v;
 }
 
-const pourcent = (x: number) => String(Math.round(x * 10) / 10).replace(".", ",");
+export const livres = (n: number) => (Math.abs(n) >= 1_000_000 ? `£${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}m` : `£${Math.round(n / 1000)}k`);
 
 /** Au-delà, des comptes ne disent plus rien de la société d'aujourd'hui : on ne les cite pas et ils ne comptent pas. */
 export const COMPTES_RECENTS = 3;
 
 /**
  * Note un candidat et écrit ses raisons, à partir des seuls faits du registre.
- * Cinq critères : lien avec le métier, proximité, taille, santé des comptes, ancienneté et implantation.
+ * Cinq critères : lien avec le métier, proximité, taille, comptes, ancienneté.
+ * Les petites sociétés britanniques publient un bilan, rarement un compte de résultat : la note s'appuie donc sur l'actif net,
+ * son évolution et la trésorerie, et sur le résultat quand il est publié.
  * Les raisons sont rangées de la plus parlante à la moins parlante ; ce qui joue contre lui part dans les réserves, jamais dans les raisons.
  */
 export function noter(vendeur: Societe, candidat: Societe, profil: ProfilRepreneur, metier?: Metier, annee = new Date().getFullYear()): Repreneur {
@@ -60,93 +51,107 @@ export function noter(vendeur: Societe, candidat: Societe, profil: ProfilReprene
   const atouts: { texte: string; force: number }[] = [];
   const reserves: string[] = [];
   const dire = (force: number, texte: string) => atouts.push({ texte, force });
-  // Pour expliquer la note : ce que chaque critère a pesé.
   let taille: Critere["niveau"] = 1;
   let comptesPts = 0;
   let implantation = 0;
 
   const rapport = rapportDeTaille(vendeur, candidat);
+  const exact = (vendeur.effectifRetenu ?? effectifPublie(vendeur)) !== undefined && effectifPublie(candidat) !== undefined;
   if (rapport !== undefined) {
-    const fois = rapport >= 10 ? Math.round(rapport / 5) * 5 : Math.round(rapport);
     // Le bon repreneur est assez grand pour absorber le vendeur, pas au point de ne pas le voir.
     if (rapport >= 3 && rapport <= 10) score += 14;
-    else if (rapport >= 2 && rapport < 3) score += 10;
+    else if (rapport >= 1.5 && rapport < 3) score += 10;
     else if (rapport > 10 && rapport <= 30) score += 9;
-    else if (rapport > 30 && rapport <= 100) score += 5;
-    else score += 3;
-    taille = rapport >= 3 && rapport <= 10 ? 3 : (rapport >= 2 && rapport < 3) || (rapport > 10 && rapport <= 30) ? 2 : 1;
-    dire(rapport >= 2 && rapport <= 10 ? 3 : 2, fois >= 2 ? `Environ ${fois} fois votre taille` : "Un peu plus grande que vous");
-  } else {
-    dire(1, "Plus grande que vous");
+    else if (rapport >= 0.8 && rapport < 1.5) score += 6;
+    else if (rapport > 30) score += 4;
+    else score += 2;
+    taille = rapport >= 3 && rapport <= 10 ? 3 : (rapport >= 1.5 && rapport < 3) || (rapport > 10 && rapport <= 30) ? 2 : 1;
+    if (exact) {
+      const fois = rapport >= 10 ? Math.round(rapport / 5) * 5 : Math.round(rapport);
+      dire(rapport >= 2 && rapport <= 10 ? 3 : 2, fois >= 2 ? `About ${fois} times your headcount` : rapport >= 0.8 ? "About your size" : "Smaller than you");
+    } else {
+      // Sans effectif publié des deux côtés, on ne dit que ce que la catégorie des comptes prouve.
+      const ecart = (rangDe(candidat) ?? 0) - (rangDe(vendeur) ?? 0);
+      dire(ecart === 1 ? 3 : 2, ecart >= 1 ? "Files accounts in a larger size category than you" : "Files accounts in the same size category as you");
+    }
   }
 
-  const comptes = candidat.finances.filter((f) => (f.chiffreAffaires !== undefined || f.resultat !== undefined) && f.annee >= annee - COMPTES_RECENTS);
+  const comptes = candidat.finances.filter((f) => (f.actifNet !== undefined || f.resultat !== undefined || f.chiffreAffaires !== undefined) && f.annee >= annee - COMPTES_RECENTS);
   const dernier = comptes.at(-1);
-  if (dernier?.resultat !== undefined) {
-    const marge = dernier.chiffreAffaires && dernier.chiffreAffaires > 0 ? dernier.resultat / dernier.chiffreAffaires : undefined;
-    if (dernier.resultat <= 0) {
+  if (dernier?.actifNet !== undefined) {
+    if (dernier.actifNet <= 0) {
       score -= 14;
       comptesPts -= 14;
-      reserves.push(`Résultat négatif publié en ${dernier.annee}`);
-    } else if (marge !== undefined) {
-      score += marge >= 0.08 ? 12 : marge >= 0.03 ? 9 : 6;
-      comptesPts += marge >= 0.08 ? 12 : marge >= 0.03 ? 9 : 6;
-      // « Rentable » se mérite : sous 2 % de marge, on écrit seulement que le résultat est positif.
-      if (marge >= 0.02) dire(marge >= 0.08 ? 5 : 4, `Rentable : ${pourcent(marge * 100)} % de marge nette en ${dernier.annee}`);
-      else dire(2, `Résultat positif en ${dernier.annee}`);
+      reserves.push(`Negative net assets in its ${dernier.annee} accounts`);
     } else {
       score += 6;
       comptesPts += 6;
-      dire(3, `Résultat positif en ${dernier.annee}`);
+      const sien = vendeur.finances.at(-1)?.actifNet;
+      if (sien && sien > 0 && dernier.actifNet >= 2 * sien) {
+        score += 4;
+        comptesPts += 4;
+        const fois = Math.round(dernier.actifNet / sien);
+        dire(4, `Net assets about ${fois >= 10 ? Math.round(fois / 5) * 5 : fois} times yours`);
+      } else dire(2, `Positive net assets in its ${dernier.annee} accounts`);
     }
   }
-
-  const caVendeur = vendeur.finances.at(-1)?.chiffreAffaires;
-  if (dernier?.chiffreAffaires && caVendeur && dernier.chiffreAffaires >= 3 * caVendeur) {
-    score += 6;
-    comptesPts += 6;
-    dire(2, "Chiffre d'affaires au moins trois fois supérieur au vôtre");
-  }
-
-  // La croissance se mesure jusqu'à six ans en arrière, à condition que le dernier chiffre soit récent.
-  const ventes = candidat.finances.filter((f) => f.chiffreAffaires && f.chiffreAffaires > 0 && f.annee >= annee - 2 * COMPTES_RECENTS);
-  if (ventes.length >= 2 && ventes.at(-1)!.annee >= annee - COMPTES_RECENTS) {
-    const evolution = ventes.at(-1)!.chiffreAffaires! / ventes[0].chiffreAffaires! - 1;
+  // L'évolution de l'actif net d'un exercice à l'autre : la société garde-t-elle ce qu'elle gagne ?
+  const nets = comptes.filter((f) => f.actifNet !== undefined && f.actifNet > 0);
+  if (nets.length >= 2) {
+    const evolution = nets.at(-1)!.actifNet! / nets[0].actifNet! - 1;
     if (evolution >= 0.1) {
       score += 5;
       comptesPts += 5;
-      dire(6, `En croissance : chiffre d'affaires en hausse de ${Math.round(evolution * 100)} % depuis ${ventes[0].annee}`);
+      dire(6, `Growing: net assets up ${Math.round(evolution * 100)}% since ${nets[0].annee}`);
     } else if (evolution <= -0.1) {
       score -= 5;
       comptesPts -= 5;
-      reserves.push(`Chiffre d'affaires en baisse de ${Math.round(-evolution * 100)} % depuis ${ventes[0].annee}`);
+      reserves.push(`Net assets down ${Math.round(-evolution * 100)}% since ${nets[0].annee}`);
+    }
+  }
+  if (dernier?.tresorerie !== undefined && dernier.tresorerie >= 100_000) {
+    const points = dernier.tresorerie >= 1_000_000 ? 6 : dernier.tresorerie >= 250_000 ? 4 : 2;
+    score += points;
+    comptesPts += points;
+    // Un ordre de grandeur, pas le montant exact : avant le mandat, un chiffre précis désignerait la société.
+    dire(5, dernier.tresorerie >= 1_000_000 ? "Over £1m of cash in the bank" : dernier.tresorerie >= 250_000 ? "Over £250k of cash in the bank" : "Over £100k of cash in the bank");
+  }
+  if (dernier?.resultat !== undefined) {
+    if (dernier.resultat <= 0) {
+      score -= 6;
+      comptesPts -= 6;
+      reserves.push(`Loss reported in ${dernier.annee}`);
+    } else {
+      score += 4;
+      comptesPts += 4;
+      dire(3, `Profit reported in ${dernier.annee}`);
     }
   }
 
-  if (candidat.etablissements && candidat.etablissements >= 2) {
-    score += candidat.etablissements >= 5 ? 5 : 3;
-    implantation += candidat.etablissements >= 5 ? 5 : 3;
-    // Le fait, sans la conclusion : avoir plusieurs sites ne prouve pas qu'on sait en racheter un.
-    dire(candidat.etablissements >= 5 ? 5 : 3, `Présente sur ${candidat.etablissements} sites`);
+  // Une société tenue par une autre appartient à un groupe : le fait, sans le nom du groupe.
+  if ((candidat.detenuePar?.length ?? 0) > 0) {
+    score += 3;
+    implantation += 3;
+    dire(3, "Owned by a parent company");
   }
 
   const age = candidat.anneeCreation ? annee - candidat.anneeCreation : 0;
   if (age >= 10) {
     score += Math.min(5, 2 + Math.floor(age / 10));
     implantation += Math.min(5, 2 + Math.floor(age / 10));
-    dire(1, age >= 25 ? `Installée depuis ${age} ans` : "Installée depuis plus de dix ans");
+    dire(1, age >= 25 ? `Trading for ${age} years` : "Trading for over ten years");
   }
 
-  if (voisin && metier?.libelle) dire(0, `Son métier : ${metier.libelle.toLowerCase()}`);
+  if (voisin && metier?.libelle) dire(0, `Its trade: ${metier.libelle.toLowerCase()}`);
 
   // Tri stable : à force égale, l'ordre d'écriture est gardé.
   const raisons = atouts.map((a, i) => ({ ...a, i })).sort((x, y) => y.force - x.force || x.i - y.i).map((a) => a.texte);
   const criteres: Critere[] = [
-    { nom: "Métier", niveau: voisin ? 2 : 3 },
-    { nom: "Proximité", niveau: profil === "departement" ? 3 : profil === "region" ? 2 : 1 },
-    { nom: "Taille", niveau: taille },
-    { nom: "Comptes", niveau: !dernier ? null : comptesPts >= 12 ? 3 : comptesPts >= 6 ? 2 : comptesPts > 0 ? 1 : 0 },
-    { nom: "Implantation", niveau: implantation >= 8 ? 3 : implantation >= 5 ? 2 : implantation >= 2 ? 1 : 0 },
+    { nom: "Trade", niveau: voisin ? 2 : 3 },
+    { nom: "Proximity", niveau: profil === "departement" ? 3 : profil === "region" ? 2 : 1 },
+    { nom: "Size", niveau: rapport === undefined ? null : taille },
+    { nom: "Accounts", niveau: !dernier ? null : comptesPts >= 12 ? 3 : comptesPts >= 6 ? 2 : comptesPts > 0 ? 1 : 0 },
+    { nom: "Track record", niveau: implantation >= 7 ? 3 : implantation >= 5 ? 2 : implantation >= 2 ? 1 : 0 },
   ];
   return { societe: candidat, profil, metier, score: Math.max(1, Math.min(score, 97)), raisons, reserves, criteres };
 }
@@ -155,8 +160,8 @@ export function noter(vendeur: Societe, candidat: Societe, profil: ProfilReprene
 export function distinguer(repreneurs: Repreneur[]): Repreneur[] {
   const pris = new Set<string>();
   return repreneurs.map((r) => {
-    // « Concurrent direct » est la raison la plus forte : elle reste en titre même si un autre la porte déjà.
-    if (/^Concurrent direct/.test(r.raisons[0] ?? "")) return r;
+    // « Direct competitor » est la raison la plus forte : elle reste en titre même si un autre la porte déjà.
+    if (/^Direct competitor/.test(r.raisons[0] ?? "")) return r;
     const libre = r.raisons.findIndex((x) => !pris.has(x));
     const raisons = libre > 0 ? [r.raisons[libre], ...r.raisons.filter((_, i) => i !== libre)] : r.raisons;
     if (raisons[0]) pris.add(raisons[0]);
@@ -164,8 +169,10 @@ export function distinguer(repreneurs: Repreneur[]): Repreneur[] {
   });
 }
 
-/** Au-delà, un repreneur est trop gros pour qu'une société de cette taille l'intéresse, sauf s'il est concurrent direct ou a déjà racheté un fonds du métier. */
+/** Au-delà, un repreneur est trop gros pour qu'une société de cette taille l'intéresse, sauf s'il est concurrent direct. */
 export const RAPPORT_MAXIMAL = 30;
+/** En dessous, il est trop petit pour reprendre le vendeur. */
+export const RAPPORT_MINIMAL = 0.8;
 
 /** Écarte ce qui ne peut pas être un repreneur, ou qu'on n'a pas le droit de solliciter. */
 export function retenable(vendeur: Societe, candidat: Societe): boolean {
@@ -173,53 +180,62 @@ export function retenable(vendeur: Societe, candidat: Societe): boolean {
     candidat.siren !== vendeur.siren &&
     candidat.active &&
     !candidat.entrepreneurIndividuel &&
-    // Une association, une fondation ou un organisme public ne rachète pas une société comme le ferait un concurrent.
+    // Une société à garantie, un organisme de bienfaisance ou une société dormante ne rachète pas comme le ferait un concurrent.
     !candidat.horsParcours &&
+    rangDe(candidat) !== 0 &&
     !candidat.refuseProspection
   );
 }
 
-export type Passage = { profil: ProfilRepreneur; libelle: string; metier?: Metier; trouvees: number; echec?: boolean; candidats: CandidatMasque[]; rachats?: boolean; ventes?: number };
+const tropPetite = (vendeur: Societe, s: Societe) => {
+  const rapport = rapportDeTaille(vendeur, s);
+  if (rapport !== undefined && rapport < RAPPORT_MINIMAL) return true;
+  const v = rangDe(vendeur);
+  const c = rangDe(s);
+  return v !== undefined && c !== undefined && c < v;
+};
+
+export type Passage = { profil: ProfilRepreneur; libelle: string; metier?: Metier; trouvees: number; echec?: boolean; candidats: CandidatMasque[] };
 
 /** Dit, sans la nommer, ce qu'on a fait d'une société examinée. */
 export function examiner(vendeur: Societe, s: Societe, profil: ProfilRepreneur, metier?: Metier): CandidatMasque {
   const fiche = { effectif: s.effectif, anneeCreation: s.anneeCreation };
-  if (!s.active) return { ...fiche, retenu: false, motif: "Société cessée" };
-  if (s.entrepreneurIndividuel) return { ...fiche, retenu: false, motif: "Entrepreneur individuel, pas une société" };
-  if (s.refuseProspection) return { ...fiche, retenu: false, motif: "Elle a demandé à ne pas être sollicitée" };
+  if (!s.active) return { ...fiche, retenu: false, motif: "No longer trading" };
+  if (s.horsParcours) return { ...fiche, retenu: false, motif: "Not a company that buys businesses" };
+  if (rangDe(s) === 0) return { ...fiche, retenu: false, motif: "Dormant company" };
+  if (rangDe(s) === undefined) return { ...fiche, retenu: false, motif: "No accounts filed yet" };
+  if (tropPetite(vendeur, s)) return { ...fiche, retenu: false, motif: "Too small to take you over" };
   const rapport = rapportDeTaille(vendeur, s);
-  if (rapport !== undefined && rapport > RAPPORT_MAXIMAL) return { ...fiche, retenu: false, motif: "Trop grande pour s'intéresser à une société de votre taille" };
+  if (rapport !== undefined && rapport > RAPPORT_MAXIMAL) return { ...fiche, retenu: false, motif: "Too large to look at a company your size" };
   const note = noter(vendeur, s, profil, metier);
   return { ...fiche, retenu: true, score: note.score, raison: note.raisons[0], details: note.raisons.slice(1) };
 }
 
-/** Classe les candidats de plusieurs passages, sans doublon, du meilleur au moins bon. */
-/** Une société qui a déjà racheté un fonds du métier a montré qu'elle achète : c'est sa première raison, et elle gagne des points. */
-export function avecRachat(r: Repreneur, rachat?: Rachat): Repreneur {
-  return rachat ? { ...r, score: Math.min(97, r.score + 12), raisons: [direRachat(rachat), ...r.raisons], criteres: [...r.criteres, { nom: "A déjà racheté", niveau: 3 }] } : r;
-}
+export const RAISON_CONCURRENT = "Direct competitor: does the same work as you, according to the web";
 
 /** Un concurrent direct, trouvé sur le web, est l'acheteur le plus naturel : c'est sa première raison, et il gagne des points. */
 export function avecConcurrent(r: Repreneur, concurrent: boolean): Repreneur {
-  return concurrent ? { ...r, score: Math.min(97, r.score + 15), raisons: ["Concurrent direct : fait le même métier que vous, d'après le web", ...r.raisons], criteres: [...r.criteres, { nom: "Concurrent direct", niveau: 3 }] } : r;
+  return concurrent ? { ...r, score: Math.min(97, r.score + 15), raisons: [RAISON_CONCURRENT, ...r.raisons], criteres: [...r.criteres, { nom: "Direct competitor", niveau: 3 }] } : r;
 }
 
-export function classer(vendeur: Societe, lots: { profil: ProfilRepreneur; metier?: Metier; societes: Societe[] }[], maximum = 10, rachats: Map<string, Rachat> = new Map(), concurrents: Set<string> = new Set()): Repreneur[] {
+/** Classe les candidats de plusieurs lots, sans doublon, du meilleur au moins bon. */
+export function classer(vendeur: Societe, lots: { profil: ProfilRepreneur; metier?: Metier; societes: Societe[] }[], maximum = 10, concurrents: Set<string> = new Set()): Repreneur[] {
   const vus = new Set<string>();
   const retenus: Repreneur[] = [];
   for (const lot of lots) {
     for (const s of lot.societes) {
       if (vus.has(s.siren) || !retenable(vendeur, s)) continue;
+      const direct = concurrents.has(s.siren);
       const rapport = rapportDeTaille(vendeur, s);
-      if (rapport !== undefined && rapport > RAPPORT_MAXIMAL && !rachats.has(s.siren) && !concurrents.has(s.siren)) continue;
+      if (!direct && ((rapport !== undefined && rapport > RAPPORT_MAXIMAL) || tropPetite(vendeur, s) || rangDe(s) === undefined)) continue;
       vus.add(s.siren);
-      retenus.push(avecConcurrent(avecRachat(noter(vendeur, s, lot.profil, lot.metier), rachats.get(s.siren)), concurrents.has(s.siren)));
+      retenus.push(avecConcurrent(noter(vendeur, s, lot.profil, lot.metier), direct));
     }
   }
-  // À note égale : le plus gros chiffre d'affaires publié, puis le plus grand effectif.
-  const ventes = (r: Repreneur) => r.societe.finances.at(-1)?.chiffreAffaires ?? 0;
-  const taille = (r: Repreneur) => TRANCHES.indexOf(r.societe.trancheEffectif ?? "NN");
-  return distinguer(retenus.sort((a, b) => b.score - a.score || ventes(b) - ventes(a) || taille(b) - taille(a)).slice(0, maximum));
+  // À note égale : le plus gros actif net publié, puis la plus grande taille.
+  const net = (r: Repreneur) => r.societe.finances.at(-1)?.actifNet ?? 0;
+  const taille = (r: Repreneur) => rangDe(r.societe) ?? 0;
+  return distinguer(retenus.sort((a, b) => b.score - a.score || net(b) - net(a) || taille(b) - taille(a)).slice(0, maximum));
 }
 
 /** Retire tout ce qui permettrait d'identifier le repreneur avant la signature du mandat. */
@@ -228,13 +244,20 @@ export function masquer(repreneurs: Repreneur[]): RepreneurMasque[] {
     rang: i + 1,
     profil: libelleProfil(r.profil, r.metier),
     zone: ZONE[r.profil],
-    effectif: r.societe.effectif,
+    // Un effectif exact désignerait la société : seul le plafond de sa catégorie sort.
+    effectif: effectifMasque(r.societe),
     score: r.score,
     raison: r.raisons[0],
     details: r.raisons.slice(1),
     reserves: r.reserves,
     criteres: r.criteres,
   }));
+}
+
+const PLAFONDS = ["Dormant", "Up to 10 employees", "Up to 50 employees", "Up to 250 employees", "Over 250 employees"];
+export function effectifMasque(s: Societe): string | undefined {
+  const rang = rangDe(s);
+  return rang === undefined ? undefined : PLAFONDS[rang];
 }
 
 /** Liste complète, réservée au vendeur qui a signé le mandat. */
@@ -252,15 +275,30 @@ export function reveler(repreneurs: Repreneur[]): RepreneurRevele[] {
   }));
 }
 
-/** Nombre de fiches d'acheteurs, trouvés au bulletin officiel, qu'une recherche s'autorise à lire au registre. */
-const ACHETEURS_MAX = 12;
+/** Le registre accepte 600 appels par cinq minutes. Une recherche s'en autorise au plus une centaine. */
+const PROFILS_MAX = 45;
+const FICHES_MAX = 12;
+/** Une société de moins de trois ans n'a pas encore montré qu'elle peut en reprendre une autre. */
+const AGE_MINIMAL = 3;
 
-/** Nombre d'appels au registre qu'une recherche s'autorise. */
-const APPELS_MAX = 9;
+/** Lance les lectures par petits groupes : le registre n'aime pas cinquante appels d'un coup. */
+async function parGroupes<T, R>(liste: T[], taille: number, lire: (x: T) => Promise<R>): Promise<R[]> {
+  const rendus: R[] = [];
+  for (let i = 0; i < liste.length; i += taille) rendus.push(...(await Promise.all(liste.slice(i, i + taille).map(lire))));
+  return rendus;
+}
+
+/** Où se trouve un candidat par rapport au vendeur : sa zone postale, sa région, ou ailleurs. */
+export function situer(vendeur: Societe, s: Societe): ProfilRepreneur {
+  if (vendeur.departement && s.departement === vendeur.departement) return "departement";
+  if (vendeur.region && s.region === vendeur.region) return "region";
+  return "national";
+}
 
 /**
- * Interroge le registre, activité par activité : département, région, puis France pour le métier du vendeur ;
- * région puis France pour les activités voisines. `suivre` reçoit le compte de chaque passage.
+ * Interroge le registre, activité par activité : les sociétés du métier dans la ville du vendeur, puis dans tout le pays.
+ * La recherche du registre ne dit pas la taille : le profil des plus proches est lu ensuite, un par un, puis la fiche complète
+ * (comptes, dirigeants, contrôle) des mieux notés. `suivre` reçoit le compte de chaque passage.
  */
 export async function trouverRepreneurs(
   vendeur: Societe,
@@ -269,90 +307,82 @@ export async function trouverRepreneurs(
   metiers: Metier[] = vendeur.codeActivite ? [{ code: vendeur.codeActivite, libelle: "", lien: "meme" }] : [],
   /** Concurrents directs déjà trouvés ailleurs (recherche web), attendus avant le classement. */
   directs: Promise<Societe[]> = Promise.resolve([]),
+  annee = new Date().getFullYear(),
 ): Promise<{ repreneurs: Repreneur[]; examinees: number }> {
   if (metiers.length === 0) return { repreneurs: [], examinees: 0 };
 
   // Le nombre total de sociétés de ces activités donne l'échelle du tri. S'il manque, la recherche continue.
   try {
-    const totaux = await Promise.all(metiers.map((m) => compterMetier(m.code).catch(() => undefined)));
+    const totaux = await Promise.all(metiers.map((m) => compterActiviteUK(m.code).catch(() => undefined)));
     const total = totaux.reduce<number>((somme, t) => somme + (t ?? 0), 0);
     if (total) metier(total);
   } catch {}
-  const dejaVues = new Set<string>([vendeur.siren]);
 
-  const tranches = tranchesAuDessus(vendeur.trancheEffectif);
-  const grandes = tranches.filter((t) => TRANCHES.indexOf(t) >= TRANCHES.indexOf("21"));
-  const lots: { profil: ProfilRepreneur; metier: Metier; societes: Societe[] }[] = [];
+  const vues = new Set<string>([vendeur.siren]);
   let examinees = 0;
   let tentes = 0;
+  let reussis = 0;
   let derniereErreur: unknown;
-
-  const passage = async (m: Metier, profil: ProfilRepreneur, zone: { departement?: string; region?: string }, t: string[]) => {
-    if (t.length === 0 || tentes >= APPELS_MAX) return;
-    tentes++;
-    const libelle = libelleProfil(profil, m);
-    try {
-      const societes = await chercherParActivite({ codeActivite: m.code, tranches: t, ...zone });
-      examinees += societes.length;
-      lots.push({ profil, metier: m, societes });
-      const candidats: CandidatMasque[] = [];
-      for (const s of societes) {
-        if (dejaVues.has(s.siren)) continue;
-        dejaVues.add(s.siren);
-        candidats.push(examiner(vendeur, s, profil, m));
-      }
-      suivre({ profil, libelle, metier: m, trouvees: societes.length, candidats });
-    } catch (e) {
-      // Un résultat partiel vaut mieux qu'une erreur : on continue avec les autres passages.
-      derniereErreur = e;
-      suivre({ profil, libelle, metier: m, trouvees: 0, echec: true, candidats: [] });
-    }
-  };
+  // Ce que la recherche du registre a rendu, rangé par proximité : la zone postale d'abord.
+  const trouvees: { societe: Societe; profil: ProfilRepreneur; metier: Metier }[] = [];
+  const ville = vendeur.ville?.trim();
 
   for (const m of metiers) {
-    if (m.lien === "meme" && vendeur.departement) await passage(m, "departement", { departement: vendeur.departement }, tranches);
-    if (vendeur.region) await passage(m, "region", { region: vendeur.region }, tranches);
-    await passage(m, "national", {}, grandes.length ? grandes : tranches);
-  }
-
-  if (tentes > 0 && lots.length === 0) throw derniereErreur;
-
-  // Ceux qui achètent déjà : rachats de fonds du métier publiés au bulletin officiel, dans la région du vendeur.
-  const { parAcheteur: rachats, ventes } = await chercherRachats(metiers, vendeur.region);
-  if (ventes > 0) {
-    const inconnus = [...rachats.keys()].filter((s) => !dejaVues.has(s)).slice(0, ACHETEURS_MAX);
-    const fiches = (await Promise.all(inconnus.map((s) => chercherSociete(s).catch(() => null)))).filter((s): s is Societe => Boolean(s));
-    const assezGrande = (s: Societe) => !vendeur.trancheEffectif || TRANCHES.indexOf(s.trancheEffectif ?? "NN") >= Math.max(TRANCHES.indexOf(vendeur.trancheEffectif), TRANCHES.indexOf("01"));
-    const anciennes = fiches.filter((s) => assezGrande(s) && s.anneeCreation !== undefined && new Date().getFullYear() - s.anneeCreation >= 3);
-    examinees += fiches.length;
-    const proche = (s: Societe): ProfilRepreneur => (vendeur.departement && s.departement === vendeur.departement ? "departement" : "region");
-    for (const profil of ["departement", "region"] as const) {
-      const societes = anciennes.filter((s) => proche(s) === profil);
-      if (societes.length) lots.push({ profil, metier: metiers[0], societes });
+    for (const lieu of ville ? [ville, undefined] : [undefined]) {
+      tentes++;
+      try {
+        const lu = await chercherParActiviteUK({ sic: m.code, lieu, maximum: lieu ? 150 : 300 });
+        if (!lu) throw new Error("registre muet");
+        reussis++;
+        for (const s of lu.societes) {
+          if (vues.has(s.siren)) continue;
+          vues.add(s.siren);
+          examinees++;
+          if (s.anneeCreation !== undefined && annee - s.anneeCreation < AGE_MINIMAL) continue;
+          trouvees.push({ societe: s, profil: situer(vendeur, s), metier: m });
+        }
+      } catch (e) {
+        derniereErreur = e;
+        suivre({ profil: lieu ? "departement" : "national", libelle: libelleProfil(lieu ? "departement" : "national", m), metier: m, trouvees: 0, echec: true, candidats: [] });
+      }
     }
-    for (const s of fiches) dejaVues.add(s.siren);
-    suivre({
-      profil: "region",
-      libelle: "A déjà racheté un fonds de votre métier",
-      metier: metiers[0],
-      trouvees: rachats.size,
-      ventes,
-      rachats: true,
-      candidats: fiches.map((s) => (anciennes.includes(s) ? examiner(vendeur, s, proche(s), metiers[0]) : { effectif: s.effectif, anneeCreation: s.anneeCreation, retenu: false, motif: "Trop petite ou trop récente pour vous reprendre" })),
-    });
+  }
+  if (tentes > 0 && reussis === 0) throw derniereErreur instanceof RegistreIndisponible ? derniereErreur : new RegistreIndisponible(derniereErreur instanceof Error ? derniereErreur.message : "registre");
+
+  // Les plus proches d'abord, le métier du vendeur avant les voisins, les plus anciennes avant les plus récentes.
+  const ordre: ProfilRepreneur[] = ["departement", "region", "national"];
+  const aLire = trouvees
+    .sort((a, b) => ordre.indexOf(a.profil) - ordre.indexOf(b.profil) || Number(a.metier.lien === "voisin") - Number(b.metier.lien === "voisin") || (a.societe.anneeCreation ?? 9999) - (b.societe.anneeCreation ?? 9999))
+    .slice(0, PROFILS_MAX);
+  const profils = await parGroupes(aLire, 8, async (t) => ({ ...t, societe: (await chercherProfil(t.societe.siren).catch(() => null)) ?? t.societe }));
+
+  const lots: { profil: ProfilRepreneur; metier: Metier; societes: Societe[] }[] = [];
+  for (const m of metiers) {
+    for (const profil of ordre) {
+      const duLot = profils.filter((t) => t.profil === profil && t.metier.code === m.code);
+      if (duLot.length === 0) continue;
+      lots.push({ profil, metier: m, societes: duLot.map((t) => t.societe) });
+      suivre({ profil, libelle: libelleProfil(profil, m), metier: m, trouvees: duLot.length, candidats: duLot.map((t) => examiner(vendeur, t.societe, profil, m)) });
+    }
   }
 
   // Les concurrents directs : placés en tête des lots, pour qu'un doublon trouvé aussi par son code garde cette qualité.
   const concurrents = (await directs.catch(() => [])).filter((s) => retenable(vendeur, s));
-  if (concurrents.length) {
-    const proche = (s: Societe): ProfilRepreneur => (vendeur.departement && s.departement === vendeur.departement ? "departement" : vendeur.region && s.region === vendeur.region ? "region" : "national");
-    const meme: Metier = { ...(metiers.find((m) => m.lien === "meme") ?? metiers[0]), lien: "meme" };
-    for (const profil of ["departement", "region", "national"] as const) {
-      const societes = concurrents.filter((s) => proche(s) === profil);
-      if (societes.length) lots.unshift({ profil, metier: meme, societes });
-    }
-    examinees += concurrents.filter((s) => !dejaVues.has(s.siren)).length;
+  const meme: Metier = { ...(metiers.find((m) => m.lien === "meme") ?? metiers[0]), lien: "meme" };
+  for (const profil of ordre) {
+    const societes = concurrents.filter((s) => situer(vendeur, s) === profil);
+    if (societes.length) lots.unshift({ profil, metier: meme, societes });
   }
+  examinees += concurrents.filter((s) => !vues.has(s.siren)).length;
+  const directsVus = new Set(concurrents.map((s) => s.siren));
 
-  return { repreneurs: classer(vendeur, lots, 10, rachats, new Set(concurrents.map((s) => s.siren))), examinees };
+  // Premier classement sur les profils, puis lecture de la fiche complète des meilleurs : leurs comptes départagent.
+  const premiers = classer(vendeur, lots, FICHES_MAX, directsVus);
+  const fiches = new Map<string, Societe>();
+  await parGroupes(premiers, 4, async (r) => {
+    const fiche = await chercherSociete(r.societe.siren).catch(() => null);
+    if (fiche) fiches.set(fiche.siren, fiche);
+  });
+  const complets = lots.map((l) => ({ ...l, societes: l.societes.filter((s) => premiers.some((r) => r.societe.siren === s.siren)).map((s) => fiches.get(s.siren) ?? s) }));
+  return { repreneurs: classer(vendeur, complets, 10, directsVus), examinees };
 }

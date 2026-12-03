@@ -1,8 +1,8 @@
 # Shlomo.ai
 
-Site web qui aide un dirigeant français à trouver un repreneur pour sa société. Il saisit son site ou son numéro SIREN, et l'agent travaille sous ses yeux.
+Site web qui aide le dirigeant d'une société britannique à trouver un repreneur. Il saisit son site ou son numéro de société (« company number »), et l'agent travaille sous ses yeux. Tout ce que voit un client est en anglais britannique ; le code, ses commentaires et les outils des fondateurs (poste, pilotage) restent en français.
 
-Cette version contient deux tranches : la page d'accueil et l'étape 1 (comprendre la société), puis un premier passage de l'étape 4 (trouver les sociétés repreneuses), le tout avec les données du registre public.
+La version française d'origine est gardée sur la branche `france`.
 
 ## Lancer le site
 
@@ -13,36 +13,27 @@ npm install
 npm run dev
 ```
 
-Puis ouvrir http://localhost:3000 et saisir un SIREN ou un site.
+Copier `.env.example` en `.env.local` et y mettre au moins `COMPANIES_HOUSE_API_KEY` (gratuite, portail développeur de Companies House). Sans elle, le site répond que le branchement au registre n'est pas fait.
 
-Pour activer la rédaction de la description par IA, copier `.env.example` en `.env.local` et y mettre une clé `ANTHROPIC_API_KEY`. Sans clé, tout le reste fonctionne.
+## Le parcours
 
-## Ce que fait cette tranche
+1. Saisie : un numéro de société (« 05098701 », « SC123456 ») ou un site. Sur un site, Shlomo cherche le numéro que la loi oblige à afficher, sinon retrouve la société par son nom.
+2. Fiche : profil, administrateurs, personnes exerçant un contrôle, derniers comptes déposés lus chiffre par chiffre (actif net, trésorerie, effectif ; chiffre d'affaires et résultat quand ils sont publiés), dépôts qui pèsent sur une cession. Puis recherche web et description rédigée par l'IA.
+3. Repreneurs : sociétés actives du même code SIC (et de codes voisins proposés par l'IA), dans la ville du vendeur puis dans tout le pays. Le registre ne dit pas la taille dans sa recherche : le profil des 45 plus proches est lu un par un, puis la fiche complète des 12 mieux notés. Concurrents directs trouvés sur le web en plus.
+4. Note : métier, proximité (zone postale, région, reste du pays), taille, comptes (actif net, son évolution, trésorerie, résultat), ancienneté. Avant le mandat, rien ne sort qui nomme un repreneur : ni nom, ni numéro, ni ville, ni chiffre exact.
+5. Mandat, préparation des approches, page du repreneur, accord de confidentialité, négociateur, envois et relances : inchangés dans leur principe.
 
-1. Comprend la saisie : SIREN, SIRET, numéro de TVA français ou adresse de site.
-2. Si c'est un site : lit la page d'accueil et les mentions légales, et y cherche le SIREN.
-3. Interroge le registre public (API Recherche d'entreprises, sans clé).
-4. Affiche la fiche en direct : nom, forme, ville, année de création, effectif, chiffre d'affaires et résultat publiés, dirigeants.
-5. Avec une clé d'IA et un site : rédige une description et des points forts, à partir du seul texte du site.
-6. Le dirigeant corrige la description et valide.
+## Ce que le Royaume-Uni ne donne pas
 
-## La recherche de repreneurs, premier passage
+- Pas de chiffre d'affaires pour la plupart des petites sociétés : la note s'appuie sur le bilan.
+- Pas de prix de vente publiés : aucun prix comparable n'est avancé.
+- Pas de liste d'opposition au démarchage au registre : seule compte la liste d'opposition tenue par Shlomo.
+- Le signal « a déjà racheté » ne vient pour l'instant que du web ; les changements de contrôle du registre ne sont pas encore exploités pour trouver des acheteurs.
 
-Après validation de la fiche, le site cherche des repreneurs sans aucune IA, donc sans coût par recherche :
+## Limites connues
 
-1. Trois interrogations du registre : sociétés actives du même code d'activité et d'une tranche d'effectif supérieure, dans le département, dans la région, puis dans toute la France.
-2. Sont écartés : le vendeur, les sociétés cessées, les entrepreneurs individuels, et les sociétés qui ont refusé que leurs données servent à la prospection.
-3. Chaque candidate reçoit un score et des raisons tirés des seuls faits du registre : proximité, rapport de taille, résultat publié, chiffre d'affaires, ancienneté.
-4. Les dix meilleures sont classées. Le navigateur n'en reçoit qu'une version masquée : ni nom, ni SIREN, ni ville.
-
-Limites de ce passage : il ne trouve que des sociétés du même code d'activité. Les métiers voisins, les fournisseurs, les fonds et les repreneurs individuels viendront avec l'étude de marché (étapes 2 et 3). Le registre renvoie 25 sociétés par interrogation.
-
-## Ce qui n'est pas encore là
-
-- Aucune base de données : ni la fiche validée ni la liste des repreneurs ne sont enregistrées.
-- Les étapes 2, 3, 5 et 6 (marché, profils, décideurs, approche).
-- Les comptes, le mandat, le paiement, tout envoi de message.
-- La limite d'appels est gardée en mémoire : elle ne tient pas sur plusieurs serveurs.
+- Le registre accepte 600 appels par cinq minutes ; une recherche en fait une centaine. Cinq recherches simultanées peuvent donc le saturer.
+- Jamais essayé contre le registre réel au moment de cette version : les tests rejouent des réponses calquées sur un dépôt réel.
 
 ## Organisation
 
@@ -56,7 +47,7 @@ Limites de ce passage : il ne trouve que des sociétés du même code d'activit�
 | `lib/repreneurs.ts` | Filtrage, notation, classement et masquage des repreneurs |
 | `lib/limite.ts` | Limite du nombre de recherches par adresse |
 | `lib/saisie.ts` | Compréhension de la saisie |
-| `lib/registre.ts` | Lecture du registre. Seul fichier à changer pour une autre source |
+| `lib/registre.ts` | Le registre du produit : façade sur `lib/uk/registre.ts` (Companies House) |
 | `lib/site.ts` | Lecture d'un site public |
 | `lib/ia.ts` | Seul fichier qui appelle un modèle d'IA |
 | `tests/` | Tests automatiques : `npm test` |

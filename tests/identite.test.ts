@@ -7,8 +7,9 @@ const soc = (siren: string, nom: string, plus: Partial<Societe> = {}): Societe =
 
 describe("retrouver la société du site", () => {
   it("normalise les noms", () => {
-    expect(normaliser("La Fourche SAS")).toBe("lafourche");
-    expect(normaliser("Société Générale d'Électricité")).toBe("generaledelectricite");
+    expect(normaliser("La Fourche Limited")).toBe("lafourche");
+    expect(normaliser("THE LEEDS JOINERY CO. LTD")).toBe("leedsjoinery");
+    expect(normaliser("Société Générale d'Électricité")).toBe("societegeneraledelectricite");
   });
   it("tire des noms du titre et du domaine", () => {
     expect(nomsCandidats("www.la-fourche.fr", "La Fourche | Épicerie bio en ligne")).toEqual(["La Fourche", "Épicerie bio en ligne"].slice(0, 2));
@@ -36,19 +37,19 @@ describe("retrouver la société du site", () => {
 
 describe("activités où chercher", () => {
   it("rejette les codes mal formés et limite à quatre", () => {
-    const liste = nettoyerMetiers([{ code: "62.01z", libelle: "Programmation <b>", lien: "meme" }, { code: "6201Z" }, { code: "58.29C" }, { code: "62.02A" }, { code: "63.11Z" }, { code: "70.22Z" }]);
-    expect(liste.map((m) => m.code)).toEqual(["62.01Z", "58.29C", "62.02A", "63.11Z"]);
-    expect(liste[0]).toEqual({ code: "62.01Z", libelle: "Programmation b", lien: "meme" });
+    const liste = nettoyerMetiers([{ code: "62012", libelle: "Programmation <b>", lien: "meme" }, { code: "6201" }, { code: "58290" }, { code: "62020" }, { code: "63110" }, { code: "70229" }]);
+    expect(liste.map((m) => m.code)).toEqual(["62012", "58290", "62020", "63110"]);
+    expect(liste[0]).toEqual({ code: "62012", libelle: "Programmation b", lien: "meme" });
     expect(liste[1].lien).toBe("voisin");
   });
   it("suit l'IA quand elle écarte un code administratif, garde le registre sinon", () => {
-    expect(composerMetiers("82.11Z", [{ code: "62.01Z", libelle: "", lien: "meme" }]).map((m) => m.code)).toEqual(["62.01Z"]);
-    expect(composerMetiers("43.32A", [{ code: "43.91B", libelle: "", lien: "voisin" }]).map((m) => m.code)).toEqual(["43.32A", "43.91B"]);
-    expect(composerMetiers("43.32A", [])).toEqual([{ code: "43.32A", libelle: "", lien: "meme" }]);
+    expect(composerMetiers("82110", [{ code: "62012", libelle: "", lien: "meme" }]).map((m) => m.code)).toEqual(["62012"]);
+    expect(composerMetiers("43320", [{ code: "43910", libelle: "", lien: "voisin" }]).map((m) => m.code)).toEqual(["43320", "43910"]);
+    expect(composerMetiers("43320", [])).toEqual([{ code: "43320", libelle: "", lien: "meme" }]);
   });
   it("revient au code du registre si le paramètre est absent ou illisible", () => {
-    expect(lireMetiers("pas du json", "43.32A")).toEqual([{ code: "43.32A", libelle: "", lien: "meme" }]);
+    expect(lireMetiers("pas du json", "43320")).toEqual([{ code: "43320", libelle: "", lien: "meme" }]);
     expect(lireMetiers(null, undefined)).toEqual([]);
-    expect(lireMetiers(JSON.stringify([{ code: "43.91B", lien: "voisin" }, { code: "43.32A", lien: "meme" }]), "43.32A").map((m) => m.code)).toEqual(["43.32A", "43.91B"]);
+    expect(lireMetiers(JSON.stringify([{ code: "43910", lien: "voisin" }, { code: "43320", lien: "meme" }]), "43320").map((m) => m.code)).toEqual(["43320", "43910"]);
   });
 });

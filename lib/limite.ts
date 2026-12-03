@@ -33,4 +33,4 @@ export async function plafondAtteint(route: string, requete: Request, parHeure: 
 }
 
 export const messagePlafond = (qui: "visiteur" | "site") =>
-  qui === "visiteur" ? "Vous avez lancé beaucoup de recherches en peu de temps. Réessayez dans une heure." : "Shlomo est très demandé aujourd'hui. Réessayez demain, ou écrivez-nous.";
+  qui === "visiteur" ? "You have run a lot of searches in a short time. Please try again in an hour." : "Shlomo is in high demand today. Please try again tomorrow, or write to us.";

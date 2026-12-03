@@ -2,13 +2,17 @@ import { describe, expect, it } from "vitest";
 import { adressePrivee, extraireSiren, lectureInterdite, texteBrut } from "@/lib/site";
 
 describe("lecture de site", () => {
-  it("trouve un SIREN ou un SIRET annoncé dans les mentions légales", () => {
-    expect(extraireSiren("SAS au capital de 10 000 € - RCS Paris 552 032 534")).toBe("552032534");
-    expect(extraireSiren("SIRET : 552 032 534 00646")).toBe("552032534");
+  it("trouve le numéro de société qu'un site britannique affiche", () => {
+    expect(extraireSiren("Martin Joinery Ltd. Registered in England and Wales. Company No. 05098701. VAT No. GB 123 4567 89")).toBe("05098701");
+    expect(extraireSiren("Registered in England & Wales number 5098701")).toBe("05098701");
+    expect(extraireSiren("Company number: SC123456, registered office Glasgow")).toBe("SC123456");
+    expect(extraireSiren("Company Registration Number 12345678")).toBe("12345678");
+    expect(extraireSiren("Registered in Scotland No: SC 654321")).toBe("SC654321");
   });
-  it("ignore un numéro quelconque ou invalide", () => {
-    expect(extraireSiren("Téléphone 01 23 45 67 89")).toBeUndefined();
-    expect(extraireSiren("SIREN 123 456 789")).toBeUndefined();
+  it("ignore un téléphone, un numéro de TVA ou un numéro quelconque", () => {
+    expect(extraireSiren("Call us on 0113 245 6789")).toBeUndefined();
+    expect(extraireSiren("VAT Registration Number 123456789")).toBeUndefined();
+    expect(extraireSiren("Over 12345678 parts shipped by our company since 1990")).toBeUndefined();
   });
   it("retire scripts et balises", () => {
     expect(texteBrut("<p>Bonjour <b>vous</b></p><script>alert(1)</script>")).toBe("Bonjour vous");

@@ -44,6 +44,8 @@ export type Societe = {
   detenuePar?: string[];
   /** Royaume-Uni : nombre de personnes physiques qui exercent un contrôle déclaré. */
   proprietaires?: number;
+  /** Taille de l'équipe que le vendeur a retenue sur sa fiche, quand elle remplace celle des comptes. */
+  effectifRetenu?: number;
 };
 
 /** Une activité où chercher des repreneurs : celle du vendeur, ou une activité voisine. */

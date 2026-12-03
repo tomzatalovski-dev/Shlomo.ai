@@ -26,7 +26,7 @@ const STATUT: Record<StatutPresentation, string> = {
   a_repondu: "Replied",
   interesse: "Interested",
   confidentialite_signee: "NDA signed",
-  rendez_vous: "Rendez-vous pris",
+  rendez_vous: "Meeting booked",
   offre: "Offer received",
   conclu: "Sale completed",
   sans_suite: "Closed",

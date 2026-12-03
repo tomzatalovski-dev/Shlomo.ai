@@ -16,11 +16,11 @@ function Dossier() {
   const q = parametres.get("q") ?? "";
   const siteDonne = parametres.get("site") ?? "";
   /** Site à conserver si le SIREN doit être saisi à la main : celui donné au départ. */
-  const siteAGarder = siteDonne || (/[a-z]/i.test(q) ? q : "");
+  const siteAGarder = siteDonne || (/\./.test(q) ? q : "");
 
   const [lignes, setLignes] = useState<Ligne[]>([]);
-  const [encours, setEncours] = useState<string | null>("Lecture de votre saisie");
-  const [avance, setAvance] = useState({ pct: 4, texte: "Lecture de votre saisie" });
+  const [encours, setEncours] = useState<string | null>("Reading your entry");
+  const [avance, setAvance] = useState({ pct: 4, texte: "Reading your entry" });
   const [societe, setSociete] = useState<Societe | null>(null);
   const [tuiles, setTuiles] = useState(0);
   const [evolution, setEvolution] = useState(false);
@@ -68,7 +68,7 @@ function Dossier() {
     } else if (e.type === "societe") {
       setSociete(e.societe);
       if (e.societe.horsParcours) return;
-      setAvance({ pct: 55, texte: "Lecture de la fiche et des comptes publiés" });
+      setAvance({ pct: 55, texte: "Reading your company record and filed accounts" });
       for (let i = 1; i <= 4; i++) {
         await attendre(700);
         setTuiles(i);
@@ -105,7 +105,7 @@ function Dossier() {
       setEncours(null);
     } else if (e.type === "erreur") {
       // Une panne passagère du registre ne doit pas coûter un visiteur : on relance une fois, seul, avant de lui montrer l'erreur.
-      let dejaRelance = !/registre|connexion|imprévu/i.test(e.message);
+      let dejaRelance = !/not answering|connection|unexpected/i.test(e.message);
       if (!dejaRelance) try {
         dejaRelance = sessionStorage.getItem("relance") === window.location.search;
         if (!dejaRelance) sessionStorage.setItem("relance", window.location.search);
@@ -114,7 +114,7 @@ function Dossier() {
         dejaRelance = true;
       }
       if (!dejaRelance) {
-        setEncours("Le registre tarde à répondre, nouvel essai");
+        setEncours("Companies House is slow to answer, trying again");
         await attendre(3500);
         window.location.reload();
         return;
@@ -124,7 +124,7 @@ function Dossier() {
     } else if (e.type === "fin") {
       try { sessionStorage.removeItem("relance"); } catch {}
       await attendre(400);
-      setAvance({ pct: 100, texte: "Étape 1 terminée" });
+      setAvance({ pct: 100, texte: "Step 1 complete" });
       setEncours(null);
       setFini(true);
     }
@@ -143,18 +143,20 @@ function Dossier() {
     };
     flux.onerror = () => {
       flux.close();
-      if (!termine) jouer({ type: "erreur", message: "La connexion s'est interrompue. Rechargez la page pour relancer la recherche." });
+      if (!termine) jouer({ type: "erreur", message: "The connection dropped. Reload the page to restart the search." });
     };
     return () => flux.close();
   }, [q, siteDonne, jouer]);
 
   const dernier = societe?.finances.at(-1);
   const avant = societe && societe.finances.length >= 2 ? societe.finances.at(-2) : undefined;
-  const hausse = dernier?.chiffreAffaires && avant?.chiffreAffaires ? Math.round((dernier.chiffreAffaires / avant.chiffreAffaires - 1) * 100) : undefined;
+  // Les petites sociétés britanniques publient leur bilan : l'évolution se lit sur l'actif net, ou sur le chiffre d'affaires quand il est publié.
+  const mesure = dernier?.chiffreAffaires && avant?.chiffreAffaires ? "chiffreAffaires" : dernier?.actifNet && avant?.actifNet && dernier.actifNet > 0 && avant.actifNet > 0 ? "actifNet" : undefined;
+  const hausse = mesure ? Math.round((dernier![mesure]! / avant![mesure]! - 1) * 100) : undefined;
 
   const estimation = societe ? estimer(societe.finances) : null;
-  // Un chiffre absent n'est pas un trou : le bulletin officiel dit s'il est confidentiel ou jamais déposé.
-  const sansChiffre = annonces?.comptes === "confidentiels" ? "Confidentiel" : annonces?.comptes === "aucun_depot" ? "Aucun dépôt" : "Non publié";
+  // Un chiffre absent n'est pas un trou : soit aucun compte n'est déposé, soit les comptes déposés ne le donnent pas.
+  const sansChiffre = annonces?.comptes === "aucun_depot" ? "No accounts filed" : "Not in your accounts";
   const saisi = Number(resultatSaisi.replace(/[^\d]/g, ""));
   const aLaMain = saisi > 0 ? fourchette(saisi) : null;
 
@@ -166,18 +168,18 @@ function Dossier() {
   const tenuePar = societe ? societesQuiDirigent(societe) : [];
 
   const titre = erreur
-    ? "La recherche s'est arrêtée."
+    ? "The search stopped."
     : hors
-      ? "Cette structure ne se vend pas avec Shlomo."
+      ? "This organisation can't be sold through Shlomo."
     : besoinSiren
-      ? propositions.length ? "Est-ce bien votre société ?" : "Il me manque votre numéro SIREN."
+      ? propositions.length ? "Is this your company?" : "I need your company number."
       : valide
-        ? "Fiche validée. Je cherche vos repreneurs."
+        ? "Profile confirmed. I'm looking for your buyers."
         : fini
-          ? "Voici ce que j'ai compris de votre société."
+          ? "Here is what I understand about your company."
           : societe
-            ? "J'ai trouvé votre société."
-            : "Je lis votre société.";
+            ? "I've found your company."
+            : "I'm reading your company.";
 
   const tuile = (i: number, libelle: string, contenu: React.ReactNode) =>
     i <= tuiles ? (
@@ -190,29 +192,29 @@ function Dossier() {
     <div className="page epure">
       <header className="haut">
         <a className="logo" href="/">Shlomo.ai</a>
-        <span className="repere">{societe?.nom ? `${societe.nom} · ` : ""}étape 1 sur 6</span>
+        <span className="repere">{societe?.nom ? `${societe.nom} · ` : ""}step 1 of 6</span>
       </header>
 
       <div className="corps">
         <aside className="journal">
           <div className="qui">
             <b>{societe?.nom ?? site?.titre ?? q}</b>
-            <span>{societe ? `SIREN ${societe.siren}` : "Recherche en cours"}</span>
+            <span>{societe ? `Company no. ${societe.siren}` : "Search in progress"}</span>
           </div>
-          <h2>{encours ? "Shlomo travaille sur l'étape 1 sur 6" : "Étape 1 sur 6"}</h2>
+          <h2>{encours ? "Shlomo is working on step 1 of 6" : "Step 1 of 6"}</h2>
           <ul className="lignes" aria-live="polite">
             {lignes.map((l, i) => (
               <li key={i} className={l.etat === "alerte" ? "alerte apparait" : "apparait"}>{l.texte}</li>
             ))}
             {encours && <li className="encours">{encours}…</li>}
           </ul>
-          <p className="promesse">Rien n'est envoyé sans votre accord.</p>
+          <p className="promesse">Nothing is sent without your say-so.</p>
         </aside>
 
         <main className="resultat">
           <div>
             <h1>{titre}</h1>
-            <p className="sous">{fini && !valide ? "Vérifiez d'un coup d'œil. La description est modifiable." : !erreur && !besoinSiren && !valide && !hors ? "Chaque information s'affiche dès que je la trouve." : valide ? "J'ouvre la recherche de vos repreneurs." : ""}</p>
+            <p className="sous">{fini && !valide ? "Check it at a glance. You can edit the description." : !erreur && !besoinSiren && !valide && !hors ? "Each piece of information appears as soon as I find it." : valide ? "Opening the search for your buyers." : ""}</p>
           </div>
 
           {!erreur && !besoinSiren && !hors && <Avance pct={avance.pct} texte={avance.texte} trace={lignes[lignes.length - 1]?.texte} />}
@@ -221,8 +223,8 @@ function Dossier() {
             <div className="carte">
               <p className="message">{erreur}</p>
               <div className="actions">
-                <button type="button" className="bouton petit" onClick={() => window.location.reload()}>Réessayer</button>
-                <a className="lien" href="/">Revenir à l'accueil</a>
+                <button type="button" className="bouton petit" onClick={() => window.location.reload()}>Try again</button>
+                <a className="lien" href="/">Back to the home page</a>
               </div>
             </div>
           )}
@@ -231,7 +233,7 @@ function Dossier() {
             <div className="carte">
               <p className="message"><b>{societe?.nom}</b>{societe?.formeJuridique ? ` · ${societe.formeJuridique}` : ""}</p>
               <p className="message">{hors}</p>
-              <div className="actions"><a className="bouton petit" href="/">Essayer un autre SIREN</a></div>
+              <div className="actions"><a className="bouton petit" href="/">Try another company number</a></div>
             </div>
           )}
 
@@ -242,23 +244,23 @@ function Dossier() {
                 <div className="liste">
                   {propositions.map((p) => (
                     <a key={p.siren} className="ligne choix" href={`/dossier?q=${p.siren}${siteAGarder ? `&site=${encodeURIComponent(siteAGarder)}` : ""}`}>
-                      <span><b>{p.nom}</b><small>{[p.codePostal, p.ville, `SIREN ${p.siren}`].filter(Boolean).join(" · ")}</small></span>
-                      <span className="lien">C'est elle</span>
+                      <span><b>{p.nom}</b><small>{[p.codePostal, p.ville, `Company no. ${p.siren}`].filter(Boolean).join(" · ")}</small></span>
+                      <span className="lien">That's it</span>
                     </a>
                   ))}
                 </div>
               )}
               <form className="rappel" action="/dossier" method="get">
-                <label className="cache" htmlFor="siren">Numéro SIREN</label>
-                <input id="siren" name="q" inputMode="numeric" placeholder="Numéro SIREN, 9 chiffres" required />
+                <label className="cache" htmlFor="siren">Company number</label>
+                <input id="siren" name="q" placeholder="Company number, 8 characters" required />
                 {siteAGarder && <input type="hidden" name="site" value={siteAGarder} />}
-                <button className="bouton" type="submit">Continuer</button>
+                <button className="bouton" type="submit">Continue</button>
               </form>
             </div>
           )}
 
           {!societe && !erreur && !besoinSiren && (
-            <div className="carte vide" aria-label="Fiche en cours de lecture">
+            <div className="carte vide" aria-label="Company record being read">
               <span className="os" style={{ width: "35%", height: 18 }} />
               <span className="os" style={{ width: "90%" }} />
               <span className="os" style={{ width: "70%" }} />
@@ -271,70 +273,74 @@ function Dossier() {
                 <div>
                   <div className="nom">{societe.nom}</div>
                   <div className="lieu">
-                    {[societe.formeJuridique, direVille(societe.ville, societe.departement, societe.codePostal), societe.codeActivite && `Code d'activité ${societe.codeActivite}`].filter(Boolean).join(" · ")}
+                    {[societe.formeJuridique, direVille(societe.ville, societe.departement, societe.codePostal), societe.codeActivite && `SIC ${societe.codeActivite}`].filter(Boolean).join(" · ")}
                   </div>
                 </div>
-                <span className="statut">{societe.active ? "Trouvée au registre" : "Société cessée selon le registre"}</span>
+                <span className="statut">{societe.active ? "Found at Companies House" : "Not active according to the register"}</span>
               </div>
 
               <div className="chiffres">
-                {tuile(1, "Création", societe.anneeCreation ? <Compteur valeur={societe.anneeCreation} duree={600} /> : "Non publié")}
+                {tuile(1, "Incorporated", societe.anneeCreation ? <Compteur valeur={societe.anneeCreation} duree={600} /> : "Not published")}
                 {taille
-                  ? tuile(2, "Équipe, d'après votre site", `Environ ${taille}`)
-                  : tuile(2, `${/salari/.test(societe.effectif ?? "") ? "Salariés" : "Effectif"}${societe.anneeEffectif ? ` (${societe.anneeEffectif})` : ""}`, (societe.effectif ?? "Non publié").replace(/\s*salariés?$/, ""))}
-                {tuile(3, `CA${dernier ? ` ${dernier.annee}` : ""}`, dernier?.chiffreAffaires !== undefined ? <Compteur valeur={dernier.chiffreAffaires} format={euros} /> : sansChiffre)}
-                {tuile(4, `Résultat${dernier ? ` ${dernier.annee}` : ""}`, dernier?.resultat !== undefined ? <Compteur valeur={dernier.resultat} format={euros} /> : sansChiffre)}
+                  ? tuile(2, "Team, from your website", `About ${taille}`)
+                  : tuile(2, `${societe.anneeEffectif ? `Employees (${societe.anneeEffectif})` : "Size, from your accounts"}`, (societe.effectif ?? "Not published").replace(/\s*employees?$/, ""))}
+                {dernier?.chiffreAffaires !== undefined
+                  ? tuile(3, `Turnover ${dernier.annee}`, <Compteur valeur={dernier.chiffreAffaires} format={euros} />)
+                  : tuile(3, `Net assets${dernier ? ` ${dernier.annee}` : ""}`, dernier?.actifNet !== undefined ? <Compteur valeur={dernier.actifNet} format={euros} /> : sansChiffre)}
+                {dernier?.resultat !== undefined
+                  ? tuile(4, `Profit ${dernier.annee}`, <Compteur valeur={dernier.resultat} format={euros} />)
+                  : tuile(4, `Cash${dernier ? ` ${dernier.annee}` : ""}`, dernier?.tresorerie !== undefined ? <Compteur valeur={dernier.tresorerie} format={euros} /> : sansChiffre)}
               </div>
 
               {annonce && (
                 <p className="note-taille">
                   {auRegistre
-                    ? <>Le registre compte {(societe.effectif ?? "").replace(/\s*salariés?$/, "")} salariés{societe.anneeEffectif ? ` (${societe.anneeEffectif})` : ""} ; votre site parle de {annonce} personnes. Je cherche à partir du chiffre du registre. </>
-                    : <>Votre site parle de {annonce} personnes ; le registre compte {(societe.effectif ?? "").replace(/\s*salariés?$/, "") || "moins de"} salariés{societe.anneeEffectif ? ` (${societe.anneeEffectif})` : ""}, sans les indépendants. Je cherche des repreneurs plus grands que {annonce} personnes. </>}
-                  <button type="button" className="lien" onClick={() => setAuRegistre((v) => !v)}>{auRegistre ? "Prendre le chiffre de mon site" : "Prendre le chiffre du registre"}</button>
+                    ? <>Your filed accounts say: {(societe.effectif ?? "no headcount").toLowerCase()}{societe.anneeEffectif ? ` (${societe.anneeEffectif})` : ""}; your website mentions {annonce} people. I'm searching from the register's figure. </>
+                    : <>Your website mentions {annonce} people; your filed accounts say: {(societe.effectif ?? "no headcount").toLowerCase()}{societe.anneeEffectif ? ` (${societe.anneeEffectif})` : ""}, which leaves out contractors. I'm looking for buyers at least as large as {annonce} people. </>}
+                  <button type="button" className="lien" onClick={() => setAuRegistre((v) => !v)}>{auRegistre ? "Use my website's figure" : "Use the register's figure"}</button>
                 </p>
               )}
 
-              {evolution && dernier && avant && dernier.chiffreAffaires && avant.chiffreAffaires && (
+              {evolution && dernier && avant && mesure && (
                 <div className="evolution apparait">
                   <div className="colonnes" aria-hidden="true">
-                    <div><i style={{ height: Math.max(8, Math.round((avant.chiffreAffaires / Math.max(avant.chiffreAffaires, dernier.chiffreAffaires)) * 56)) }} /><span>{avant.annee}</span></div>
-                    <div><i className="fort" style={{ height: Math.max(8, Math.round((dernier.chiffreAffaires / Math.max(avant.chiffreAffaires, dernier.chiffreAffaires)) * 56)) }} /><span>{dernier.annee}</span></div>
+                    <div><i style={{ height: Math.max(8, Math.round((avant[mesure]! / Math.max(avant[mesure]!, dernier[mesure]!)) * 56)) }} /><span>{avant.annee}</span></div>
+                    <div><i className="fort" style={{ height: Math.max(8, Math.round((dernier[mesure]! / Math.max(avant[mesure]!, dernier[mesure]!)) * 56)) }} /><span>{dernier.annee}</span></div>
                   </div>
                   <p className="message">
-                    Chiffre d'affaires {hausse !== undefined && hausse >= 0 ? `en hausse de ${hausse} %` : `en baisse de ${Math.abs(hausse ?? 0)} %`} entre {avant.annee} et {dernier.annee}
-                    {avant.resultat !== undefined && dernier.resultat !== undefined ? `, résultat passé de ${euros(avant.resultat)} à ${euros(dernier.resultat)}` : ""}.
+                    {mesure === "chiffreAffaires" ? "Turnover" : "Net assets"} {hausse !== undefined && hausse >= 0 ? `up ${hausse}%` : `down ${Math.abs(hausse ?? 0)}%`} between {avant.annee} and {dernier.annee}, from {euros(avant[mesure])} to {euros(dernier[mesure])}
+                    {avant.resultat !== undefined && dernier.resultat !== undefined ? `; profit went from ${euros(avant.resultat)} to ${euros(dernier.resultat)}` : ""}.
                   </p>
                 </div>
               )}
 
               {fini && estimation && (
                 <div className="valeur apparait">
-                  <p className="source">Ordre de grandeur de valeur</p>
+                  <p className="source">Rough order of value</p>
                   {!estimation.possible && estimation.raison === "trop_grande" ? (
-                    <p className="message">Je ne donne pas de fourchette pour une société de cette taille : un multiple du résultat net serait trompeur. Sa valeur dépend de son résultat d'exploitation, de sa trésorerie, de ses dettes et de ses contrats, et relève d'une évaluation professionnelle.</p>
+                    <p className="message">I don't give a range for a company this size: a multiple of net profit would mislead. Its value depends on operating profit, cash, debt and contracts, and calls for a professional valuation.</p>
                   ) : estimation.possible ? (
                     <>
-                      <p className="fourchette"><Compteur valeur={estimation.bas} format={euros} /> à <Compteur valeur={estimation.haut} format={euros} /></p>
+                      <p className="fourchette"><Compteur valeur={estimation.bas} format={euros} /> to <Compteur valeur={estimation.haut} format={euros} /></p>
                       <p className="message">
-                        Résultat net moyen de {euros(estimation.resultatMoyen)} ({estimation.annees.join(", ")}), multiplié par {MULTIPLE_BAS} à {MULTIPLE_HAUT}. C'est un point de départ, pas une évaluation : la trésorerie, les dettes et votre rémunération ne sont pas prises en compte.
+                        Average net profit of {euros(estimation.resultatMoyen)} ({estimation.annees.join(", ")}), multiplied by {MULTIPLE_BAS} to {MULTIPLE_HAUT}. It is a starting point, not a valuation: cash, debt and what you pay yourself are not taken into account.
                       </p>
                     </>
                   ) : (
                     <>
                       <p className="message">
                         {estimation.raison === "sans_comptes"
-                          ? (annonces?.comptes === "confidentiels" ? "Vos comptes sont déposés sous confidentialité" : annonces?.comptes === "aucun_depot" ? "Aucun dépôt de comptes ne figure au bulletin officiel" : "Vos comptes ne sont pas publiés") + " : je ne donne pas de chiffre au hasard. Indiquez votre résultat net annuel moyen pour obtenir un ordre de grandeur."
-                          : "Votre dernier résultat publié est négatif : un multiple du résultat ne dirait rien. Si l'année était exceptionnelle, indiquez votre résultat net d'une année normale."}
+                          ? (annonces?.comptes === "aucun_depot" ? "No accounts are filed at Companies House yet" : "Like most small companies, your filed accounts show a balance sheet but no profit figure") + ": I won't guess a number. Enter your average annual net profit to get a rough order of value."
+                          : "Your last published result is a loss: a multiple of profit would say nothing. If that year was exceptional, enter your net profit for a normal year."}
                       </p>
                       <div className="rappel">
-                        <label className="cache" htmlFor="resultat">Résultat net annuel moyen, en euros</label>
-                        <input id="resultat" inputMode="numeric" placeholder="Résultat net annuel, en euros" value={resultatSaisi} onChange={(e) => setResultatSaisi(e.target.value)} />
+                        <label className="cache" htmlFor="resultat">Average annual net profit, in pounds</label>
+                        <input id="resultat" inputMode="numeric" placeholder="Annual net profit, in pounds" value={resultatSaisi} onChange={(e) => setResultatSaisi(e.target.value)} />
                       </div>
                       {aLaMain && (
                         <>
-                          <p className="fourchette">{euros(aLaMain.bas)} à {euros(aLaMain.haut)}</p>
-                          <p className="message">Votre chiffre, multiplié par {MULTIPLE_BAS} à {MULTIPLE_HAUT}. C'est un point de départ, pas une évaluation : la trésorerie, les dettes et votre rémunération ne sont pas prises en compte.</p>
+                          <p className="fourchette">{euros(aLaMain.bas)} to {euros(aLaMain.haut)}</p>
+                          <p className="message">Your figure, multiplied by {MULTIPLE_BAS} to {MULTIPLE_HAUT}. It is a starting point, not a valuation: cash, debt and what you pay yourself are not taken into account.</p>
                         </>
                       )}
                     </>
@@ -344,13 +350,13 @@ function Dossier() {
 
               {tuiles >= 4 && (
                 <div className="champ apparait">
-                  <label htmlFor="description">Votre activité, en quelques phrases</label>
+                  <label htmlFor="description">What you do, in a few sentences</label>
                   <textarea
                     id="description"
                     rows={4}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Facultatif : ce que vous vendez, à qui, et ce qui vous distingue. Cela m'aidera à mieux cibler."
+                    placeholder="Optional: what you sell, to whom, and what sets you apart. It helps me target better."
                     disabled={valide}
                   />
                 </div>
@@ -358,18 +364,18 @@ function Dossier() {
 
               {resume && points > 0 && (
                 <div>
-                  <p className="source" style={{ marginBottom: 10 }}>Ce qui intéressera un repreneur</p>
+                  <p className="source" style={{ marginBottom: 10 }}>What will interest a buyer</p>
                   <ul className="points">{resume.pointsForts.slice(0, points).map((p) => <li key={p} className="apparait">{p}</li>)}</ul>
                 </div>
               )}
 
               {annonces && annonces.liste.length > 0 && (
                 <div className="apparait">
-                  <p className="source" style={{ marginBottom: 10 }}>Annonces légales qui comptent pour une cession · bulletin officiel{annonces.total > annonces.liste.length ? ` · ${annonces.liste.length} sur ${annonces.total}` : ""}</p>
+                  <p className="source" style={{ marginBottom: 10 }}>Filings that matter to a sale · Companies House{annonces.total > annonces.liste.length ? ` · ${annonces.liste.length} of ${annonces.total}` : ""}</p>
                   <ul className="points">
                     {annonces.liste.map((a) => (
-                      <li key={a.url}>
-                        {a.date.split("-").reverse().join("/")} · {a.famille}{a.detail ? ` · ${a.detail}` : ""} <a className="origine" href={a.url} target="_blank" rel="noreferrer nofollow">bodacc.fr</a>
+                      <li key={a.date + a.detail}>
+                        {a.date.split("-").reverse().join("/")}{a.detail ? ` · ${a.detail}` : ""} <a className="origine" href={a.url} target="_blank" rel="noreferrer nofollow">Companies House</a>
                       </li>
                     ))}
                   </ul>
@@ -378,7 +384,7 @@ function Dossier() {
 
               {faitsVus > 0 && (
                 <div>
-                  <p className="source" style={{ marginBottom: 10 }}>Ce que le web dit de vous · chaque fait renvoie à sa source</p>
+                  <p className="source" style={{ marginBottom: 10 }}>What the web says about you · each fact links to its source</p>
                   <ul className="points">
                     {faits.slice(0, faitsVus).map((f) => {
                       let domaine = "source";
@@ -392,13 +398,13 @@ function Dossier() {
               {metier && activites > 0 && (
                 <div>
                   <p className="source" style={{ marginBottom: 10 }}>
-                    Où je chercherai vos repreneurs{metier.libelle ? ` · votre métier tel que je le comprends : ${metier.libelle}` : ""}
+                    Where I'll look for your buyers{metier.libelle ? ` · your trade as I understand it: ${metier.libelle}` : ""}
                   </p>
                   <ul className="activites">
                     {metier.liste.slice(0, activites).map((m) => (
                       <li key={m.code} className="apparait">
-                        <b>{m.libelle || `Code ${m.code}`}</b>
-                        <small>{[m.lien === "meme" ? "Votre activité" : "Activité voisine", `code ${m.code}`, m.total ? `${m.total >= 10000 ? "plus de 10 000" : m.total.toLocaleString("fr-FR")} sociétés en France` : null].filter(Boolean).join(" · ")}</small>
+                        <b>{m.libelle || `SIC ${m.code}`}</b>
+                        <small>{[m.lien === "meme" ? "Your trade" : "Related trade", `SIC ${m.code}`, m.total ? `${m.total >= 10000 ? "over 10,000" : m.total.toLocaleString("en-GB")} active companies in the UK` : null].filter(Boolean).join(" · ")}</small>
                       </li>
                     ))}
                   </ul>
@@ -407,25 +413,25 @@ function Dossier() {
 
               {fini && societe.dirigeants.length > 0 && (
                 <p className="source apparait">
-                  Dirigeants au registre : {societe.dirigeants.slice(0, 4).map((d) => (d.qualite ? `${d.nom} (${d.qualite})` : d.nom)).join(", ")}
+                  Directors on the register: {societe.dirigeants.slice(0, 4).map((d) => (d.qualite ? `${d.nom} (${d.qualite})` : d.nom)).join(", ")}
                 </p>
               )}
 
               {fini && !valide && tenuePar.length > 0 && decide !== "moi" && (
                 <div className="apparait">
                   <p className="message">
-                    <b>Votre société est {/g[ée]rant/i.test(societe.dirigeants.find((d) => d.societe)?.qualite ?? "") ? "gérée" : "présidée"} par {tenuePar.join(" et ")}.</b>{" "}
+                    <b>Your company is controlled by {tenuePar.join(" and ")}.</b>{" "}
                     {decide === "groupe"
-                      ? "La vente se décide donc au niveau de ce groupe. Shlomo s'adresse à la personne qui décide : revenez avec son accord, ou lancez la recherche depuis la société qui détient celle-ci."
-                      : "Qui décide de la vendre ?"}
+                      ? "The sale is therefore decided at group level. Shlomo works with the person who decides: come back with their agreement, or start the search from the company that owns this one."
+                      : "Who decides to sell it?"}
                   </p>
                   {decide === null && (
                     <div className="actions">
-                      <button className="bouton petit" type="button" onClick={() => setDecide("moi")}>C'est ma holding, je décide</button>
-                      <button className="bouton petit" type="button" onClick={() => setDecide("groupe")}>C'est un groupe qui décide</button>
+                      <button className="bouton petit" type="button" onClick={() => setDecide("moi")}>It's my own holding company, I decide</button>
+                      <button className="bouton petit" type="button" onClick={() => setDecide("groupe")}>A group decides</button>
                     </div>
                   )}
-                  {decide === "groupe" && <div className="actions"><a className="bouton petit" href="/">Chercher une autre société</a><button className="lien" type="button" onClick={() => setDecide(null)}>Revenir</button></div>}
+                  {decide === "groupe" && <div className="actions"><a className="bouton petit" href="/">Search another company</a><button className="lien" type="button" onClick={() => setDecide(null)}>Back</button></div>}
                 </div>
               )}
 
@@ -441,13 +447,13 @@ function Dossier() {
                       window.location.assign(`/repreneurs?siren=${societe.siren}${m?.length ? `&m=${encodeURIComponent(JSON.stringify(m))}` : ""}${domaine ? `&site=${encodeURIComponent(domaine)}` : ""}${taille ? `&e=${taille}` : ""}${!domaine && description.trim().length >= 80 ? `&d=${encodeURIComponent(description.trim().slice(0, 500))}` : ""}`);
                     }}
                   >
-                    Tout est juste, je valide
+                    That's all correct, confirm
                   </button>
-                  <a className="lien" href="/">Ce n'est pas ma société</a>
+                  <a className="lien" href="/">This isn't my company</a>
                 </div>
               )}
 
-              {fini && <p className="source">Source : registre national des entreprises (annuaire-entreprises.data.gouv.fr). Les chiffres sont ceux que la société a publiés.</p>}
+              {fini && <p className="source">Source: Companies House. Contains public sector information licensed under the Open Government Licence v3.0. The figures are those the company has filed.</p>}
             </div>
           )}
         </main>

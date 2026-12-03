@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Pied } from "../composants/Pied";
 
-export const metadata: Metadata = { title: "Qui sommes-nous — Shlomo.ai" };
+export const metadata: Metadata = { title: "About us — Shlomo.ai" };
 
 export default function Page() {
   return (
@@ -10,29 +10,29 @@ export default function Page() {
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>
-            <h1>Qui sommes-nous.</h1>
-            <p className="sous">Shlomo est une intelligence artificielle. Derrière elle, il y a des personnes qui relisent son travail et qui répondent de ce qu'elle fait.</p>
+            <h1>About us.</h1>
+            <p className="sous">Shlomo is an artificial intelligence. Behind it are people who review its work and answer for what it does.</p>
           </div>
 
           <article className="contrat legal">
             <section>
-              <h2>La personne qui en répond</h2>
+              <h2>The person who answers for it</h2>
               <p><b>Tom Zatalovski</b>, CEO.</p>
             </section>
             <section>
-              <h2>Ce que fait Shlomo</h2>
-              <p>À partir du site ou du numéro SIREN d'une société française, Shlomo rédige sa fiche, cherche les sociétés qui auraient une raison de la racheter, identifie la personne qui décide chez chacune, et prépare l'approche. Le dirigeant garde quatre décisions : signer le mandat, fixer son prix, autoriser qu'on donne son nom, accepter ou refuser une offre.</p>
+              <h2>What Shlomo does</h2>
+              <p>From the website or company number of a UK company, Shlomo writes its profile, finds the companies that would have a reason to buy it, identifies the person who decides at each one, and prepares the approach. The owner keeps four decisions: signing the mandate, setting the price, allowing their name to be given, and accepting or refusing an offer.</p>
             </section>
             <section>
-              <h2>Ce à quoi nous nous tenons</h2>
-              <p>Rien ne part vers un repreneur sans votre accord, et chaque message est relu par une personne avant d'être envoyé.</p>
-              <p>Votre nom n'est donné qu'à un repreneur qui a signé un accord de confidentialité, et seulement si vous dites oui.</p>
-              <p>Chaque fait affiché renvoie à sa source et a été relu sur la page d'où il vient. Quand une information n'est pas publique, nous l'écrivons plutôt que de l'estimer.</p>
-              <p>Vous ne payez rien tant que la vente n'est pas faite.</p>
+              <h2>What we hold ourselves to</h2>
+              <p>Nothing goes to a buyer without your agreement, and every message is reviewed by a person before it is sent.</p>
+              <p>Your name is only given to a buyer who has signed a non-disclosure agreement, and only if you say yes.</p>
+              <p>Every fact shown links to its source and has been checked against the page it comes from. When a piece of information is not public, we say so instead of estimating it.</p>
+              <p>You pay nothing until the sale has completed.</p>
             </section>
             <section>
-              <h2>Où nous en sommes</h2>
-              <p>Le service est en phase d'essai. Les mandats et accords signés sur ce site n'ont pas encore de valeur juridique : le mandat définitif est en cours de rédaction avec un avocat.</p>
+              <h2>Where we are</h2>
+              <p>The service is in a trial phase. Mandates and agreements signed on this site do not yet have legal effect: the final mandate is being drafted with a solicitor.</p>
             </section>
           </article>
           <Pied />

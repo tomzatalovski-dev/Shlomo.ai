@@ -3,7 +3,7 @@ import type { DossierPoste, RepreneurPoste } from "@/lib/base";
 import { conversation, dossierPour } from "@/lib/negociation/poste";
 
 const r = (siren: string, statut: RepreneurPoste["statut"], plus: Partial<RepreneurPoste> = {}): RepreneurPoste => ({ siren, nom: `R${siren}`, rang: 1, statut, exclu: false, jeton_accord: "a", echanges: [], ...plus });
-const d = (presentations: RepreneurPoste[], plus: Partial<DossierPoste> = {}): DossierPoste => ({ id: "x", nom: "ATELIER VERDIER", siren: "123456789", jeton: "j", jeton_fiche: "f", fiche: { ville: "CHAMBERY", activite: "Menuiserie", region: "84", effectif: "10 à 19 salariés" }, presentations, interets: [], ...plus });
+const d = (presentations: RepreneurPoste[], plus: Partial<DossierPoste> = {}): DossierPoste => ({ id: "x", nom: "ATELIER VERDIER", siren: "123456789", jeton: "j", jeton_fiche: "f", fiche: { ville: "CHAMBERY", activite: "Menuiserie", region: "YH", effectif: "10 à 19 salariés" }, presentations, interets: [], ...plus });
 
 describe("faits transmis au négociateur", () => {
   it("ne compte que les repreneurs réellement en discussion", () => {
@@ -29,7 +29,7 @@ describe("faits transmis au négociateur", () => {
     expect(dossierPour(d([r("111111111", "a_repondu")], { fourchette: { bas: 400000, haut: 600000 } }), "111111111")!.fourchette).toEqual({ bas: 400000, haut: 600000 });
   });
   it("donne le nom de la région, pas son code", () => {
-    expect(dossierPour(d([r("111111111", "a_repondu")]), "111111111")!.region).toBe("Auvergne-Rhône-Alpes");
+    expect(dossierPour(d([r("111111111", "a_repondu")]), "111111111")!.region).toBe("Yorkshire and the Humber");
   });
   it("compte les offres réellement remises", () => {
     const offre = { id: 1, prix: 450000, deposee_le: "" };
