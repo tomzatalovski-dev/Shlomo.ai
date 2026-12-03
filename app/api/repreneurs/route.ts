@@ -5,7 +5,7 @@ import { chercherConcurrents, relireConcurrents } from "@/lib/concurrents";
 import { chercherSociete, messageRegistre, RegistreIndisponible } from "@/lib/registre";
 import { libelleProfil, masquer, trouverRepreneurs } from "@/lib/repreneurs";
 import { decideurDe, nomLisible, redigerMessage } from "@/lib/approche";
-import { ecrireInteret } from "@/lib/interet";
+import { interetPour } from "@/lib/interet";
 import { lireSite } from "@/lib/site";
 import { mesurer } from "@/lib/base";
 import { iaActive } from "@/lib/ia";
@@ -138,7 +138,7 @@ export async function GET(requete: Request) {
               }
             }
             const sonSite = veille?.site ? await lireSite(veille.site).catch(() => null) : null;
-            const interet = await ecrireInteret(contexte, {
+            const interet = await interetPour(contexte, {
               site: sonSite ? [sonSite.titre, sonSite.description, sonSite.texte].filter(Boolean).join(" ") : undefined,
               nom: r.societe.nom,
               ville: r.societe.ville,

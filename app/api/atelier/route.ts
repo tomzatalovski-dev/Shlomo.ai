@@ -7,7 +7,7 @@ import type { Signal, Societe } from "@/lib/types";
 import { presenter } from "@/lib/fiche";
 import { lireSite } from "@/lib/site";
 import { decideurDe, redigerEtRelire, MENTION_PROSPECTION } from "@/lib/approche";
-import { ecrireInteret } from "@/lib/interet";
+import { interetPour } from "@/lib/interet";
 import { chercherCoordonnees, coordonneesActives } from "@/lib/coordonnees";
 import { fixerCoordonneesTrouvees } from "@/lib/base";
 import { veiller } from "@/lib/veille";
@@ -135,7 +135,7 @@ export async function GET(requete: Request) {
               if (iaActive()) {
                 const presentationVendeur = (await presentationPrete.catch(() => null)) ?? suivi.presentation ?? undefined;
                 const sonSite = veille?.site ? await lireSite(veille.site).catch(() => null) : null;
-                interet = (await ecrireInteret(
+                interet = (await interetPour(
                   { metiers: [suivi.fiche?.activite].filter((x): x is string => Boolean(x)), site: presentationVendeur },
                   { nom: p.nom, ville: p.ville ?? undefined, lien: p.profil ?? "Same trade", effectif: p.effectif ?? undefined, raisons: p.raisons ?? [], annonces, site: sonSite ? [sonSite.titre, sonSite.description, sonSite.texte].filter(Boolean).join(" ") : undefined },
                 ).catch(() => null)) ?? undefined;
