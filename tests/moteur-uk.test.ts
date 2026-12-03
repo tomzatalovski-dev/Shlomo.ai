@@ -304,3 +304,21 @@ describe("ce que Shlomo ne traite pas", () => {
     expect(raisonsUtiles(["Trading for 99 years", "Growing: net assets up 30% since 2024", "Part of a group", "Similar in size to you, by the accounts it files", "Over £1m of cash in the bank"])).toEqual(["Growing: net assets up 30% since 2024", "Over £1m of cash in the bank"]);
   });
 });
+
+import { decouperNom, domaineDe, lireCoordonnees } from "@/lib/coordonnees";
+
+describe("coordonnées du décideur", () => {
+  it("découpe le nom du registre en prénom et nom", () => {
+    expect(decouperNom("John Andrew Smith")).toEqual({ prenom: "John", nom: "Smith" });
+    expect(decouperNom("Dr Anne-Lise D'Ormesson")).toEqual({ prenom: "Anne-Lise", nom: "D'Ormesson" });
+    expect(decouperNom("Smith")).toBeNull();
+    expect(domaineDe("https://www.sigmaleeds.co.uk/about")).toBe("sigmaleeds.co.uk");
+    expect(domaineDe(null)).toBeUndefined();
+  });
+  it("ne garde qu'une adresse vérifiée", () => {
+    expect(lireCoordonnees({ status: "FINISHED", datas: [{ contact: { most_probable_email: "John.Smith@Sigma.co.uk", most_probable_email_status: "DELIVERABLE", most_probable_phone: "+44 113 245 6789" } }] })).toEqual({ fini: true, coordonnees: { courriel: "john.smith@sigma.co.uk", telephone: "+44 113 245 6789" } });
+    expect(lireCoordonnees({ status: "FINISHED", datas: [{ contact: { most_probable_email: "info@sigma.co.uk", most_probable_email_status: "CATCH_ALL", emails: [{ email: "j.smith@sigma.co.uk", status: "HIGH_PROBABILITY" }] } }] }).coordonnees.courriel).toBe("j.smith@sigma.co.uk");
+    expect(lireCoordonnees({ status: "FINISHED", datas: [{ contact: { most_probable_email: "x@sigma.co.uk", most_probable_email_status: "INVALID" } }] }).coordonnees.courriel).toBeUndefined();
+    expect(lireCoordonnees({ status: "IN_PROGRESS" })).toEqual({ fini: false, coordonnees: { courriel: undefined, telephone: undefined } });
+  });
+});

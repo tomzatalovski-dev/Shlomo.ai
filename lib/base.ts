@@ -449,6 +449,13 @@ export async function fixerCourrielRepreneur(code: string, dossier: string, sire
   return appeler<boolean>("fixer_courriel_repreneur", { p_code: code, p_dossier: dossier, p_siren: siren, p_courriel: courriel });
 }
 
+/** Coordonnées du décideur trouvées par le service de coordonnées. Écrites par le serveur ; une adresse saisie à la main n'est jamais remplacée. */
+export async function fixerCoordonneesTrouvees(jeton: string, siren: string, c: { courriel?: string; telephone?: string }): Promise<boolean> {
+  const cle = process.env.CLE_SERVEUR;
+  if (!cle || !jetonValide(jeton) || !SIREN.test(siren) || (!c.courriel && !c.telephone)) return false;
+  return (await appeler<boolean>("fixer_coordonnees_trouvees", { p_cle_serveur: cle, p_jeton: jeton, p_siren: siren, p_courriel: c.courriel ?? null, p_telephone: c.telephone ?? null })) ?? false;
+}
+
 /** Note un envoi qui vient de partir. `code` est le code de pilotage (poste) ou la clé du serveur (chef d'orchestre). */
 export async function noterEnvoi(code: string, dossier: string, siren: string, e: { genre: "premier" | "relance"; destinataire: string; essai: boolean; texte: string }): Promise<boolean> {
   if (!jetonValide(dossier) || !SIREN.test(siren)) return false;

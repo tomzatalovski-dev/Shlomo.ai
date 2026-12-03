@@ -108,6 +108,10 @@ function Atelier() {
       changer(e.siren, { site: e.site, signaux: e.signaux });
       noter(e.agent, e.signaux.length ? `found ${e.signaux.length} public fact${e.signaux.length > 1 ? "s" : ""} about ${nomDe(e.siren)}` : `found nothing certain about ${nomDe(e.siren)}`);
       await attendre(500);
+    } else if (e.type === "coordonnees") {
+      tracer(e.agent, { genre: "info", texte: e.trouvees ? "Direct contact details found for the decision-maker" : "No verified direct address found: the team will complete it" });
+      noter(e.agent, e.trouvees ? `found a direct line to the decision-maker at ${nomDe(e.siren)}` : `found no verified address at ${nomDe(e.siren)}`);
+      await attendre(350);
     } else if (e.type === "decideur") {
       changer(e.siren, { decideur: e.nom ?? "", qualite: e.qualite });
       tracer(e.agent, { genre: "info", texte: e.nom ? `Decision-maker: ${e.nom}${e.qualite ? `, ${e.qualite}` : ""}` : "No director published on the register" });

@@ -7,6 +7,8 @@ import type { Signal, Societe } from "@/lib/types";
 import { presenter } from "@/lib/fiche";
 import { lireSite } from "@/lib/site";
 import { choisirDecideur, redigerEtRelire, MENTION_PROSPECTION } from "@/lib/approche";
+import { chercherCoordonnees, coordonneesActives } from "@/lib/coordonnees";
+import { fixerCoordonneesTrouvees } from "@/lib/base";
 import { veiller } from "@/lib/veille";
 import { iaActive } from "@/lib/ia";
 import { adresseDe, messagePlafond, plafondAtteint, tropDappels } from "@/lib/limite";
@@ -118,6 +120,11 @@ export async function GET(requete: Request) {
                 dire({ type: "signaux", agent, siren: p.siren, site: veille?.site, signaux: veille?.signaux ?? [], requetes: veille?.requetes, pages: veille?.pages, ecartes: veille?.ecartes });
               }
 
+              // Coordonnées directes du décideur : demandées pendant que le message s'écrit, jamais montrées au cédant.
+              const coordonnees = coordonneesActives() && decideur && !decideur.societe
+                ? chercherCoordonnees(decideur.nom, p.nom, veille?.site).then(async (c) => Boolean(c && (c.courriel || c.telephone) && (await fixerCoordonneesTrouvees(jeton, p.siren, c)))).catch(() => false)
+                : null;
+
               dire({ type: "etape", agent, siren: p.siren, etape: "redaction" });
               const { texte: redige, issue, problemes } = await redigerEtRelire({ repreneur: p.nom, decideur: decideur?.societe ? undefined : decideur?.nom, profil: p.profil, effectifVendeur: suivi.fiche?.effectif, raisons: p.raisons ?? [], signaux: veille?.signaux.filter((x) => x.genre !== "alerte").map((x) => x.texte), interdits });
               if (issue !== "modele") {
@@ -130,6 +137,7 @@ export async function GET(requete: Request) {
               dire({ type: "etape", agent, siren: p.siren, etape: "enregistrement" });
               const garde = await enregistrerApproche(jeton, p.siren, { decideur: decideur?.nom, qualite, message: texte, site: veille?.site, signaux: veille?.signaux });
               if (garde) await briefer(agent, p, fiche, veille?.signaux ?? []).catch(() => undefined);
+              if (coordonnees) dire({ type: "coordonnees", agent, siren: p.siren, trouvees: await coordonnees });
               dire(garde ? { type: "pret", agent, siren: p.siren } : { type: "echec", agent, siren: p.siren });
             } catch {
               dire({ type: "echec", agent, siren: p.siren });

@@ -191,6 +191,7 @@ export type LigneAtelier = {
 export type EvenementAtelier =
   | { type: "plan"; societe: string; lignes: LigneAtelier[] }
   | { type: "etape"; agent: number; siren: string; etape: "registre" | "veille" | "redaction" | "relecture" | "enregistrement" | "briefing" }
+  | { type: "coordonnees"; agent: number; siren: string; trouvees: boolean }
   | { type: "relecture"; agent: number; siren: string; issue: "valide" | "corrige" | "remplace" | "modele" | "non_relu"; problemes: string[] }
   | { type: "presentation"; etat: "debut" | "prete" | "sans"; texte?: string }
   | { type: "signaux"; agent: number; siren: string; site?: string; signaux: Signal[]; requetes?: string[]; pages?: PageLue[]; ecartes?: number }
