@@ -7,6 +7,7 @@ import { ETAPES, conversation, dossierPour } from "@/lib/negociation/poste";
 import { adresseDe, tropDappels } from "@/lib/limite";
 import { courrielActif, envoyer, prevenirVendeur } from "@/lib/courriel";
 import { composerPremier, composerRelance, destination, habillerEssai, lienCourt } from "@/lib/envoi";
+import { sujetPremier } from "@/lib/approche";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -76,7 +77,7 @@ export async function POST(requete: Request) {
       let m: { sujet: string; texte: string };
       if (action === "envoyer") {
         if (lui.statut !== "identifie") return refus("Le premier message est déjà noté comme parti.", 409);
-        m = composerPremier(lui.message, lien);
+        m = composerPremier(lui.message, lien, sujetPremier({ effectifVendeur: d.fiche?.effectif, metierVendeur: d.fiche?.activite }));
       } else {
         if ((lui.statut !== "contacte" && lui.statut !== "relance") || e.relances >= 2) return refus("Pas de relance possible à cette étape.", 409);
         m = composerRelance(e.relances === 0 ? 1 : 2, { decideur: lui.decideur, premierLe: e.envois[0]?.le, lien });

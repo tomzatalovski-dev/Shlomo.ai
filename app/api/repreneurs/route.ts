@@ -4,7 +4,7 @@ import { garderConcurrents, lireConcurrents, noterConsommation } from "@/lib/bas
 import { chercherConcurrents, relireConcurrents } from "@/lib/concurrents";
 import { chercherSociete, messageRegistre, RegistreIndisponible } from "@/lib/registre";
 import { libelleProfil, masquer, trouverRepreneurs } from "@/lib/repreneurs";
-import { choisirDecideur, nomLisible, redigerMessage } from "@/lib/approche";
+import { decideurDe, nomLisible, redigerMessage } from "@/lib/approche";
 import { ecrireInteret } from "@/lib/interet";
 import { lireSite } from "@/lib/site";
 import { mesurer } from "@/lib/base";
@@ -175,22 +175,24 @@ export async function GET(requete: Request) {
           const tete = repreneurs.slice(0, 5);
           let trouves = 0;
           tete.forEach((r, i) => {
-            const d = choisirDecideur(r.societe.dirigeants ?? []);
+            const d = decideurDe(r.societe);
             if (!d) return;
             trouves++;
-            dire({ type: "decideur", rang: i + 1, qualite: d.societe ? "Board of its parent company" : d.qualite ? nomLisible(d.qualite) : "Director" });
+            // Le vendeur voit pourquoi c'est cette personne (sa part du capital, sa fonction), jamais son nom avant le mandat.
+            dire({ type: "decideur", rang: i + 1, qualite: d.societe ? "Board of its parent company" : d.pourquoi ?? (d.qualite ? nomLisible(d.qualite) : "Director") });
           });
           dire({ type: "journal", texte: trouves ? `${trouves} decision maker${trouves > 1 ? "s" : ""} identified at Companies House` : "The register names no director for them: found after the mandate", etat: trouves ? "ok" : "alerte" });
 
           dire({ type: "encours", texte: "Writing the first approach to your top buyer" });
           const premier = repreneurs[0];
-          const decideur = choisirDecideur(premier.societe.dirigeants ?? []);
+          const decideur = decideurDe(premier.societe);
           // L'IA ne reçoit jamais le nom du repreneur ni celui de son dirigeant : seulement des repères à remplacer à l'écran.
           let texte = await redigerMessage({
             repreneur: "[Buyer]",
             decideur: decideur && !decideur.societe ? "[Director]" : undefined,
             profil: libelleProfil(premier.profil, premier.metier),
             effectifVendeur: vendeur.effectif,
+            metierVendeur: metiers.find((m) => m.lien === "meme" && m.libelle)?.libelle,
             raisons: premier.raisons,
             interet: interets.get(1),
             interdits: [vendeur.nom, vendeur.ville ?? ""].filter((x) => x.length >= 3),

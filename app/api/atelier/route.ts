@@ -6,7 +6,8 @@ import { briefingRepreneurSur, ecrireBriefings, type VendeurBriefing } from "@/l
 import type { Signal, Societe } from "@/lib/types";
 import { presenter } from "@/lib/fiche";
 import { lireSite } from "@/lib/site";
-import { choisirDecideur, redigerEtRelire, MENTION_PROSPECTION } from "@/lib/approche";
+import { decideurDe, redigerEtRelire, MENTION_PROSPECTION } from "@/lib/approche";
+import { ecrireInteret } from "@/lib/interet";
 import { chercherCoordonnees, coordonneesActives } from "@/lib/coordonnees";
 import { fixerCoordonneesTrouvees } from "@/lib/base";
 import { veiller } from "@/lib/veille";
@@ -99,12 +100,13 @@ export async function GET(requete: Request) {
                 dire({ type: "refus", agent, siren: p.siren });
                 continue;
               }
-              let decideur = fiche ? choisirDecideur(fiche.dirigeants) : null;
+              // Qui décide : l'actionnaire majoritaire déclaré d'abord, puis la fonction, puis l'administrateur le plus ancien.
+              let decideur = fiche ? decideurDe(fiche) : null;
               // Le dirigeant inscrit est une société : on remonte, sur deux niveaux au plus, à la personne qui la dirige.
               const chaine: string[] = [];
               for (let niveau = 0; niveau < 2 && decideur?.societe && decideur.siren; niveau++) {
                 const holding = await chercherSociete(decideur.siren).catch(() => null);
-                const suivant = holding ? choisirDecideur(holding.dirigeants) : null;
+                const suivant = holding ? decideurDe(holding) : null;
                 if (!holding || !suivant) break;
                 chaine.push(holding.nom);
                 decideur = suivant.societe ? suivant : { nom: suivant.nom, qualite: `${suivant.qualite ?? "Director"} of ${chaine.at(-1)}, which runs the company` };
@@ -126,7 +128,19 @@ export async function GET(requete: Request) {
                 : null;
 
               dire({ type: "etape", agent, siren: p.siren, etape: "redaction" });
-              const { texte: redige, issue, problemes } = await redigerEtRelire({ repreneur: p.nom, decideur: decideur?.societe ? undefined : decideur?.nom, profil: p.profil, effectifVendeur: suivi.fiche?.effectif, raisons: p.raisons ?? [], signaux: veille?.signaux.filter((x) => x.genre !== "alerte").map((x) => x.texte), interdits });
+              const annonces = veille?.signaux.filter((x) => x.genre !== "alerte").map((x) => x.texte) ?? [];
+              // Le cœur du message : ce que ce repreneur-là gagnerait à ce rachat, écrit à partir de la présentation du vendeur et du site du repreneur.
+              // Sans phrase propre aux deux sociétés, le message prend une phrase de gain sûre, écrite sans IA.
+              let interet: string | undefined;
+              if (iaActive()) {
+                const presentationVendeur = (await presentationPrete.catch(() => null)) ?? suivi.presentation ?? undefined;
+                const sonSite = veille?.site ? await lireSite(veille.site).catch(() => null) : null;
+                interet = (await ecrireInteret(
+                  { metiers: [suivi.fiche?.activite].filter((x): x is string => Boolean(x)), site: presentationVendeur },
+                  { nom: p.nom, ville: p.ville ?? undefined, lien: p.profil ?? "Same trade", effectif: p.effectif ?? undefined, raisons: p.raisons ?? [], annonces, site: sonSite ? [sonSite.titre, sonSite.description, sonSite.texte].filter(Boolean).join(" ") : undefined },
+                ).catch(() => null)) ?? undefined;
+              }
+              const { texte: redige, issue, problemes } = await redigerEtRelire({ repreneur: p.nom, decideur: decideur?.societe ? undefined : decideur?.nom, profil: p.profil, effectifVendeur: suivi.fiche?.effectif, metierVendeur: suivi.fiche?.activite, raisons: p.raisons ?? [], interet, signaux: annonces, interdits });
               if (issue !== "modele") {
                 dire({ type: "etape", agent, siren: p.siren, etape: "relecture" });
                 dire({ type: "relecture", agent, siren: p.siren, issue, problemes });
