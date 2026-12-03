@@ -8,6 +8,7 @@ import { adresseDe, tropDappels } from "@/lib/limite";
 import { courrielActif, envoyer, prevenirVendeur } from "@/lib/courriel";
 import { composerPremier, composerRelance, destination, habillerEssai, lienCourt } from "@/lib/envoi";
 import { sujetPremier } from "@/lib/approche";
+import { adresseDeReponse } from "@/lib/reponses";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -83,7 +84,7 @@ export async function POST(requete: Request) {
         m = composerRelance(e.relances === 0 ? 1 : 2, { decideur: lui.decideur, premierLe: e.envois[0]?.le, lien });
       }
       const part = dest.essai ? habillerEssai(m, lui.nom, e.courriel) : m;
-      if (!(await envoyer(dest.a, part.sujet, part.texte))) return refus("Le service d'envoi a refusé le message. Rien n'est noté.", 502);
+      if (!(await envoyer(dest.a, part.sujet, part.texte, adresseDeReponse(e.code_court)))) return refus("Le service d'envoi a refusé le message. Rien n'est noté.", 502);
       const note = await noterEnvoi(code, dossier, siren, { genre: action === "envoyer" ? "premier" : "relance", destinataire: dest.a, essai: dest.essai, texte: m.texte });
       return note ? Response.json({ fait: true, essai: dest.essai }) : refus("Le message est parti, mais n'a pas pu être noté : notez l'étape à la main.", 500);
     }
