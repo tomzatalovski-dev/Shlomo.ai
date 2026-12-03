@@ -117,6 +117,8 @@ export async function GET(requete: Request) {
 
         // Avant le mandat, le vendeur apprend ce que ses trois premiers repreneurs ont annoncé, sans rien qui les nomme :
         // seuls le genre des faits et le nombre de pages lues quittent le serveur.
+        // Ce que chaque repreneur gagnerait au rachat : la phrase sert aussi de cœur au premier message.
+        const interets = new Map<number, string>();
         if (iaActive() && repreneurs.length > 0) {
           dire({ type: "encours", texte: "Reading what your top buyers have announced publicly" });
           const premiers = repreneurs.slice(0, 3);
@@ -146,7 +148,10 @@ export async function GET(requete: Request) {
               raisons: r.raisons,
               annonces: (veille?.signaux ?? []).filter((x) => x.genre !== "alerte").map((x) => x.texte),
             });
-            if (interet) dire({ type: "interet", rang, texte: interet });
+            if (interet) {
+              interets.set(rang, interet);
+              dire({ type: "interet", rang, texte: interet });
+            }
           };
           await Promise.all(premiers.map((r, i) => etudier(r, i + 1, true)));
           dire({ type: "veille_faite" });
@@ -187,6 +192,7 @@ export async function GET(requete: Request) {
             profil: libelleProfil(premier.profil, premier.metier),
             effectifVendeur: vendeur.effectif,
             raisons: premier.raisons,
+            interet: interets.get(1),
             interdits: [vendeur.nom, vendeur.ville ?? ""].filter((x) => x.length >= 3),
           });
           // Ceinture et bretelles : tout mot distinctif du nom réel qui aurait glissé est remplacé.

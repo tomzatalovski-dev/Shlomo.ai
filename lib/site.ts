@@ -5,7 +5,7 @@ import type { LectureSite } from "./types";
 
 const AGENT = "ShlomoBot/0.1 (lecture ponctuelle a la demande du dirigeant)";
 const TAILLE_MAX = 600_000;
-const PAGES_LEGALES = ["privacy-policy", "privacy", "terms-and-conditions", "terms", "legal", "about", "about-us", "contact"];
+const PAGES_LEGALES = ["privacy-policy", "terms-and-conditions", "policies/privacy-policy", "policies/terms-of-service", "privacy", "terms", "legal", "about-us", "contact"];
 
 /** Vrai pour une adresse privée, locale ou réservée : on ne s'y connecte jamais. */
 export function adressePrivee(ip: string): boolean {
@@ -116,28 +116,55 @@ export async function lireTextePage(adresse: string): Promise<string | null> {
   }
 }
 
-/** Lit la page d'accueil et les mentions légales d'un site. Renvoie null si rien n'est lisible. */
+/** Les pages où une société britannique écrit son nom légal et son numéro : celles que l'accueil cite, puis les adresses habituelles. */
+export function pagesLegales(html: string, domaine: string): string[] {
+  const trouvees: string[] = [];
+  for (const m of html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]{0,200}?)<\/a>/gi)) {
+    const libelle = m[2].replace(/<[^>]+>/g, " ").toLowerCase();
+    if (!/privacy|terms|legal|polic|company (info|details)|about|contact|impressum|modern slavery|cookie/.test(`${libelle} ${m[1].toLowerCase()}`)) continue;
+    try {
+      const u = new URL(m[1], `https://${domaine}/`);
+      if (u.hostname.replace(/^www\./, "") !== domaine.replace(/^www\./, "") || /\.(pdf|jpe?g|png|docx?)$/i.test(u.pathname)) continue;
+      trouvees.push(u.pathname.replace(/^\//, ""));
+    } catch {}
+  }
+  // Les pages légales d'abord : c'est là que le numéro est écrit ; « about » et « contact » ensuite.
+  const rang = (c: string) => (/privacy|terms|legal|polic|company|cookie/.test(c.toLowerCase()) ? 0 : 1);
+  const vues = new Set<string>();
+  return [...trouvees.sort((x, y) => rang(x) - rang(y)), ...PAGES_LEGALES].filter((c) => c && (vues.has(c.toLowerCase()) ? false : (vues.add(c.toLowerCase()), true))).slice(0, 9);
+}
+
+/** Lit la page d'accueil et les pages légales d'un site. Renvoie null si rien n'est lisible. */
 export async function lireSite(domaine: string): Promise<LectureSite | null> {
-  const racine = `https://${domaine}/`;
+  let racine = `https://${domaine}/`;
 
   const robots = await lirePage(`${racine}robots.txt`).catch(() => null);
   if (robots && lectureInterdite(robots)) return null;
 
-  const accueil = await lirePage(racine).catch(() => null);
+  let accueil = await lirePage(racine).catch(() => null);
+  // Certains sites ne répondent que sous « www. ».
+  if (!accueil && !domaine.startsWith("www.")) {
+    racine = `https://www.${domaine}/`;
+    accueil = await lirePage(racine).catch(() => null);
+  }
   if (!accueil) return null;
 
   const pagesLues = ["/"];
   let texte = texteBrut(accueil);
   let sirenTrouve = extraireSiren(texte);
 
-  for (const chemin of PAGES_LEGALES) {
-    if (sirenTrouve) break;
-    const page = await lirePage(racine + chemin).catch(() => null);
-    if (!page) continue;
-    pagesLues.push(`/${chemin}`);
-    const t = texteBrut(page);
-    sirenTrouve = extraireSiren(t);
-    texte += " " + t;
+  if (!sirenTrouve) {
+    // Toutes en même temps : neuf lectures l'une après l'autre feraient attendre le vendeur une minute.
+    const chemins = pagesLegales(accueil, domaine);
+    const lues = await Promise.all(chemins.map((c) => lirePage(racine + c).catch(() => null)));
+    lues.forEach((page, i) => {
+      if (!page) return;
+      pagesLues.push(`/${chemins[i]}`);
+      const t = texteBrut(page);
+      sirenTrouve ??= extraireSiren(t);
+      // Le texte de la fiche vient surtout de l'accueil : des pages légales, on ne garde que le début, où figurent le nom et l'adresse.
+      texte += " " + t.slice(0, 6000);
+    });
   }
 
   return {

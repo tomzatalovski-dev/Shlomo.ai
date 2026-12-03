@@ -83,12 +83,15 @@ export function faitsProuves(faits: Fait[], pages: { url: string }[]): { gardes:
  * Sinon le site n'est pas utilisé : un homonyme donnerait une fiche fausse.
  */
 export function siteConfirme(site: LectureSite, societe: Societe): "sur" | "probable" | false {
-  if (site.sirenTrouve) return site.sirenTrouve === societe.siren ? "sur" : false;
+  if (site.sirenTrouve === societe.siren) return "sur";
+  // Un autre numéro écarte le site (homonyme), sauf si le nom et le code postal exact y figurent : c'est alors le site du groupe, qui affiche le numéro de la société mère.
+  const autreNumero = Boolean(site.sirenTrouve);
   const texte = normaliser(`${site.titre ?? ""} ${site.texte}`);
   const nom = normaliser(societe.nom.replace(/\([^)]*\)/g, " "));
   if (nom.length < 4 || !texte.includes(nom)) return false;
   const ville = societe.ville ? normaliser(societe.ville) : "";
-  const lieu = (ville.length >= 4 && texte.includes(ville)) || (societe.codePostal ? site.texte.replace(/\s/g, "").includes(societe.codePostal) : false);
+  const memeAdresse = societe.codePostal ? site.texte.replace(/\s/g, "").toUpperCase().includes(societe.codePostal.replace(/\s/g, "").toUpperCase()) : false;
+  const lieu = autreNumero ? memeAdresse : (ville.length >= 4 && texte.includes(ville)) || memeAdresse;
   return lieu ? "probable" : false;
 }
 

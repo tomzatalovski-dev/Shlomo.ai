@@ -57,3 +57,11 @@ export function sansDateContraire<T extends { texte: string }>(faits: T[], annee
     return !m || Number(m[1]) === anneeCreation;
   });
 }
+
+/** Shlomo sert les sociétés tenues par leur dirigeant. Une société cotée, un groupe à comptes consolidés ou plus de 250 salariés se vend par une banque d'affaires. */
+export function tropGrande(s: Societe): string | undefined {
+  const effectif = effectifPublie(s);
+  if (/public limited/i.test(s.formeJuridique ?? "")) return "Shlomo is built for owner-managed companies. A public limited company is sold through an investment bank, not through this service.";
+  if ((effectif ?? 0) > 250 || s.typeComptes === "Group accounts") return "Shlomo is built for owner-managed companies of up to 250 employees. A group this size is sold through an investment bank, not through this service.";
+  return undefined;
+}

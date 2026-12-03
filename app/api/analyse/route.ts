@@ -2,7 +2,7 @@ import { analyserSaisie } from "@/lib/saisie";
 import { clore, ouvrir } from "@/lib/compteur";
 import { noterConsommation } from "@/lib/base";
 import { relireFaits } from "@/lib/relecture";
-import { sansDateContraire } from "@/lib/taille";
+import { tropGrande, sansDateContraire } from "@/lib/taille";
 import { chercherParNom, chercherSociete, compterMetier, messageRegistre, RegistreIndisponible } from "@/lib/registre";
 import { lireSite } from "@/lib/site";
 import { argumentsDuRegistre, composerArguments } from "@/lib/arguments";
@@ -12,6 +12,7 @@ import { composerMetiers } from "@/lib/metiers";
 import { mesurer } from "@/lib/base";
 import { messagePlafond, plafondAtteint } from "@/lib/limite";
 import { enqueter, siteConfirme } from "@/lib/enquete";
+import { retrouverParLeWeb } from "@/lib/retrouver";
 import { lireEvenementsUK } from "@/lib/uk/registre";
 import type { Evenement, LectureSite, Societe } from "@/lib/types";
 
@@ -28,6 +29,9 @@ function tropDappels(ip: string): boolean {
   appels.set(ip, recents);
   return recents.length > 10;
 }
+
+/** Au-delà, une activité voisine est un fourre-tout (« autres travaux de finition ») : elle noie les vrais repreneurs. */
+const VOISIN_MAXIMUM = 40_000;
 
 export async function GET(requete: Request) {
   const parametres = new URL(requete.url).searchParams;
@@ -76,14 +80,21 @@ export async function GET(requete: Request) {
             dire({ type: "journal", texte: "No company number on the website", etat: "alerte" });
             dire({ type: "encours", texte: "Looking for your company on the register, by name" });
             const nomLu = iaActive() ? await lireNom(site.texte).catch(() => undefined) : undefined;
-            const fiches: { candidat: string; societes: Societe[] }[] = [];
+            const fiches: { candidat: string; societes: Societe[]; lu?: boolean }[] = [];
             // D'abord dans la zone postale lue sur le site, puis dans tout le pays.
-            if (nomLu?.codePostal) fiches.push({ candidat: nomLu.nom, societes: await chercherParNom(nomLu.nom, nomLu.codePostal).catch(() => []) });
+            if (nomLu?.codePostal) fiches.push({ candidat: nomLu.nom, lu: true, societes: await chercherParNom(nomLu.nom, nomLu.codePostal).catch(() => []) });
             for (const candidat of nomsCandidats(site.domaine, site.titre, nomLu?.nom)) {
-              fiches.push({ candidat, societes: await chercherParNom(candidat).catch(() => []) });
+              fiches.push({ candidat, lu: candidat === nomLu?.nom, societes: await chercherParNom(candidat).catch(() => []) });
             }
             const texteAdresse = nomLu?.codePostal ? `${site.texte} ${nomLu.codePostal}` : site.texte;
-            const { sure, propositions } = choisirSociete(fiches, texteAdresse);
+            let { sure, propositions } = choisirSociete(fiches, texteAdresse);
+            // Le site ne dit pas qui l'exploite : le web le sait souvent (la marque n'est pas le nom du registre). La réponse est relue au registre.
+            if (!sure && iaActive()) {
+              dire({ type: "encours", texte: "Finding which registered company runs this website" });
+              const parLeWeb = await retrouverParLeWeb(site).catch(() => ({}) as Awaited<ReturnType<typeof retrouverParLeWeb>>);
+              if (parLeWeb.sure) sure = parLeWeb.sure;
+              else if (parLeWeb.proposition) propositions = [parLeWeb.proposition, ...propositions.filter((p) => p.siren !== parLeWeb.proposition!.siren)].slice(0, 3);
+            }
             if (!sure) {
               dire({
                 type: "besoin_siren",
@@ -127,8 +138,14 @@ export async function GET(requete: Request) {
 
         // Ce qui ne se vend pas est dit tout de suite : ni recherche web, ni liste de repreneurs.
         if (societe.horsParcours) {
-          dire({ type: "journal", texte: `${societe.formeJuridique ?? "This organisation"}: cannot be sold through this service`, etat: "alerte" });
+          dire({ type: "journal", texte: societe.active ? `${societe.formeJuridique ?? "This organisation"}: cannot be sold through this service` : societe.horsParcours, etat: "alerte" });
           dire({ type: "hors_parcours", message: societe.horsParcours });
+          return;
+        }
+        const grande = tropGrande(societe);
+        if (grande) {
+          dire({ type: "journal", texte: "This company is larger than the ones Shlomo works for", etat: "alerte" });
+          dire({ type: "hors_parcours", message: grande });
           return;
         }
         if (!societe.active) dire({ type: "journal", texte: "The register shows this company is no longer active", etat: "alerte" });
@@ -236,7 +253,7 @@ export async function GET(requete: Request) {
               // Les codes proposés par l'IA ne servent que si le registre les connaît.
               const proposes = composerMetiers(societe.codeActivite, resume.codes ?? []);
               const totaux = await Promise.all(proposes.map((m) => compterMetier(m.code).catch(() => undefined)));
-              const liste = proposes.map((m, i) => ({ ...m, total: totaux[i] })).filter((m) => (m.total ?? 0) > 0 || m.code === societe.codeActivite);
+              const liste = proposes.map((m, i) => ({ ...m, total: totaux[i] })).filter((m) => m.code === societe.codeActivite || ((m.total ?? 0) > 0 && (m.lien !== "voisin" || (m.total ?? 0) <= VOISIN_MAXIMUM)));
               if (liste.length) {
                 dire({ type: "encours", texte: "Finding the trades where your buyers are" });
                 dire({ type: "metiers", libelle: resume.metier, liste });

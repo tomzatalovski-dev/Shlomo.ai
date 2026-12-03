@@ -111,8 +111,8 @@ describe("repreneurs", () => {
     expect(vieux.raisons.join(" ")).not.toMatch(/cash|net assets/i);
   });
   it("ne dit que ce que la catégorie des comptes prouve quand l'effectif n'est pas publié", () => {
-    expect(noter(vendeur, soc("7"), "region").raisons).toContain("Files accounts in a larger size category than you");
-    expect(noter(vendeur, soc("8", { trancheEffectif: "2", effectif: "Up to 50 employees" }), "region").raisons).toContain("Files accounts in the same size category as you");
+    expect(noter(vendeur, soc("7"), "region").raisons).toContain("Larger than you, by the size of accounts it files");
+    expect(noter(vendeur, soc("8", { trancheEffectif: "2", effectif: "Up to 50 employees" }), "region").raisons).toContain("Similar in size to you, by the accounts it files");
   });
   it("note une activité voisine un peu moins bien, et nomme son métier sans en faire un titre", () => {
     const meme = noter(vendeur, soc("2"), "region", { code: "43320", libelle: "Joinery installation", lien: "meme" });
@@ -143,7 +143,7 @@ describe("repreneurs", () => {
     const riche = soc("20000007", { nom: "HALIFAX STAIRCASES LIMITED", ville: "Halifax", effectif: "96 employees", detenuePar: ["HALIFAX GROUP HOLDINGS LIMITED"], finances: [{ annee: 2025, actifNet: 1_339_966, tresorerie: 1_507_650, effectif: 96 }] });
     const texte = JSON.stringify(masquer(classer(vendeur, [{ profil: "region", societes: [riche] }])));
     for (const interdit of ["HALIFAX", "Halifax", "20000007", "1,507", "1507650", "1339966", "96 employees", "HOLDINGS"]) expect(texte).not.toContain(interdit);
-    expect(texte).toContain("Owned by a parent company");
+    expect(texte).toContain("Part of a group");
     expect(effectifMasque(riche)).toBe("Up to 250 employees");
   });
   it("donne le nom et le numéro au vendeur qui a signé", () => {
@@ -227,5 +227,79 @@ describe("fiche du vendeur", () => {
     expect(direBilanUK(soc("2"), 2026)).toBeNull();
     expect(direBilanUK(soc("2", { finances: [{ annee: 2020, actifNet: 1 }] }), 2026)).toBeNull();
     expect(direBilanUK(soc("2", { finances: [{ annee: 2025, actifNet: -80_000, tresorerie: 12_000 }] }), 2026)?.reserves).toEqual(["Net assets are negative: about -£80k", "Little cash: it would need to borrow to buy"]);
+  });
+});
+
+import { choisirSociete } from "@/lib/identite";
+import { siteConfirme } from "@/lib/enquete";
+import { raisonsUtiles } from "@/lib/approche";
+import { confirmeParLeSite, lireReponse } from "@/lib/retrouver";
+import { memeGroupe } from "@/lib/repreneurs";
+import { pagesLegales } from "@/lib/site";
+import { tropGrande } from "@/lib/taille";
+import { tailleSelonComptes } from "@/lib/uk/comptes";
+
+describe("du site à la société", () => {
+  const lecture = (texte: string, plus = {}) => ({ domaine: "bighams.co.uk", titre: "Charlie Bigham's | Delicious food", texte, pagesLues: ["/"], ...plus });
+  it("trouve les pages légales que l'accueil cite, avant les adresses habituelles", () => {
+    const html = `<a href="/pages/our-story">Our story</a><a href="/policies/privacy-policy"><span>Privacy Policy</span></a><a href="https://www.bighams.co.uk/legal/terms">Terms</a><a href="https://twitter.com/x">Contact us on X</a><a href="/files/terms.pdf">Terms (PDF)</a><a href="/recipes">Recipes</a>`;
+    const pages = pagesLegales(html, "bighams.co.uk");
+    expect(pages.slice(0, 2)).toEqual(["policies/privacy-policy", "legal/terms"]);
+    expect(pages).not.toContain("files/terms.pdf");
+    expect(pages).not.toContain("recipes");
+    expect(pages.length).toBeLessThanOrEqual(9);
+  });
+  it("retient la seule société active qui porte le nom légal écrit sur le site", () => {
+    const hiut = soc("08012345", { nom: "HIUT DENIM LTD", ville: "Cardigan", codePostal: "SA43 1EW" });
+    expect(choisirSociete([{ candidat: "Hiut Denim Ltd", lu: true, societes: [hiut] }], "we make jeans").sure?.siren).toBe("08012345");
+    // Un nom tiré du nom de domaine, sans forme juridique, ne suffit pas : il est proposé, pas imposé.
+    const parDomaine = choisirSociete([{ candidat: "hiut denim", societes: [hiut] }], "we make jeans");
+    expect(parDomaine.sure).toBeUndefined();
+    expect(parDomaine.propositions.map((p) => p.siren)).toEqual(["08012345"]);
+    // Deux homonymes actifs : on ne choisit pas à la place du vendeur.
+    expect(choisirSociete([{ candidat: "Hiut Denim Ltd", lu: true, societes: [hiut, soc("09999999", { nom: "HIUT DENIM LIMITED" })] }], "").sure).toBeUndefined();
+  });
+  it("garde le site quand il affiche le numéro d'une autre société du groupe mais porte le nom et la ville", () => {
+    const sigma = soc("05098701", { nom: "SIGMA (LEEDS) LIMITED", ville: "Leeds", codePostal: "LS12 4HX" });
+    expect(siteConfirme(lecture("Sigma joinery, Leeds LS12 4HX. Sigma Holdings registered no. 12345678", { sirenTrouve: "12345678" }), sigma)).toBe("probable");
+    expect(siteConfirme(lecture("Sigma joinery, Leeds. Registered no. 12345678", { sirenTrouve: "12345678" }), sigma)).toBe(false);
+    expect(siteConfirme(lecture("Company No. 05098701", { sirenTrouve: "05098701" }), sigma)).toBe("sur");
+    expect(siteConfirme(lecture("A bakery in Bristol"), sigma)).toBe(false);
+  });
+  it("lit la réponse du web sans rien croire d'invalide", () => {
+    expect(lireReponse('Here: {"nom": "Bighams Limited", "numero": "3125492"}')).toEqual({ nom: "Bighams Limited", numero: "03125492" });
+    expect(lireReponse('{"nom": "", "numero": "not known"}')).toEqual({ nom: undefined, numero: undefined });
+    expect(lireReponse("no idea")).toEqual({});
+  });
+  it("ne tient la société du web pour sûre que si le site la confirme", () => {
+    const bighams = soc("03125492", { nom: "BIGHAMS LIMITED", codePostal: "NW10 7XR" });
+    expect(confirmeParLeSite(bighams, lecture("© 2026 Bighams Limited. All rights reserved."))).toBe(true);
+    expect(confirmeParLeSite(bighams, lecture("Visit us: Coriander Avenue, London NW10 7XR"))).toBe(true);
+    expect(confirmeParLeSite(bighams, lecture("Delicious pies for two"))).toBe(true); // le nom du registre commence comme le nom de domaine
+    expect(confirmeParLeSite(soc("01111111", { nom: "ACME FOODS LIMITED", codePostal: "M1 1AA" }), lecture("Delicious pies for two"))).toBe(false);
+  });
+});
+
+describe("ce que Shlomo ne traite pas", () => {
+  it("ne prend pas des comptes complets pour une grande société", () => {
+    expect(tailleSelonComptes("full")?.rang).toBe(3);
+    expect(tailleSelonComptes("group")?.rang).toBe(4);
+  });
+  it("renvoie les sociétés cotées et les groupes vers une banque d'affaires", () => {
+    expect(tropGrande({ ...vendeur, formeJuridique: "Public limited company" })).toMatch(/investment bank/);
+    expect(tropGrande({ ...vendeur, typeComptes: "Group accounts" })).toMatch(/250 employees/);
+    expect(tropGrande({ ...vendeur, finances: [{ annee: 2025, effectif: 900 }] })).toMatch(/250 employees/);
+    expect(tropGrande(vendeur)).toBeUndefined();
+  });
+  it("ne propose pas au vendeur une société de son propre groupe", () => {
+    const groupe = { ...vendeur, detenuePar: ["SIGMA (LEEDS) HOLDINGS LIMITED"] };
+    expect(memeGroupe(groupe, soc("2", { detenuePar: ["Sigma (Leeds) Holdings Ltd"] }))).toBe(true);
+    expect(memeGroupe(vendeur, soc("2", { detenuePar: ["VENDEUR JOINERY LTD"] }))).toBe(true);
+    expect(memeGroupe(groupe, soc("2", { nom: "SIGMA (LEEDS) HOLDINGS LIMITED" }))).toBe(true);
+    expect(memeGroupe(groupe, soc("2", { detenuePar: ["OTHER HOLDINGS LIMITED"] }))).toBe(false);
+    expect(retenable(groupe, soc("2", { detenuePar: ["SIGMA (LEEDS) HOLDINGS LIMITED"] }))).toBe(false);
+  });
+  it("ne met pas dans un premier message une raison qui ne donne pas envie d'acheter", () => {
+    expect(raisonsUtiles(["Trading for 99 years", "Growing: net assets up 30% since 2024", "Part of a group", "Similar in size to you, by the accounts it files", "Over £1m of cash in the bank"])).toEqual(["Growing: net assets up 30% since 2024", "Over £1m of cash in the bank"]);
   });
 });

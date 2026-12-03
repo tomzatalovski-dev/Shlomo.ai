@@ -76,6 +76,8 @@ export function tailleSelonComptes(type?: string | null): { rang: 0 | 1 | 2 | 3 
   if (type === "micro-entity") return { rang: 1, libelle: "Up to 10 employees" };
   if (/small|abridged|total-exemption/.test(type)) return { rang: 2, libelle: "Up to 50 employees" };
   if (type === "medium") return { rang: 3, libelle: "Up to 250 employees" };
-  if (type === "full" || type === "group") return { rang: 4, libelle: "Large or audited company" };
+  // Des comptes complets sont déposés par les sociétés moyennes et grandes, mais aussi par de petites sociétés auditées : on retient la borne du milieu.
+  if (type === "full") return { rang: 3, libelle: "Full accounts filed" };
+  if (type === "group") return { rang: 4, libelle: "Group with consolidated accounts" };
   return null;
 }

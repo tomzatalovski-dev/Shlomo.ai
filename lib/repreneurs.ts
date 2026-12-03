@@ -72,7 +72,7 @@ export function noter(vendeur: Societe, candidat: Societe, profil: ProfilReprene
     } else {
       // Sans effectif publié des deux côtés, on ne dit que ce que la catégorie des comptes prouve.
       const ecart = (rangDe(candidat) ?? 0) - (rangDe(vendeur) ?? 0);
-      dire(ecart === 1 ? 3 : 2, ecart >= 1 ? "Files accounts in a larger size category than you" : "Files accounts in the same size category as you");
+      dire(ecart >= 1 ? 2 : 1, ecart >= 1 ? "Larger than you, by the size of accounts it files" : "Similar in size to you, by the accounts it files");
     }
   }
 
@@ -132,14 +132,14 @@ export function noter(vendeur: Societe, candidat: Societe, profil: ProfilReprene
   if ((candidat.detenuePar?.length ?? 0) > 0) {
     score += 3;
     implantation += 3;
-    dire(3, "Owned by a parent company");
+    dire(1, "Part of a group");
   }
 
   const age = candidat.anneeCreation ? annee - candidat.anneeCreation : 0;
   if (age >= 10) {
     score += Math.min(5, 2 + Math.floor(age / 10));
     implantation += Math.min(5, 2 + Math.floor(age / 10));
-    dire(1, age >= 25 ? `Trading for ${age} years` : "Trading for over ten years");
+    dire(0.5, age >= 25 ? `Trading for ${age} years` : "Trading for over ten years");
   }
 
   if (voisin && metier?.libelle) dire(0, `Its trade: ${metier.libelle.toLowerCase()}`);
@@ -174,6 +174,15 @@ export const RAPPORT_MAXIMAL = 30;
 /** En dessous, il est trop petit pour reprendre le vendeur. */
 export const RAPPORT_MINIMAL = 0.8;
 
+const cleNom = (n: string) => n.toLowerCase().replace(/\b(limited|ltd|plc|llp)\b/g, "").replace(/[^a-z0-9]/g, "");
+
+/** Vrai si les deux sociétés appartiennent au même groupe : l'une contrôle l'autre, ou la même société les contrôle. On ne propose pas à un vendeur sa propre filiale. */
+export function memeGroupe(vendeur: Societe, candidat: Societe): boolean {
+  const duVendeur = (vendeur.detenuePar ?? []).map(cleNom);
+  const duCandidat = (candidat.detenuePar ?? []).map(cleNom);
+  return duCandidat.includes(cleNom(vendeur.nom)) || duVendeur.includes(cleNom(candidat.nom)) || duVendeur.some((n) => n.length >= 4 && duCandidat.includes(n));
+}
+
 /** Écarte ce qui ne peut pas être un repreneur, ou qu'on n'a pas le droit de solliciter. */
 export function retenable(vendeur: Societe, candidat: Societe): boolean {
   return (
@@ -183,6 +192,7 @@ export function retenable(vendeur: Societe, candidat: Societe): boolean {
     // Une société à garantie, un organisme de bienfaisance ou une société dormante ne rachète pas comme le ferait un concurrent.
     !candidat.horsParcours &&
     rangDe(candidat) !== 0 &&
+    !memeGroupe(vendeur, candidat) &&
     !candidat.refuseProspection
   );
 }
