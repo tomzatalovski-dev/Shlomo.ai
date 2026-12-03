@@ -276,6 +276,7 @@ describe("du site à la société", () => {
     expect(confirmeParLeSite(bighams, lecture("© 2026 Bighams Limited. All rights reserved."))).toBe(true);
     expect(confirmeParLeSite(bighams, lecture("Visit us: Coriander Avenue, London NW10 7XR"))).toBe(true);
     expect(confirmeParLeSite(bighams, lecture("Delicious pies for two"))).toBe(true); // le nom du registre commence comme le nom de domaine
+    expect(confirmeParLeSite(bighams, { ...lecture("Delicious pies for two"), domaine: "charliebigham.com", titre: "Charlie Bigham's" })).toBe(true);
     expect(confirmeParLeSite(soc("01111111", { nom: "ACME FOODS LIMITED", codePostal: "M1 1AA" }), lecture("Delicious pies for two"))).toBe(false);
   });
 });

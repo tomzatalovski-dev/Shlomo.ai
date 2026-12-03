@@ -37,7 +37,11 @@ export function confirmeParLeSite(s: Societe, site: LectureSite): boolean {
   const nom = normaliser(s.nom.replace(/\([^)]*\)/g, " "));
   if (nom.length >= 5 && texte.includes(nom)) return true;
   if (s.codePostal && site.texte.replace(/\s/g, "").toUpperCase().includes(s.codePostal.replace(/\s/g, "").toUpperCase())) return true;
-  return nomsCandidats(site.domaine, site.titre).some((c) => correspondance(s, c, "") >= 2);
+  if (nomsCandidats(site.domaine, site.titre).some((c) => correspondance(s, c, "") >= 2)) return true;
+  // « Bighams Limited » pour charliebigham.com : le nom du registre, au pluriel près, est dans le nom de domaine.
+  const racine = normaliser(site.domaine.replace(/^www\./, "").split(".")[0]);
+  const souche = nom.replace(/s$/, "");
+  return souche.length >= 6 && racine.includes(souche);
 }
 
 /** Cherche sur le web la société qui exploite ce site, et la relit au registre. `sure` si le site la confirme ; sinon elle est proposée au vendeur. */
