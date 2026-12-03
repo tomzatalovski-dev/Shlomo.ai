@@ -47,26 +47,28 @@ type Segment = { profil: string; libelle: string; vus: number; retenus: number }
 type Bilan = Extract<EvenementRepreneurs, { type: "bilan" }>;
 
 /** Une étape : sa tête cochée ou en cours, ses lignes de travail, puis son résultat. */
-function Etape(p: { n: number; actif: number; ouvert: boolean; basculer: () => void; lignes: Ligne[]; attente: boolean; resume?: string; children?: React.ReactNode }) {
+function Etape(p: { n: number; actif: number; fige?: boolean; ouvert: boolean; basculer: () => void; lignes: Ligne[]; attente: boolean; resume?: string; children?: React.ReactNode }) {
   const etat = p.n < p.actif ? "fait" : p.n === p.actif ? "encours" : "attente";
+  // Recherche arrêtée : plus de roue ni de ligne « en cours ».
+  const lignes = p.fige ? p.lignes.filter((l) => l.fait) : p.lignes;
   if (etat === "attente") return null;
   const carte = ATTENTES[(p.n - 1) % ATTENTES.length];
   return (
     <section className={`etape-x ${etat}`} aria-label={TITRES[p.n - 1]}>
       <button type="button" className="etape-tete" onClick={p.basculer} disabled={etat === "encours"} aria-expanded={p.ouvert || etat === "encours"}>
-        <span className="etape-marque" aria-hidden="true">{etat === "fait" ? <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg> : <i />}</span>
+        <span className="etape-marque" aria-hidden="true">{etat === "fait" ? <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg> : p.fige ? null : <i />}</span>
         <b>{p.n}. {TITRES[p.n - 1]}</b>
         {etat === "fait" && p.resume && <small>{p.resume}</small>}
         {etat === "fait" && <svg className={p.ouvert ? "chevron ouvert" : "chevron"} viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>}
       </button>
       {etat === "encours" && (
         <ul className="etape-lignes" aria-live="polite">
-          {p.lignes.slice(-4).map((l, i) => (
+          {lignes.slice(-4).map((l, i) => (
             <li key={l.texte + i} className={l.fait ? "fait" : "courant"}>{l.fait ? "✓" : "›"} {l.texte}{l.fait ? "" : "…"}</li>
           ))}
         </ul>
       )}
-      {etat === "encours" && p.attente && (
+      {etat === "encours" && p.attente && !p.fige && (
         <div className="attente-x apparait" key={p.n}>
           <div className="duel">
             <div className="fort"><span>{carte.haut[0]}</span><b>{carte.haut[1]}</b><small>{carte.haut[2]}</small></div>
@@ -369,7 +371,7 @@ function Explore() {
 
       <main className="explore-colonne">
         {/* 1. La société */}
-        <Etape n={1} actif={actif} ouvert={ouverts.has(1)} basculer={() => basculer(1)} lignes={lignes[1] ?? []} attente={!societe && !arret}
+        <Etape n={1} actif={actif} fige={Boolean(arret)} ouvert={ouverts.has(1)} basculer={() => basculer(1)} lignes={lignes[1] ?? []} attente={!societe && !arret}
           resume={societe ? `${societe.nom} · Company no. ${societe.siren}` : undefined}>
           {societe && !societe.horsParcours && (
             <div className="carte-x apparait">
@@ -419,7 +421,7 @@ function Explore() {
         </Etape>
 
         {/* 2. Le marché */}
-        <Etape n={2} actif={actif} ouvert={ouverts.has(2)} basculer={() => basculer(2)} lignes={lignes[2] ?? []} attente={activites === 0}
+        <Etape n={2} actif={actif} fige={Boolean(arret)} ouvert={ouverts.has(2)} basculer={() => basculer(2)} lignes={lignes[2] ?? []} attente={activites === 0}
           resume={totalMarche ? `${nombre(totalMarche)} active companies in your trades` : undefined}>
           {metier && activites > 0 && (
             <div className="carte-x apparait">
@@ -448,7 +450,7 @@ function Explore() {
         </Etape>
 
         {/* 3. Les profils de repreneurs */}
-        <Etape n={3} actif={actif} ouvert={ouverts.has(3)} basculer={() => basculer(3)} lignes={lignes[3] ?? []} attente={segments.length === 0}
+        <Etape n={3} actif={actif} fige={Boolean(arret)} ouvert={ouverts.has(3)} basculer={() => basculer(3)} lignes={lignes[3] ?? []} attente={segments.length === 0}
           resume={segments.length ? `${segments.length} buyer profile${segments.length > 1 ? "s" : ""}` : undefined}>
           {segments.length > 0 && (
             <div className="segments-x">
@@ -477,7 +479,7 @@ function Explore() {
         </Etape>
 
         {/* 4. Les repreneurs */}
-        <Etape n={4} actif={actif} ouvert={ouverts.has(4)} basculer={() => basculer(4)} lignes={lignes[4] ?? []} attente={liste === null}
+        <Etape n={4} actif={actif} fige={Boolean(arret)} ouvert={ouverts.has(4)} basculer={() => basculer(4)} lignes={lignes[4] ?? []} attente={liste === null}
           resume={liste ? `${n} buyer${n > 1 ? "s" : ""} ranked out of ${nombre(examinees)} examined` : undefined}>
           {liste && n === 0 && <div className="carte-x"><p className="texte-x">The register doesn't show an obvious buyer your size or larger yet. Give your website address at the start: Shlomo will also search related trades.</p></div>}
           {liste && n > 0 && (
@@ -501,7 +503,7 @@ function Explore() {
         </Etape>
 
         {/* 5. Les décideurs */}
-        <Etape n={5} actif={actif} ouvert={ouverts.has(5)} basculer={() => basculer(5)} lignes={lignes[5] ?? []} attente={nbDecideurs === 0}
+        <Etape n={5} actif={actif} fige={Boolean(arret)} ouvert={ouverts.has(5)} basculer={() => basculer(5)} lignes={lignes[5] ?? []} attente={nbDecideurs === 0}
           resume={nbDecideurs ? `${nbDecideurs} decision maker${nbDecideurs > 1 ? "s" : ""} identified` : undefined}>
           {nbDecideurs > 0 && (
             <div className="carte-x apparait">
@@ -516,7 +518,7 @@ function Explore() {
         </Etape>
 
         {/* 6. L'approche */}
-        <Etape n={6} actif={actif} ouvert={ouverts.has(6) || actif === 7} basculer={() => basculer(6)} lignes={lignes[6] ?? []} attente={!apercu}>
+        <Etape n={6} actif={actif} fige={Boolean(arret)} ouvert={ouverts.has(6) || actif === 7} basculer={() => basculer(6)} lignes={lignes[6] ?? []} attente={!apercu}>
           {apercu && (
             <div className="mail-x apparait">
               <div className="mail-x-ligne"><span>To</span><b>{decideurs[1] ? <><span className="flou">Firstname Lastname</span> · {decideurs[1]}</> : "The director of buyer 1"}</b></div>
