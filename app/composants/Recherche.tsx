@@ -49,7 +49,7 @@ export function Recherche() {
 
   return (
     <>
-      <form className={envoi ? "invite envoi" : "invite"} action="/dossier" method="get" onSubmit={() => setEnvoi(true)}>
+      <form className={envoi ? "invite envoi" : "invite"} action="/explore" method="get" onSubmit={() => setEnvoi(true)}>
         <div className="invite-corps">
           <label className="cache" htmlFor="q">Website or company number</label>
           <input id="q" name="q" type="text" inputMode="url" enterKeyHint="go" placeholder={exemple || " "} autoComplete="off" autoCapitalize="none" spellCheck={false} required value={valeur} onChange={(e) => setValeur(e.target.value)} />

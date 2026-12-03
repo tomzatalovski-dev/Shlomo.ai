@@ -10,6 +10,7 @@ import { COURRIEL } from "@/lib/qualite";
 import { lireMetiers } from "@/lib/metiers";
 import { RAISONS } from "@/lib/fiche";
 import { adresseDe, tropDappels } from "@/lib/limite";
+import { lireCarte, stripeActif } from "@/lib/stripe";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ const refus = (message: string, statut = 400) => Response.json({ erreur: message
 export async function POST(requete: Request) {
   if (tropDappels(`mandat:${adresseDe(requete)}`, 4)) return refus("Too many signatures in a short time. Try again in a minute.", 429);
 
-  const corps = (await requete.json().catch(() => null)) as { siren?: unknown; courriel?: unknown; signataire?: unknown; autorisation?: unknown; metiers?: unknown; site?: unknown; raison?: unknown; taille?: unknown } | null;
+  const corps = (await requete.json().catch(() => null)) as { siren?: unknown; courriel?: unknown; signataire?: unknown; autorisation?: unknown; metiers?: unknown; site?: unknown; raison?: unknown; taille?: unknown; carte?: unknown } | null;
   const saisie = analyserSaisie(typeof corps?.siren === "string" ? corps.siren : "");
   const signataire = typeof corps?.signataire === "string" ? corps.signataire.trim().slice(0, 120) : "";
   if (saisie.type !== "siren") return refus("Company number missing or invalid.");
@@ -37,6 +38,12 @@ export async function POST(requete: Request) {
   if (!COURRIEL.test(courriel)) return refus("Enter an email address: we send your dashboard link there.");
 
   try {
+    // Avec Stripe branché, la signature passe par l'empreinte de carte, vérifiée ici auprès de Stripe. Rien n'est débité.
+    let carte: { client: string; moyen: string } | null = null;
+    if (stripeActif()) {
+      carte = typeof corps?.carte === "string" ? await lireCarte(corps.carte).catch(() => null) : null;
+      if (!carte) return refus("Your card could not be confirmed. Nothing has been charged: please try again.", 402);
+    }
     const fiche = await chercherSociete(saisie.siren);
     if (!fiche) return refus("Companies House does not know this company.", 404);
     // Même taille que celle de la recherche montrée au vendeur : la liste signée est celle qu'il a vue.
@@ -64,6 +71,8 @@ export async function POST(requete: Request) {
         activite: metiers.find((m) => m.lien === "meme" && m.libelle)?.libelle,
         site,
         raison,
+        // Empreinte de carte Stripe, sans prélèvement.
+        ...(carte ? { carte } : {}),
       },
       signataire,
       autorisation: corps?.autorisation === true,

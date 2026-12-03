@@ -4,6 +4,7 @@ import { garderConcurrents, lireConcurrents, noterConsommation } from "@/lib/bas
 import { chercherConcurrents, relireConcurrents } from "@/lib/concurrents";
 import { chercherSociete, messageRegistre, RegistreIndisponible } from "@/lib/registre";
 import { libelleProfil, masquer, trouverRepreneurs } from "@/lib/repreneurs";
+import { choisirDecideur, nomLisible, redigerMessage } from "@/lib/approche";
 import { ecrireInteret } from "@/lib/interet";
 import { lireSite } from "@/lib/site";
 import { mesurer } from "@/lib/base";
@@ -162,6 +163,39 @@ export async function GET(requete: Request) {
           dire({ type: "encours", texte: "Reading the latest balance sheet of your top buyers" });
           for (const b of bilans) dire({ type: "bilan", rang: b.rang, ...b.lecture! });
           dire({ type: "journal", texte: bilans.length ? `${bilans.length} balance sheet${bilans.length > 1 ? "s" : ""} read line by line` : "Their filed accounts cannot be read automatically: I keep what the register gives", etat: bilans.length ? "ok" : "alerte" });
+        }
+        // Parcours en six étapes : qui décide chez les premiers repreneurs, puis le premier message, écrit sans aucun nom.
+        if (parametres.get("apercu") === "1" && repreneurs.length > 0) {
+          dire({ type: "encours", texte: "Finding the person who decides at your top buyers" });
+          const tete = repreneurs.slice(0, 5);
+          let trouves = 0;
+          tete.forEach((r, i) => {
+            const d = choisirDecideur(r.societe.dirigeants ?? []);
+            if (!d) return;
+            trouves++;
+            dire({ type: "decideur", rang: i + 1, qualite: d.societe ? "Board of its parent company" : d.qualite ? nomLisible(d.qualite) : "Director" });
+          });
+          dire({ type: "journal", texte: trouves ? `${trouves} decision maker${trouves > 1 ? "s" : ""} identified at Companies House` : "The register names no director for them: found after the mandate", etat: trouves ? "ok" : "alerte" });
+
+          dire({ type: "encours", texte: "Writing the first approach to your top buyer" });
+          const premier = repreneurs[0];
+          const decideur = choisirDecideur(premier.societe.dirigeants ?? []);
+          // L'IA ne reçoit jamais le nom du repreneur ni celui de son dirigeant : seulement des repères à remplacer à l'écran.
+          let texte = await redigerMessage({
+            repreneur: "[Buyer]",
+            decideur: decideur && !decideur.societe ? "[Director]" : undefined,
+            profil: libelleProfil(premier.profil, premier.metier),
+            effectifVendeur: vendeur.effectif,
+            raisons: premier.raisons,
+            interdits: [vendeur.nom, vendeur.ville ?? ""].filter((x) => x.length >= 3),
+          });
+          // Ceinture et bretelles : tout mot distinctif du nom réel qui aurait glissé est remplacé.
+          const generiques = /^(ltd|limited|plc|llp|group|holdings?|services?|uk|the|and|company|co)$/i;
+          const mots = [...premier.societe.nom.split(/[\s.,&()-]+/), ...(decideur?.nom ?? "").split(/[\s,]+/)].filter((m) => m.length >= 4 && !generiques.test(m));
+          for (const m of mots) texte = texte.replace(new RegExp(`\\b${m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), "[Buyer]");
+          if (premier.societe.ville) texte = texte.replace(new RegExp(`\\b${premier.societe.ville.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), "your area");
+          dire({ type: "apercu", rang: 1, texte });
+          dire({ type: "journal", texte: "First approach written, ready to send once you sign", etat: "ok" });
         }
         await mesurer("repreneurs_vus", vendeur.siren);
         dire({ type: "fin" });
