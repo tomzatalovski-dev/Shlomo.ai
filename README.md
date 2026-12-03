@@ -132,6 +132,8 @@ Les réponses sont captées seules :
 
 Un courriel dont l'expéditeur n'est pas reconnu attend en haut du centre de commande qu'on le range. Un expéditeur dont le domaine échoue au contrôle DMARC ne fait rien avancer seul.
 
+État au 3 décembre 2026 : réception active sur l'adresse gratuite de Resend (`RECEPTION_DOMAINE=criseovsli.resend.app`), webhook `email.received` pointé sur `https://shlomo-ai.vercel.app/api/reponses`.
+
 Réglages : `RECEPTION_DOMAINE` (domaine de réception activé dans Resend), `RESEND_WEBHOOK_SECRET` (secret du webhook `email.received` pointé sur `/api/reponses`). Sans eux, le centre de commande marche et le dit : les étapes avancent quand on colle une réponse dans le poste.
 
 Base : `supabase/migrations/20261203_centre_de_commande.sql` (tables `reponses_recues` et `vendeurs_suivis`, fonctions ajoutées ; aucune fonction existante n'est modifiée).
