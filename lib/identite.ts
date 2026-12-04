@@ -83,3 +83,39 @@ export function choisirSociete(fiches: { candidat: string; societes: Societe[]; 
   const proposees = classees.filter((c) => c.note >= 4 || (c.note === 3 && memeNom.length <= 2));
   return { sure, propositions: proposees.slice(0, 3).map((c) => c.societe) };
 }
+
+/** Distance d'édition entre deux textes courts (lettres ajoutées, retirées ou changées). */
+function distance(a: string, b: string): number {
+  let avant = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const ligne = [i];
+    for (let j = 1; j <= b.length; j++) ligne[j] = Math.min(avant[j] + 1, ligne[j - 1] + 1, avant[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    avant = ligne;
+  }
+  return avant[b.length];
+}
+
+/**
+ * Ressemblance, de 0 à 1, entre le nom tapé par le vendeur et un nom du registre, fautes de frappe comprises :
+ * « whiton precison » ressemble à 0,87 à « WHITTON PRECISION LIMITED », et à 0,3 à « PRECISION BIM TALENT LTD ».
+ */
+export function ressemblance(tape: string, registre: string): number {
+  const a = normaliser(tape);
+  const b = normaliser(registre.replace(/\([^)]*\)/g, " "));
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  const brute = Math.max(0, 1 - distance(a, b) / Math.max(a.length, b.length));
+  // Le début du nom suffit souvent au vendeur (« Pret » pour « PRET A MANGER (EUROPE) LIMITED »).
+  if (a.length >= 3 && b.startsWith(a)) return Math.max(brute, 0.8);
+  if (a.length >= 5 && b.includes(a)) return Math.max(brute, 0.7);
+  return brute;
+}
+
+/** Range les fiches trouvées par nom de la plus ressemblante à la moins, et écarte celles qui n'ont presque rien de commun avec la saisie. */
+export function rangerParRessemblance<T extends { nom: string }>(tape: string, fiches: T[], seuil = 0.5): T[] {
+  return fiches
+    .map((f, i) => ({ f, i, r: ressemblance(tape, f.nom) }))
+    .filter((x) => x.r >= seuil)
+    .sort((x, y) => y.r - x.r || x.i - y.i)
+    .map((x) => x.f);
+}

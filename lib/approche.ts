@@ -108,7 +108,7 @@ function lieuDe(profil?: string | null): string {
 
 /** « 10 à 19 salariés » ou « 25 employees » s'écrit « 10 to 19 employees » ; une catégorie de comptes ne dit pas un effectif. */
 export function tailleLisible(effectif?: string | null): string | null {
-  if (!effectif || !/\d/.test(effectif) || /up to|over|accounts/i.test(effectif)) return null;
+  if (!effectif || !/\d/.test(effectif) || /up to|over|accounts/i.test(effectif) || /^\s*0\b/.test(effectif)) return null;
   return effectif.replace(/ salariés?$/, " employees").replace(/ à /, " to ").trim();
 }
 

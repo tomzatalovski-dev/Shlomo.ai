@@ -75,13 +75,25 @@ export function lectureInterdite(robots: string): boolean {
   return false;
 }
 
+const ENTITES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…", pound: "£", euro: "€", copy: "©", reg: "®", trade: "™" };
+
+/** Rend lisibles les entités HTML (« Rowland&#x27;s », « Kitchens &amp; Bathrooms ») : sans cela, le nom lu sur le site ne correspond plus au registre. */
+export function decoderEntites(texte: string): string {
+  return texte.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (tout, e: string) => {
+    if (e[0] === "#") {
+      const code = e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : " ";
+    }
+    return ENTITES[e.toLowerCase()] ?? " ";
+  });
+}
+
 export function texteBrut(html: string): string {
-  return html
-    .replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&#?\w+;/g, " ")
+  return decoderEntites(
+    html
+      .replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<[^>]+>/g, " "),
+  )
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -103,7 +115,7 @@ export function extraireSiren(texte: string): string | undefined {
 
 function balise(html: string, motif: RegExp): string | undefined {
   const m = html.match(motif);
-  const v = m?.[1]?.replace(/\s+/g, " ").trim();
+  const v = m?.[m.length - 1] !== undefined ? decoderEntites(m[m.length - 1]).replace(/\s+/g, " ").trim() : undefined;
   return v ? v.slice(0, 300) : undefined;
 }
 
@@ -179,7 +191,10 @@ export async function lireSite(domaine: string): Promise<LectureSite | null> {
     domaine,
     exploitants,
     titre: balise(accueil, /<title[^>]*>([\s\S]*?)<\/title>/i),
-    description: balise(accueil, /<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i),
+    description:
+      balise(accueil, /<meta[^>]+name=["']description["'][^>]+content=(["'])([\s\S]*?)\1/i) ??
+      balise(accueil, /<meta[^>]+content=(["'])([\s\S]*?)\1[^>]+name=["']description["']/i) ??
+      balise(accueil, /<meta[^>]+property=["']og:description["'][^>]+content=(["'])([\s\S]*?)\1/i),
     pagesLues,
     sirenTrouve,
     texte: texte.slice(0, 8000),

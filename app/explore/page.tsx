@@ -439,6 +439,11 @@ function Explore() {
           {actif === 2 && tenuePar.length > 0 && decide !== "moi" && (
             <div className="carte-x apparait">
               <p className="texte-x"><b>Your company is controlled by {tenuePar.join(" and ")}.</b> {decide === "groupe" ? "The sale is then decided at group level: come back with their agreement, or start from the company that owns this one." : "Who decides to sell it?"}</p>
+              {decide === "groupe" && (
+                <div className="actions">
+                  {tenuePar.map((nom) => <a key={nom} className="bouton petit" href={`/explore?q=${encodeURIComponent(nom)}${suite}`}>Start from {nom}</a>)}
+                </div>
+              )}
               {decide === null && (
                 <div className="actions">
                   <button className="bouton petit" type="button" onClick={() => setDecide("moi")}>It's my own holding company, I decide</button>

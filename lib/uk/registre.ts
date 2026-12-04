@@ -125,8 +125,10 @@ export function versSociete(p: ProfilUK, plus: { officiers?: OfficierUK[]; contr
     anneeCreation: p.date_of_creation ? Number(p.date_of_creation.slice(0, 4)) : undefined,
     codeActivite: p.sic_codes?.[0],
     // L'effectif exact quand les comptes le donnent, sinon la borne que fixe la catégorie des comptes.
-    effectif: dernier?.effectif !== undefined ? `${dernier.effectif} employee${dernier.effectif === 1 ? "" : "s"}` : taille?.libelle,
-    anneeEffectif: dernier?.effectif !== undefined ? dernier.annee : undefined,
+    // « 0 employee » se lit dans les comptes d'une société où seuls les dirigeants travaillent, ou dont l'activité tourne ailleurs :
+    // l'écrire ferait fuir un repreneur sur un chiffre qui ne dit pas l'activité. On garde alors la catégorie des comptes.
+    effectif: dernier?.effectif ? `${dernier.effectif} employee${dernier.effectif === 1 ? "" : "s"}` : taille?.libelle,
+    anneeEffectif: dernier?.effectif ? dernier.annee : undefined,
     ville: a.locality,
     codePostal: a.postal_code,
     adresse: [a.address_line_1, a.address_line_2, a.locality, a.postal_code].filter(Boolean).join(", ") || undefined,
