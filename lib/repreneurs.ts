@@ -68,7 +68,9 @@ export function noter(vendeur: Societe, candidat: Societe, profil: ProfilReprene
     taille = rapport >= 3 && rapport <= 10 ? 3 : (rapport >= 1.5 && rapport < 3) || (rapport > 10 && rapport <= 30) ? 2 : 1;
     if (exact) {
       const fois = rapport >= 10 ? Math.round(rapport / 5) * 5 : Math.round(rapport);
-      dire(rapport >= 2 && rapport <= 10 ? 3 : 2, fois >= 2 ? `About ${fois} times your headcount` : rapport >= 0.8 ? "About your size" : "Smaller than you");
+      // Une équipe plus petite que la vôtre n'est pas une raison d'acheter : elle part dans les réserves, pas dans les raisons.
+      if (rapport < 0.8) reserves.push("Smaller team than yours");
+      else dire(rapport >= 2 && rapport <= 10 ? 3 : 2, rapport > 30 ? "A much larger team than yours" : fois >= 2 ? `About ${fois} times your headcount` : "About your size");
     } else {
       // Sans effectif publié des deux côtés, on ne dit que ce que la catégorie des comptes prouve.
       const ecart = (rangDe(candidat) ?? 0) - (rangDe(vendeur) ?? 0);
@@ -91,7 +93,8 @@ export function noter(vendeur: Societe, candidat: Societe, profil: ProfilReprene
         score += 4;
         comptesPts += 4;
         const fois = Math.round(dernier.actifNet / sien);
-        dire(4, `Net assets about ${fois >= 10 ? Math.round(fois / 5) * 5 : fois} times yours`);
+        // « 600 times yours » est vrai mais ne parle à personne : au-delà de vingt fois, on dit l'ordre de grandeur.
+        dire(4, fois > 20 ? "Net assets far larger than yours" : `Net assets about ${fois >= 10 ? Math.round(fois / 5) * 5 : fois} times yours`);
       } else dire(2, `Positive net assets in its ${dernier.annee} accounts`);
     }
   }
