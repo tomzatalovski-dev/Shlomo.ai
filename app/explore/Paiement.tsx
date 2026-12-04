@@ -145,7 +145,7 @@ export function Paiement(p: {
             <p className="surtitre-x">Free until the sale</p>
             <ul className="coches">
               <li>The names of your {p.acheteurs} buyers, unlocked now</li>
-              <li>Shlomo's agents start the approach today</li>
+              <li>Shlomo writes the approach to each buyer; nothing leaves without your yes</li>
               <li>You only say yes or no, to each buyer and each offer</li>
             </ul>
             <span className="etiquette">Ready for you right now</span>
