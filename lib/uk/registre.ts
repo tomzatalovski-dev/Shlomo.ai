@@ -23,7 +23,7 @@ export function numeroUK(saisi: string): string | null {
 
 const entete = () => ({ authorization: `Basic ${Buffer.from(`${process.env.COMPANIES_HOUSE_API_KEY}:`).toString("base64")}` });
 
-async function lire<T>(chemin: string, delai = 8_000): Promise<T | null> {
+export async function lire<T>(chemin: string, delai = 8_000): Promise<T | null> {
   if (!registreUKActif()) return null;
   const rep = await fetch(chemin.startsWith("http") ? chemin : `${BASE}${chemin}`, { headers: entete(), signal: AbortSignal.timeout(delai), cache: "no-store" });
   if (rep.status === 404) return null;
@@ -31,10 +31,11 @@ async function lire<T>(chemin: string, delai = 8_000): Promise<T | null> {
   return (await rep.json()) as T;
 }
 
-type Adresse = { address_line_1?: string; address_line_2?: string; locality?: string; region?: string; postal_code?: string; country?: string };
+export type Adresse = { address_line_1?: string; address_line_2?: string; locality?: string; region?: string; postal_code?: string; country?: string };
 export type ProfilUK = {
   company_name: string; company_number: string; company_status?: string; type?: string; date_of_creation?: string; sic_codes?: string[];
-  registered_office_address?: Adresse; accounts?: { last_accounts?: { type?: string; made_up_to?: string } }; has_insolvency_history?: boolean; has_charges?: boolean;
+  registered_office_address?: Adresse; accounts?: { last_accounts?: { type?: string; made_up_to?: string }; overdue?: boolean }; has_insolvency_history?: boolean; has_charges?: boolean;
+  confirmation_statement?: { overdue?: boolean };
 };
 export type OfficierUK = { name: string; officer_role?: string; occupation?: string; appointed_on?: string; resigned_on?: string; date_of_birth?: { month?: number; year?: number } };
 export type ControleUK = { kind?: string; name?: string; notified_on?: string; ceased_on?: string; natures_of_control?: string[]; identification?: { registration_number?: string } };
@@ -174,7 +175,7 @@ export async function chercherSocieteUK(saisi: string): Promise<Societe | null> 
   return versSociete(profil, { officiers: officiers?.items ?? [], controle: controle?.items ?? [], finances });
 }
 
-type Trouvee = { company_name: string; company_number: string; company_status?: string; company_type?: string; date_of_creation?: string; sic_codes?: string[]; registered_office_address?: Adresse };
+export type Trouvee = { company_name: string; company_number: string; company_status?: string; company_type?: string; date_of_creation?: string; sic_codes?: string[]; registered_office_address?: Adresse };
 
 /** Les sociétés actives d'un métier, dans une ville si elle est donnée. La recherche ne dit pas la taille : elle se lit ensuite, société par société. */
 export async function chercherParActiviteUK(c: { sic: string; lieu?: string; maximum?: number; depuis?: number }): Promise<{ societes: Societe[]; total: number } | null> {
