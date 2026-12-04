@@ -41,3 +41,13 @@ describe("essais du parcours public, 4 déc. 2026", () => {
     expect(m.libelle).toBe("Retail sale of sports goods, fishing gear, camping goods, boats and bicycles");
   });
 });
+
+describe("description d'un site", () => {
+  it("ne déborde jamais sur les balises suivantes", async () => {
+    const { lireDescription } = await import("@/lib/site");
+    const html = `<meta content="authenticity_token" name="csrf-param" /><meta name="csrf-token" content="abc" /><meta content="width=device-width" name="viewport" /><meta name="description" content="Liverpool's best &amp; finest">`;
+    expect(lireDescription(html)).toBe("Liverpool's best & finest");
+    expect(lireDescription(`<meta content="Made in Wales" name="description">`)).toBe("Made in Wales");
+    expect(lireDescription(`<meta content="x" name="viewport"><meta name="csrf" content="y">`)).toBeUndefined();
+  });
+});

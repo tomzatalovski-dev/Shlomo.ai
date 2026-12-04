@@ -115,8 +115,20 @@ export function extraireSiren(texte: string): string | undefined {
 
 function balise(html: string, motif: RegExp): string | undefined {
   const m = html.match(motif);
-  const v = m?.[m.length - 1] !== undefined ? decoderEntites(m[m.length - 1]).replace(/\s+/g, " ").trim() : undefined;
+  // Le dernier groupe capturé est la valeur : selon le guillemet employé, c'est l'un ou l'autre.
+  const brut = m ? [...m].slice(1).reverse().find((x) => x !== undefined && !/^["']$/.test(x)) : undefined;
+  const v = brut !== undefined ? decoderEntites(brut).replace(/\s+/g, " ").trim() : undefined;
   return v ? v.slice(0, 300) : undefined;
+}
+
+/** La description que le site donne de lui-même (balise meta), décodée. */
+export function lireDescription(accueil: string): string | undefined {
+  return (
+      // Une valeur ne sort jamais de sa balise : entre guillemets doubles, pas de guillemet double ; entre simples, pas de simple.
+      balise(accueil, /<meta[^>]+name=["']description["'][^>]+content=(?:"([^"]*)"|'([^']*)')/i) ??
+      balise(accueil, /<meta\s+content=(?:"([^"]*)"|'([^']*)')[^>]*name=["']description["']/i) ??
+      balise(accueil, /<meta[^>]+property=["']og:description["'][^>]+content=(?:"([^"]*)"|'([^']*)')/i)
+  );
 }
 
 /** Texte d'une page publique, pour relire un fait à sa source. Mêmes garde-fous que la lecture d'un site. Null si illisible. */
@@ -191,10 +203,7 @@ export async function lireSite(domaine: string): Promise<LectureSite | null> {
     domaine,
     exploitants,
     titre: balise(accueil, /<title[^>]*>([\s\S]*?)<\/title>/i),
-    description:
-      balise(accueil, /<meta[^>]+name=["']description["'][^>]+content=(["'])([\s\S]*?)\1/i) ??
-      balise(accueil, /<meta[^>]+content=(["'])([\s\S]*?)\1[^>]+name=["']description["']/i) ??
-      balise(accueil, /<meta[^>]+property=["']og:description["'][^>]+content=(["'])([\s\S]*?)\1/i),
+    description: lireDescription(accueil),
     pagesLues,
     sirenTrouve,
     texte: texte.slice(0, 8000),
