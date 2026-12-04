@@ -486,7 +486,7 @@ function Explore() {
         {/* 4. Les repreneurs */}
         <Etape n={4} actif={actif} fige={Boolean(arret)} ouvert={ouverts.has(4)} basculer={() => basculer(4)} lignes={lignes[4] ?? []} attente={liste === null}
           resume={liste ? `${n} buyer${n > 1 ? "s" : ""} ranked out of ${nombre(examinees)} examined` : undefined}>
-          {liste && n === 0 && <div className="carte-x"><p className="texte-x">The register doesn't show an obvious buyer your size or larger yet. Give your website address at the start: Shlomo will also search related trades.</p></div>}
+          {liste && n === 0 && <div className="carte-x"><p className="texte-x">The register doesn't show an obvious buyer your size or larger yet.{site ? " Your trade and the related trades found from your website were both searched." : " Give your website address at the start: Shlomo will also search related trades."}</p>{!site && <a className="lien" href="/">Start again with my website</a>}</div>}
           {liste && n > 0 && (
             <div className="carte-x liste-repreneurs apparait">
               {liste.slice(0, visibles).map((r) => (
