@@ -12,9 +12,11 @@ function lecture(valeur: string): { etat: "attente" | "compris" | "doute"; texte
   const s = analyserSaisie(v);
   if (s.type === "siren") return { etat: "compris", texte: `Company number recognised: ${s.siren}` };
   if (s.type === "site") return { etat: "compris", texte: `Website recognised: ${s.domaine}` };
+  // Un nom en cours de frappe ressemble à un site pas fini : on ne l'annonce pas, on dit seulement que ça marche aussi.
+  if (s.type === "nom" && !v.includes(".")) return { etat: "attente", texte: "Your website, company number or company name: I'll look it up on the register." };
   const chiffres = v.replace(/[\s.-]/g, "");
   // On ne corrige pas quelqu'un qui est encore en train de taper.
-  if (/^\d{9,}$/.test(chiffres) || /^GB\d{9}/i.test(chiffres) || (v.includes(".") && v.length > 6 && !/^\d/.test(v))) return { etat: "doute", texte: s.raison };
+  if (s.type === "invalide" && (/^\d{9,}$/.test(chiffres) || /^GB\d{9}/i.test(chiffres) || (v.includes(".") && v.length > 6 && !/^\d/.test(v)))) return { etat: "doute", texte: s.raison };
   return { etat: "attente", texte: /^\d+$/.test(chiffres) ? "A company number has 8 characters: keep going." : "Keep going: your website address, or your company number." };
 }
 

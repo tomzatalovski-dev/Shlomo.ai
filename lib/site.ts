@@ -1,6 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { numeroUK } from "./uk/registre";
+import { lireExploitants } from "./exploitant";
 import type { LectureSite } from "./types";
 
 const AGENT = "ShlomoBot/0.1 (lecture ponctuelle a la demande du dirigeant)";
@@ -151,6 +152,8 @@ export async function lireSite(domaine: string): Promise<LectureSite | null> {
 
   const pagesLues = ["/"];
   let texte = texteBrut(accueil);
+  // Le nom légal est cherché dans le texte entier de chaque page, avant toute coupe : il est souvent loin dans les conditions.
+  let textesEntiers = texte;
   let sirenTrouve = extraireSiren(texte);
 
   if (!sirenTrouve) {
@@ -162,13 +165,19 @@ export async function lireSite(domaine: string): Promise<LectureSite | null> {
       pagesLues.push(`/${chemins[i]}`);
       const t = texteBrut(page);
       sirenTrouve ??= extraireSiren(t);
+      textesEntiers += " " + t;
       // Le texte de la fiche vient surtout de l'accueil : des pages légales, on ne garde que le début, où figurent le nom et l'adresse.
       texte += " " + t.slice(0, 6000);
     });
   }
 
+  const exploitants = lireExploitants(textesEntiers);
+  // L'IA qui lit le nom ne voit que le début du texte : le nom légal trouvé lui est donné en tête.
+  if (exploitants.length) texte = `Legal entity named on the website: ${exploitants.map((e) => e.nom).join("; ")}. ${texte}`;
+
   return {
     domaine,
+    exploitants,
     titre: balise(accueil, /<title[^>]*>([\s\S]*?)<\/title>/i),
     description: balise(accueil, /<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i),
     pagesLues,

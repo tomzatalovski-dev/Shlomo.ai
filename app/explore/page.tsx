@@ -86,7 +86,7 @@ function Explore() {
   const parametres = useSearchParams();
   const q = parametres.get("q") ?? "";
   const siteDonne = parametres.get("site") ?? "";
-  const siteAGarder = siteDonne || (/\./.test(q) ? q : "");
+  const siteAGarder = siteDonne || (/\./.test(q) && !/\s/.test(q) ? q : "");
 
   const [actif, setActif] = useState(1);
   const [ouverts, setOuverts] = useState<Set<number>>(new Set());
@@ -411,8 +411,8 @@ function Explore() {
                 </a>
               ))}
               <form className="rappel" action="/explore" method="get">
-                <label className="cache" htmlFor="siren">Company number</label>
-                <input id="siren" name="q" placeholder="Company number, 8 characters" required />
+                <label className="cache" htmlFor="siren">Company name or number</label>
+                <input id="siren" name="q" placeholder="Company name or number" autoComplete="organization" required />
                 {siteAGarder && <input type="hidden" name="site" value={siteAGarder} />}
                 <button className="bouton" type="submit">Continue</button>
               </form>

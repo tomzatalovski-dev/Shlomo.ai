@@ -16,7 +16,7 @@ function Dossier() {
   const q = parametres.get("q") ?? "";
   const siteDonne = parametres.get("site") ?? "";
   /** Site à conserver si le SIREN doit être saisi à la main : celui donné au départ. */
-  const siteAGarder = siteDonne || (/\./.test(q) ? q : "");
+  const siteAGarder = siteDonne || (/\./.test(q) && !/\s/.test(q) ? q : "");
 
   const [lignes, setLignes] = useState<Ligne[]>([]);
   const [encours, setEncours] = useState<string | null>("Reading your entry");
@@ -251,8 +251,8 @@ function Dossier() {
                 </div>
               )}
               <form className="rappel" action="/dossier" method="get">
-                <label className="cache" htmlFor="siren">Company number</label>
-                <input id="siren" name="q" placeholder="Company number, 8 characters" required />
+                <label className="cache" htmlFor="siren">Company name or number</label>
+                <input id="siren" name="q" placeholder="Company name or number" autoComplete="organization" required />
                 {siteAGarder && <input type="hidden" name="site" value={siteAGarder} />}
                 <button className="bouton" type="submit">Continue</button>
               </form>

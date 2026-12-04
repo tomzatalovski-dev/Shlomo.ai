@@ -1,6 +1,8 @@
+import type { Exploitant } from "./exploitant";
 /** Ce que l'utilisateur a saisi, une fois compris. */
 export type Saisie =
   | { type: "siren"; siren: string }
+  | { type: "nom"; nom: string }
   | { type: "site"; domaine: string; url: string }
   | { type: "invalide"; raison: string };
 
@@ -144,6 +146,8 @@ export type LectureSite = {
   sirenTrouve?: string;
   /** Texte brut du site, tronqué. Reste côté serveur. */
   texte: string;
+  /** Les sociétés que les pages légales du site désignent comme son exploitant (« Fleek Commerce Inc. »). */
+  exploitants?: Exploitant[];
 };
 
 export type ResumeIA = {
