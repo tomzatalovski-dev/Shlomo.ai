@@ -33,7 +33,10 @@ describe("saisie", () => {
     expect(analyserSaisie("GB123456789")).toMatchObject({ type: "invalide", raison: expect.stringContaining("VAT") });
     expect(analyserSaisie("552 032 534")).toMatchObject({ type: "invalide", raison: expect.stringContaining("UK companies") });
     expect(analyserSaisie("12345").type).toBe("invalide");
-    expect(analyserSaisie("hello").type).toBe("invalide");
+    expect(analyserSaisie("hello")).toEqual({ type: "nom", nom: "hello" });
+    expect(analyserSaisie("  Fleek   Commerce Ltd ")).toEqual({ type: "nom", nom: "Fleek Commerce Ltd" });
+    expect(analyserSaisie("https://exemple/").type).toBe("invalide");
+    expect(analyserSaisie("a").type).toBe("invalide");
     expect(analyserSaisie("   ").type).toBe("invalide");
   });
 });
