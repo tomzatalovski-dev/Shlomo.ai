@@ -196,6 +196,17 @@ Answer with the message alone, with no subject line, no comment and no formattin
  */
 export const raisonsUtiles = (raisons: string[]) => raisons.filter((r) => /^Direct competitor/.test(r) || RAISON_RACHAT.test(r)).slice(0, 1);
 
+/**
+ * La raison d'écrire à ce destinataire-là, s'il y en a une qui n'est pas déjà dite.
+ * Un rachat passé dans le métier se dit toujours. « Il fait le même travail » ne se dit qu'à une société d'un métier voisin :
+ * à une société du même métier, la première phrase le dit déjà, et la redire (avec « d'après le web ») sonne comme une fiche.
+ */
+export function raisonDeLuiEcrire(f: Pick<FaitsApproche, "raisons" | "profil">): string | null {
+  // Un rachat passé est la raison la plus parlante : elle passe avant « même travail », où qu'elle soit dans la liste.
+  if (f.raisons.some((r) => RAISON_RACHAT.test(r))) return "Companies House shows the reader's company has already taken over a company in this trade";
+  return voisin(f.profil) && f.raisons.some((r) => /^Direct competitor/.test(r)) ? "the reader's company does much the same work as the client" : null;
+}
+
 const faitsPour = (f: FaitsApproche) => ({
   repreneur: f.repreneur,
   dirigeant: f.decideur ?? null,
@@ -204,7 +215,7 @@ const faitsPour = (f: FaitsApproche) => ({
   lieu: lieuDe(f.profil),
   taille_du_client: tailleLisible(f.effectifVendeur),
   ce_que_le_destinataire_y_gagnerait: f.interet ?? gainParDefaut(f),
-  raison_de_lui_ecrire: raisonsUtiles(f.raisons).map((r) => (RAISON_RACHAT.test(r) ? "Companies House shows the reader's company has already taken over a company in this trade" : "the reader's company does the same work as the client, according to the web"))[0] ?? null,
+  raison_de_lui_ecrire: raisonDeLuiEcrire(f),
   faits_publics_sur_le_destinataire: (f.signaux ?? []).slice(0, 2),
 });
 
