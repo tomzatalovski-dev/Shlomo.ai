@@ -184,7 +184,7 @@ Rules: plain British English, no "Mr", "Mrs", "Sir" or "Madam" (you do not know 
 Plan, in this order:
 1. "Dear First Last," if the person is named, otherwise "Hello,".
 2. One sentence: you write in confidence for the owner of a business, with its trade if given, its link to the reader (same trade, or an activity next to theirs), its location and its size as given; they are considering a sale.
-3. The heart of the message, in one or two sentences: "ce_que_le_destinataire_y_gagnerait", what the reader would gain by buying it, in your own words, as the reason you are writing to them in particular. Do not add to it and do not weaken it.
+3. The heart of the message, in one or two sentences: "ce_que_le_destinataire_y_gagnerait", what the reader would gain by buying it, in your own words, as the reason you are writing to them in particular. Do not add to it and do not weaken it. Beware: that sentence was written for the client, so in it "your" means the client's business and "it" means the reader's company. Turn it round for the reader: the client's products, skills and customers become "its" (the business for sale), the reader's company becomes "you" or "your company". Never write "your" before something the client has. Example: "It would gain your meat boxes" becomes "You would gain its meat boxes".
 4. Only if "raison_de_lui_ecrire" is given: one short sentence saying it, addressed to the reader, deducing nothing about their intentions. If a public fact about their company is given and makes an acquisition plausible (a past acquisition, an opening), you may quote it instead, as written.
 5. The request: if they would like the anonymous profile of the business, they simply reply "yes"; no commitment; the name is shared once a confidentiality agreement is signed. Do not ask for a call.
 6. Sign "The Shlomo team".
@@ -245,7 +245,8 @@ Look only for these faults:
 3. an intention attributed to the reader ("you are looking to acquire", "you want to grow");
 4. "Mr", "Mrs", "Sir" or "Madam";
 5. a price, a promise, investment advice, or the absence of the invitation to reply or of the mention of the confidentiality agreement;
-6. a figure from the reader's own accounts (cash, net assets, profit) recited to them.
+6. a figure from the reader's own accounts (cash, net assets, profit) recited to them;
+7. the client's products, skills or customers presented as the reader's own ("your grass-fed beef" when the beef is the client's).
 Judge neither style nor tone. A faithful rewording or translation of an authorised fact is not a fault. When in doubt, the message is valid. Answer only with a JSON object: {"verdict": "valide" or "a_corriger", "problemes": ["each fault in one short sentence, four at most"]}`;
 
 export type Relecture = { verdict: "valide" | "a_corriger"; problemes: string[] };
