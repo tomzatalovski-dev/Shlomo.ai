@@ -4,7 +4,7 @@ import { garderConcurrents, lireConcurrents, noterConsommation } from "@/lib/bas
 import { chercherConcurrents, relireConcurrents } from "@/lib/concurrents";
 import { chercherSociete, messageRegistre, RegistreIndisponible } from "@/lib/registre";
 import { libelleProfil, masquer, trouverRepreneurs } from "@/lib/repreneurs";
-import { decideurDe, nomLisible, redigerMessage } from "@/lib/approche";
+import { decideurDe, nomLisible, redigerMessage, sujetPremier } from "@/lib/approche";
 import { interetPour } from "@/lib/interet";
 import { lireSite } from "@/lib/site";
 import { mesurer } from "@/lib/base";
@@ -202,7 +202,9 @@ export async function GET(requete: Request) {
           const mots = [...premier.societe.nom.split(/[\s.,&()-]+/), ...(decideur?.nom ?? "").split(/[\s,]+/)].filter((m) => m.length >= 4 && !generiques.test(m));
           for (const m of mots) texte = texte.replace(new RegExp(`\\b${m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), "[Buyer]");
           if (premier.societe.ville) texte = texte.replace(new RegExp(`\\b${premier.societe.ville.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), "your area");
-          dire({ type: "apercu", rang: 1, texte });
+          // L'objet est celui qui partira vraiment (même calcul qu'au poste), pour que l'aperçu ne mente pas.
+          const sujet = sujetPremier({ effectifVendeur: vendeur.effectif, metierVendeur: metiers.find((m) => m.lien === "meme" && m.libelle)?.libelle });
+          dire({ type: "apercu", rang: 1, texte, sujet });
           dire({ type: "journal", texte: "First approach written, ready to send once you sign", etat: "ok" });
         }
         await mesurer("repreneurs_vus", vendeur.siren);

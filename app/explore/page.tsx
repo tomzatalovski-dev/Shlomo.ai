@@ -118,6 +118,7 @@ function Explore() {
   // Étape 6
   const [apercu, setApercu] = useState("");
   const [apercuTexte, setApercuTexte] = useState("");
+  const [apercuSujet, setApercuSujet] = useState("");
 
   const [phase, setPhase] = useState<"analyse" | "decision" | "repreneurs" | "fini">("analyse");
   const [decide, setDecide] = useState<"moi" | "groupe" | null>(null);
@@ -294,6 +295,7 @@ function Explore() {
     } else if (e.type === "apercu") {
       aller(6);
       setApercu(e.texte);
+      if (e.sujet) setApercuSujet(e.sujet);
       for (let i = 0; i < e.texte.length; i += 3) {
         setApercuTexte(e.texte.slice(0, i + 3));
         await attendre(12);
@@ -527,7 +529,7 @@ function Explore() {
           {apercu && (
             <div className="mail-x apparait">
               <div className="mail-x-ligne"><span>To</span><b>{decideurs[1] ? <><span className="flou">Firstname Lastname</span> · {decideurs[1]}</> : "The director of buyer 1"}</b></div>
-              <div className="mail-x-ligne"><span>Subj</span><b>A business in your trade</b></div>
+              <div className="mail-x-ligne"><span>Subj</span><b>{apercuSujet || "A business in your trade"}</b></div>
               <div className="mail-x-corps">{flouter(apercuTexte)}</div>
               <button type="button" className="mail-x-envoi" onClick={() => setPaiement(true)}>Sign the mandate &amp; send</button>
             </div>
