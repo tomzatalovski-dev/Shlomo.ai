@@ -134,7 +134,7 @@ export type EvenementRepreneurs =
   /** Le décideur d'un repreneur, réduit à sa fonction : son nom ne sort qu'après le mandat. */
   | { type: "decideur"; rang: number; qualite: string }
   /** Le premier message au repreneur n° 1, écrit sans son nom ni celui de son dirigeant : ils sont remplacés par [Buyer] et [Director]. */
-  | { type: "apercu"; rang: number; texte: string }
+  | { type: "apercu"; rang: number; texte: string; sujet?: string }
   | { type: "erreur"; message: string }
   | { type: "fin" };
 
