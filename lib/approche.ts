@@ -118,6 +118,7 @@ export function metierLisible(metier?: string | null): string | null {
   // Les libellés du registre se lisent mal après « a … business » : « Manufacture of condiments » devient « condiments manufacturing ».
   m = m
     .replace(/^(?:manufacture|production) of (.+)$/i, "$1 manufacturing")
+    .replace(/^processing and preserving of (.+)$/i, "$1 processing")
     .replace(/^wholesale of (.+)$/i, "$1 wholesale")
     .replace(/^retail sale of (.+?)(?: in specialised stores)?$/i, "$1 retail");
   if (m.length < 3 || m.length > 70) return null;

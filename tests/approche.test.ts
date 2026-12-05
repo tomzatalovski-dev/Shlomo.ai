@@ -67,6 +67,7 @@ describe("message", () => {
   it("donne un objet qui dit le métier, la taille et la zone", () => {
     expect(sujetPremier({ profil: "Same trade, your area", effectifVendeur: "25 employees", metierVendeur: "Electrical installation" })).toBe("Confidential: Electrical installation business, 25 employees, in your area, open to a sale");
     expect(sujetPremier({ profil: "Same trade, elsewhere in the UK" })).toBe("Confidential: A business in your trade, open to a sale");
+    expect(sujetPremier({ metierVendeur: "Processing and preserving of meat" })).toBe("Confidential: Meat processing business, open to a sale");
   });
   it("repère un texte qui cite le vendeur", () => {
     expect(citeLeVendeur("La société Atelier Morel est à céder.", faits.interdits)).toBe(true);
