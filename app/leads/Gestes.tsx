@@ -62,3 +62,17 @@ export function Ranger({ code, reponse, choix }: { code: string; reponse: number
     </span>
   );
 }
+
+/** Beaucoup de dossiers : une liste de choix plutôt qu'un mur de boutons. */
+export function ChoixDossier({ choisi, tous, options }: { choisi: string; tous: string; options: { id: string; lien: string; nom: string }[] }) {
+  const routeur = useRouter();
+  return (
+    <label className="cc-choix-dossier">
+      Dossier
+      <select value={choisi} onChange={(e) => routeur.push(options.find((o) => o.id === e.target.value)?.lien ?? tous)}>
+        <option value="">Tous les dossiers ({options.length})</option>
+        {options.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+      </select>
+    </label>
+  );
+}
