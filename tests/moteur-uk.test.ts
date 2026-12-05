@@ -259,7 +259,7 @@ describe("fiche du vendeur", () => {
 
 import { choisirSociete } from "@/lib/identite";
 import { siteConfirme } from "@/lib/enquete";
-import { raisonsUtiles } from "@/lib/approche";
+import { raisonDeLuiEcrire, raisonsUtiles } from "@/lib/approche";
 import { confirmeParLeSite, lireReponse } from "@/lib/retrouver";
 import { memeGroupe } from "@/lib/repreneurs";
 import { pagesLegales } from "@/lib/site";
@@ -344,6 +344,10 @@ describe("ce que Shlomo ne traite pas", () => {
     expect(raisonsUtiles(["Trading for 99 years", "Growing: net assets up 30% since 2024", "Part of a group", "Similar in size to you, by the accounts it files", "Over £1m of cash in the bank"])).toEqual([]);
     expect(raisonsUtiles(["Over £1m of cash in the bank", "Has already bought a company in your trade (2021)"])).toEqual(["Has already bought a company in your trade (2021)"]);
     expect(raisonsUtiles(["Direct competitor: does the same work as you, according to the web", "Profit reported in 2025"])).toEqual(["Direct competitor: does the same work as you, according to the web"]);
+    // Au même métier, « il fait le même travail » redirait la première phrase : on ne le dit qu'à un métier voisin. Un rachat passé se dit toujours, et d'abord.
+    expect(raisonDeLuiEcrire({ raisons: ["Direct competitor: does the same work as you, according to the web"], profil: "Same trade, elsewhere in the UK" })).toBeNull();
+    expect(raisonDeLuiEcrire({ raisons: ["Direct competitor: does the same work as you, according to the web"], profil: "Related trade, your region" })).toMatch(/same work/);
+    expect(raisonDeLuiEcrire({ raisons: ["Direct competitor: does the same work as you, according to the web", "Has already bought a company in your trade (2022)"], profil: "Same trade, your area" })).toMatch(/already taken over/);
   });
 });
 

@@ -190,7 +190,7 @@ export function Paiement(p: {
 
           <label className="case">
             <input type="checkbox" checked={accord} onChange={(e) => setAccord(e.target.checked)} disabled={etat !== "saisie"} />
-            <span>I am a director of {p.societe.nom}. I authorise Shlomo to approach buyers on its behalf, without naming it, and I accept the <button type="button" className="lien" onClick={() => setClauses((c) => !c)}>mandate</button>.</span>
+            <span>I am a director of {p.societe.nom.replace(/\.+$/, "")}. I authorise Shlomo to approach buyers on its behalf, without naming it, and I accept the <button type="button" className="lien" onClick={() => setClauses((c) => !c)}>mandate</button>.</span>
           </label>
           {clauses && (
             <ol className="clauses-x">
