@@ -98,3 +98,25 @@ describe("mention de prospection", () => {
     expect(MENTION_PROSPECTION).toMatch(/STOP/);
   });
 });
+
+import { afterEach, vi } from "vitest";
+import { redigerMessage } from "@/lib/approche";
+
+describe("point de vue de la phrase de gain", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+  it("dit au rédacteur de retourner la phrase écrite pour le vendeur (« your » = le vendeur)", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "cle-de-test");
+    let consigne = "";
+    vi.stubGlobal("fetch", vi.fn(async (_u: string, init: RequestInit) => {
+      const corps = JSON.parse(String(init.body));
+      consigne = JSON.stringify(corps.system);
+      return new Response(JSON.stringify({ content: [{ type: "text", text: "Hello,\n\nI write in confidence for the owner of a business in your trade. You would gain its meat boxes and Christmas range for your customers.\n\nIf you would like the anonymous profile, simply reply \"yes\". The name is shared once a confidentiality agreement is signed.\n\nThe Shlomo team" }], stop_reason: "end_turn", usage: {} }), { status: 200, headers: { "content-type": "application/json" } });
+    }));
+    await redigerMessage({ repreneur: "[Buyer]", profil: "Same trade, elsewhere in the UK", raisons: [], interet: "It would gain your meat boxes and Christmas range.", interdits: [] });
+    expect(consigne).toMatch(/Turn it round for the reader/);
+    expect(consigne).toMatch(/You would gain its meat boxes/);
+  });
+});
