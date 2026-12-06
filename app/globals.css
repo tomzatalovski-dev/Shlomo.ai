@@ -1046,7 +1046,9 @@ a.lead:hover { border-color: var(--encre); }
 .lead .faute, .poste-outils .faute { color: var(--ambre); font-size: 12px; }
 @media (max-width: 820px) { .tablo { grid-template-columns: repeat(5, 78vw); scroll-snap-type: x mandatory; } .tablo-col { scroll-snap-align: start; } }
 .commande .resultat { max-width: none; }
-.tablo-plus { display: flex; flex-direction: column; gap: 10px; }
+.commande .actions { gap: 6px 20px; }
+.commande .actions .lien { min-height: 32px; }
+.commande .actions .lien.discret { color: var(--gris); }
 .tablo-plus summary { cursor: pointer; font-size: 13px; color: var(--gris); padding: 4px 2px; }
 .tablo-plus > .lead { margin-top: 10px; }
 .orpheline { display: flex; flex-direction: column; gap: 4px; padding-top: 14px; border-top: 1px solid var(--trait); font-size: 14px; overflow-wrap: anywhere; }

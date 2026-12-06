@@ -55,7 +55,10 @@ function CarteVendeur({ v, code }: { v: LeadVendeur; code: string }) {
       <small>{v.numero} · <a href={`/explore?q=${v.numero}`} target="_blank" rel="noreferrer">son rapport</a></small>
       <EtapeVendeur code={code} numero={v.numero} statut={v.statut} />
       <Reponse d={v.derniere} />
-      {v.statut === "a_repondu" && <span className="lead-geste">Lire sa réponse</span>}
+      {/* La réponse complète est dans la boîte de l'équipe : on donne de quoi y répondre plutôt qu'un geste sans issue. */}
+      {v.statut === "a_repondu" && (v.courriel
+        ? <a className="lead-geste" href={`mailto:${v.courriel}`}>Lui répondre</a>
+        : <span className="lead-geste">Lire sa réponse dans la boîte de l'équipe</span>)}
     </div>
   );
 }
@@ -113,7 +116,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const parVendeur = parColonne(centre.vendeurs, (x) => colonneVendeur(x.statut));
   for (const k of Object.keys(parVendeur) as (keyof typeof parVendeur)[]) parVendeur[k] = trier(parVendeur[k], (x) => x.statut === "a_repondu");
   const groupes = grouperParDossier(repreneurs.a_contacter).map((g) => <CarteGroupe key={g.dossier} g={g} code={code} envoiOuvert={envoiOuvert} />);
-  const choix = centre.repreneurs.filter((l) => colonneRepreneur(l) !== "termine").map((l) => ({ valeur: `${l.dossier}:${l.siren}`, nom: `${nomLisible(l.nom)} (pour ${nomLisible(l.dossier_nom)})` }));
+  // Les vrais dossiers d'abord dans la liste « De qui ? ».
+  const choix = [...centre.repreneurs].sort((x, y) => Number(leadReel(y)) - Number(leadReel(x))).filter((l) => colonneRepreneur(l) !== "termine").map((l) => ({ valeur: `${l.dossier}:${l.siren}`, nom: `${nomLisible(l.nom)} (pour ${nomLisible(l.dossier_nom)})` }));
 
   return cadre(
     <>
