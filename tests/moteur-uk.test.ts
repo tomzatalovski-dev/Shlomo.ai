@@ -398,3 +398,22 @@ describe("essais du 7 décembre 2026 sur trois secteurs", () => {
     expect(quintuple.raisons.join(" ")).toMatch(/more than five times higher than in 2024/);
   });
 });
+
+import { estimerAvecBenefice, lireMontant, valeurComptable } from "@/lib/estimation";
+describe("valeur quand le bénéfice n'est pas publié", () => {
+  it("lit un montant tapé à la main", () => {
+    expect(lireMontant("120,000")).toBe(120_000);
+    expect(lireMontant("£120k")).toBe(120_000);
+    expect(lireMontant("1.2m")).toBe(1_200_000);
+    expect(lireMontant("12")).toBeUndefined();
+    expect(lireMontant("abc")).toBeUndefined();
+  });
+  it("calcule la fourchette à partir du bénéfice saisi, marquée comme saisie", () => {
+    const v = estimerAvecBenefice(120_000);
+    expect(v).toMatchObject({ possible: true, bas: 480_000, haut: 960_000, saisi: true });
+  });
+  it("donne la valeur comptable seulement quand l'actif net est positif", () => {
+    expect(valeurComptable([{ annee: 2026, actifNet: 852_334 }])).toEqual({ montant: 852_334, annee: 2026 });
+    expect(valeurComptable([{ annee: 2025, actifNet: -1 }])).toBeUndefined();
+  });
+});

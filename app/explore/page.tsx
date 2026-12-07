@@ -10,7 +10,7 @@ import { Compteur, attendre, euros, useFile } from "@/app/composants/scene";
 import { Paiement } from "./Paiement";
 import { Garder } from "@/app/composants/Garder";
 import { BoutonRapport, Rapport, imprimerRapport } from "./Rapport";
-import { MULTIPLE_BAS, MULTIPLE_HAUT, estimer } from "@/lib/estimation";
+import { MULTIPLE_BAS, MULTIPLE_HAUT, estimer, estimerAvecBenefice, lireMontant, valeurComptable } from "@/lib/estimation";
 
 /**
  * Le parcours, sur le modèle d'Explee : une seule page, six étapes qui s'enchaînent sans un clic,
@@ -109,6 +109,8 @@ function Explore() {
   const [site, setSite] = useState<{ domaine: string; titre?: string; description?: string } | null>(null);
   const [resume, setResume] = useState<ResumeIA | null>(null);
   const [description, setDescription] = useState("");
+  // Le bénéfice que le dirigeant tape quand ses comptes ne le publient pas : reste dans la page, rien n'est envoyé.
+  const [beneficeTape, setBeneficeTape] = useState("");
   const [points, setPoints] = useState(0);
   const [tuiles, setTuiles] = useState(0);
   // Étape 2
@@ -352,7 +354,12 @@ function Explore() {
 
   const dernier = societe?.finances.at(-1);
   // Comme les concurrents (OffDeal, Baton), un ordre de grandeur dès la fiche : seulement quand les comptes publient un résultat.
-  const valeur = societe && !societe.horsParcours ? estimer(societe.finances) : null;
+  const valeurPubliee = societe && !societe.horsParcours ? estimer(societe.finances) : null;
+  // Sans résultat publié (le cas de presque toutes les petites sociétés britanniques), le dirigeant peut donner le sien.
+  const sansResultat = valeurPubliee?.possible === false && valeurPubliee.raison === "sans_comptes";
+  const montantTape = lireMontant(beneficeTape);
+  const valeur = sansResultat && montantTape ? estimerAvecBenefice(montantTape) : valeurPubliee;
+  const comptable = societe ? valeurComptable(societe.finances) : undefined;
   const n = liste?.length ?? 0;
   const nbDecideurs = Object.keys(decideurs).length;
   const totalMarche = (metier?.liste ?? []).reduce((s, m) => s + (m.total ?? 0), 0);
@@ -484,10 +491,26 @@ function Explore() {
                     <ul className="coches">{resume.pointsForts.slice(0, points).map((p) => <li key={p} className="apparait">{p}</li>)}</ul>
                   </div>
                 )}
-                {valeur?.possible && tuiles >= 4 && (
+                {valeur?.possible && !valeur.saisi && tuiles >= 4 && (
                   <div className="bloc-x apparait"><span className="etiquette">What it could be worth</span>
                     <p className="gros-x"><b>{euros(valeur.bas)} to {euros(valeur.haut)}</b></p>
                     <p className="gris-x">Average profit of {euros(valeur.resultatMoyen)} in your filed accounts ({valeur.annees.join(", ")}), multiplied by {MULTIPLE_BAS} to {MULTIPLE_HAUT}. A starting point, not a valuation: cash, debt and what you pay yourself are not counted, and you set your own price.</p>
+                  </div>
+                )}
+                {sansResultat && tuiles >= 4 && (
+                  <div className="bloc-x apparait"><span className="etiquette">What it could be worth</span>
+                    {comptable && <p className="texte-x">Book value in your {comptable.annee} accounts: <b>{euros(comptable.montant)}</b> of net assets. A profitable company usually sells for more than its book value.</p>}
+                    <p className="gris-x">Your filed accounts don&apos;t show your profit, so Shlomo can&apos;t work out a value from the register alone. Type your yearly profit before tax to see an order of magnitude. It stays on this page: nothing is saved or sent.</p>
+                    <form className="rappel" onSubmit={(e) => e.preventDefault()}>
+                      <input inputMode="decimal" aria-label="Yearly profit before tax, in pounds" placeholder="Yearly profit before tax, e.g. 120,000" value={beneficeTape} onChange={(e) => setBeneficeTape(e.target.value)} />
+                    </form>
+                    {beneficeTape.trim() && !montantTape && <p className="gris-x">Type an amount in pounds, for example 120,000 or 120k.</p>}
+                    {valeur?.possible && valeur.saisi && (
+                      <>
+                        <p className="gros-x"><b>{euros(valeur.bas)} to {euros(valeur.haut)}</b></p>
+                        <p className="gris-x">From the profit you typed ({euros(valeur.resultatMoyen)}), not checked by Shlomo, multiplied by {MULTIPLE_BAS} to {MULTIPLE_HAUT}. A starting point, not a valuation: cash, debt and what you pay yourself are not counted, and you set your own price.</p>
+                      </>
+                    )}
                   </div>
                 )}
               </div>

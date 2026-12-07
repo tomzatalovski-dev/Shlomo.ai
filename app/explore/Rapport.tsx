@@ -2,7 +2,7 @@
 
 import type { Metier, RepreneurMasque, ResumeIA, Societe, EvenementRepreneurs } from "@/lib/types";
 import type { Estimation } from "@/lib/estimation";
-import { MULTIPLE_BAS, MULTIPLE_HAUT } from "@/lib/estimation";
+import { MULTIPLE_BAS, MULTIPLE_HAUT, valeurComptable } from "@/lib/estimation";
 import { euros } from "@/app/composants/scene";
 import { direVille } from "@/lib/lieu";
 
@@ -63,6 +63,8 @@ export function BoutonRapport({ nom, discret = false }: { nom: string; discret?:
 
 export function Rapport(d: DonneesRapport) {
   const s = d.societe;
+  // La valeur comptable n'est montrée que là où aucun résultat n'est publié : un plancher, pas un prix.
+  const comptable = d.valeur?.possible && !d.valeur.saisi ? undefined : valeurComptable(s.finances);
   const dernier = s.finances.at(-1);
   const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const origine = typeof window !== "undefined" ? window.location.origin : "https://shlomo-ai.vercel.app";
@@ -98,11 +100,20 @@ export function Rapport(d: DonneesRapport) {
         ) : null}
       </section>
 
-      {d.valeur?.possible && (
+      {(d.valeur?.possible || comptable) && (
         <section>
           <h2>What it could be worth</h2>
-          <p className="rapport-gros">{euros(d.valeur.bas)} to {euros(d.valeur.haut)}</p>
-          <p className="rapport-note">Average profit of {euros(d.valeur.resultatMoyen)} in the filed accounts ({d.valeur.annees.join(", ")}), multiplied by {MULTIPLE_BAS} to {MULTIPLE_HAUT}. A starting point, not a valuation: cash, debt and what the owner pays themselves are not counted, and the owner sets the price.</p>
+          {d.valeur?.possible && <p className="rapport-gros">{euros(d.valeur.bas)} to {euros(d.valeur.haut)}</p>}
+          {d.valeur?.possible && (
+            <p className="rapport-note">
+              {d.valeur.saisi
+                ? `From the yearly profit typed by the owner (${euros(d.valeur.resultatMoyen)}), not checked against filed accounts, multiplied by ${MULTIPLE_BAS} to ${MULTIPLE_HAUT}.`
+                : `Average profit of ${euros(d.valeur.resultatMoyen)} in the filed accounts (${d.valeur.annees.join(", ")}), multiplied by ${MULTIPLE_BAS} to ${MULTIPLE_HAUT}.`}{" "}
+              A starting point, not a valuation: cash, debt and what the owner pays themselves are not counted, and the owner sets the price.
+            </p>
+          )}
+          {!d.valeur?.possible && comptable && <p className="rapport-note">The filed accounts don&apos;t show profit, so no value is worked out here.</p>}
+          {comptable && <p>Book value in the {comptable.annee} accounts: <b>{euros(comptable.montant)}</b> of net assets. A profitable company usually sells for more than its book value.</p>}
         </section>
       )}
 
