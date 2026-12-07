@@ -333,6 +333,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
             {autorise ? "Every message is reviewed by the Shlomo team before it goes out. Only you decide to share your name and to answer an offer." : "To start the approach, you will need to sign an engagement that authorises it."}
           </p>
           <p>
+            {suivi.mandat && <><a href={`/suivi/mandat?d=${encodeURIComponent(jeton)}`}>My signed mandate</a>{" · "}</>}
             {autorise && suivi.jeton_fiche && <><a href={`/fiche?f=${suivi.jeton_fiche}`} target="_blank" rel="noreferrer">Anonymous summary given to buyers</a>{" · "}</>}
             Keep the address of this page: it is your access.
           </p>
