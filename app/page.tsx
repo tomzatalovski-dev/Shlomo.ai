@@ -1,5 +1,13 @@
 import { Pied } from "./composants/Pied";
 import { Recherche } from "./composants/Recherche";
+/** Les craintes du dirigeant, auxquelles les meilleurs courtiers répondent dès l'accueil. Chaque réponse est vraie du code d'aujourd'hui. */
+const QUESTIONS: [string, string][] = [
+  ["Who finds out that I'm thinking of selling?", "No one, until you decide. Buyers are approached without your name or your town. Your name is only given to a buyer who has signed a confidentiality agreement, and only if you say yes."],
+  ["What if I'm not ready to sell?", "Your company profile and your list of buyers are free and commit you to nothing. Nothing is sent to anyone before you sign the mandate. You can leave your email and come back when the time is right."],
+  ["What if I already have a buyer in mind?", "The fee is only due on a sale to a buyer introduced by Shlomo. A sale to someone you found yourself costs you nothing. And you can strike any company off your list before it is contacted."],
+  ["How is Shlomo paid?", "5% of the sale price, with a minimum of £5,000, and only once the sale completes with a buyer Shlomo introduced. No upfront fee, no monthly retainer."],
+];
+
 export default function Accueil() {
   return (
     <div className="page">
@@ -9,10 +17,10 @@ export default function Accueil() {
 
       <main className="hero">
         <h1>
-          Your three best buyers. <span>Identified in minutes.</span>
+          Selling your business <span>has never been this simple.</span>
         </h1>
         <p className="sous">
-          Enter your website or your company number. Shlomo understands your business and finds who has a real reason to buy it, in front of you.
+          Enter your website or your company number. Shlomo finds the companies with a real reason to buy yours, in minutes, and does the legwork for you.
         </p>
 
         <Recherche />
@@ -79,6 +87,16 @@ export default function Accueil() {
               </ul>
             </div>
           </div>
+        </div>
+
+        <div className="bloc questions">
+          <h2>The questions owners ask first</h2>
+          {QUESTIONS.map(([q, r]) => (
+            <details key={q}>
+              <summary>{q}</summary>
+              <p>{r}</p>
+            </details>
+          ))}
         </div>
 
         <div className="bloc prix">

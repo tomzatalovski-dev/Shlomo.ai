@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { CandidatMasque, EvenementRepreneurs, RepreneurMasque, RepreneurRevele } from "@/lib/types";
 import { Avance, Compteur, attendre, useFile } from "@/app/composants/scene";
+import { Garder } from "@/app/composants/Garder";
 
 type Ligne = { texte: string; etat: "ok" | "alerte" };
 type Recent = CandidatMasque & { cle: number; libelle: string };
@@ -16,27 +17,6 @@ const INDICE: Record<"rachat" | "croissance" | "alerte", string> = {
 };
 
 const nombre = (n: number) => (n >= 10_000 ? "over 10,000" : n.toLocaleString("en-GB"));
-
-/** Pas prêt à signer : le dirigeant laisse son adresse, on garde le fil. */
-function Garder({ siren }: { siren: string }) {
-  const [courriel, setCourriel] = useState("");
-  const [etat, setEtat] = useState<"saisie" | "envoi" | "fait" | "rate">("saisie");
-  if (etat === "fait") return <p className="source">Noted. Your buyers will be waiting: come back whenever you like with your company number.</p>;
-  return (
-    <form className="garder" onSubmit={async (e) => {
-      e.preventDefault();
-      setEtat("envoi");
-      const rep = await fetch("/api/prospect", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ siren, courriel }) }).catch(() => null);
-      setEtat(rep?.ok ? "fait" : "rate");
-    }}>
-      <label htmlFor="rappel">Not ready to sign today? Leave your email and we'll keep your place.</label>
-      <span>
-        <input id="rappel" type="email" required autoComplete="email" placeholder="you@yourcompany.co.uk" value={courriel} onChange={(e) => setCourriel(e.target.value)} />
-        <button type="submit" className="lien" disabled={etat === "envoi"}>{etat === "envoi" ? "Sending…" : etat === "rate" ? "Try again" : "Keep my file"}</button>
-      </span>
-    </form>
-  );
-}
 
 function Repreneurs() {
   const parametres = useSearchParams();

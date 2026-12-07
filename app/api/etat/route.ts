@@ -1,8 +1,8 @@
-import { cleServeurValide, lireConsommations, lirePoste } from "@/lib/base";
+import { cleServeurValide, lireConsommations, lirePoste, sorteDeCleBase } from "@/lib/base";
 import { cout, PRIX } from "@/lib/compteur";
 import { courrielActif } from "@/lib/courriel";
 import { registreActif } from "@/lib/registre";
-import { coordonneesActives } from "@/lib/coordonnees";
+import { sonderCoordonnees } from "@/lib/coordonnees";
 import { iaActive, modeles, sonderModeleFin } from "@/lib/ia";
 
 export const runtime = "nodejs";
@@ -24,9 +24,10 @@ export async function GET(requete: Request) {
     prix: PRIX,
     ia: iaActive(),
     courriel: courrielActif(),
+    cle_base: sorteDeCleBase(),
     cle_serveur: !cle ? "absente" : (await cleServeurValide(cle)) ? "bonne" : "fausse",
     registre_uk: registreActif(),
-    coordonnees: coordonneesActives(),
+    coordonnees: await sonderCoordonnees(),
     modeles: modeles(),
     // Sur demande seulement (`&sonde=1`) : un appel minimal au modèle fin, pour savoir s'il répond à cette clé.
     modele_fin: new URL(requete.url).searchParams.get("sonde") === "1" ? await sonderModeleFin() : undefined,

@@ -107,6 +107,7 @@ Write in plain British English. Answer only with a JSON object:
    "questions": ["three questions at most that this buyer will probably ask, each with what the seller should prepare to answer it"],
    "aborder": ["three pieces of advice at most for the first meeting with this particular buyer, concrete"]}}
 Rules for "pour_le_repreneur": it is read BEFORE any confidentiality agreement. Never name the seller, its town, its postcode, its directors, its customers or its brands: write "this business". Its region is allowed. Stay factual: no investment advice, no superlatives, no "unique opportunity".
+Never recite the buyer's own figures to them (their turnover, growth, staff numbers, cash, profit) and never name a data provider about them: it reads as surveillance. Speak of what the business for sale would bring. Do not quote the seller's own website phrasing or anything that would let a web search find it.
 Rules for "pour_le_cedant": refer to the buyer in the third person ("they", "this company"). Attribute no intention that does not follow from an element provided; write "probably" or "could" for anything that is analysis.
 Never quote a SIC code: name the trade in everyday words. Do not repeat a line provided as it stands: link two elements.
 For "aborder": the meeting takes place AFTER the confidentiality agreement, when the buyer already knows the seller's name. The advice is about what to show, say and ask during the meeting, never about anonymity.

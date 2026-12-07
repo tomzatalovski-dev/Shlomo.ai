@@ -142,6 +142,14 @@ describe("repreneurs", () => {
     const direct = classer(vendeur, [{ profil: "national", societes: [geant] }], 10, new Set(["99999999"]));
     expect(direct[0].raisons[0]).toMatch(/^Direct competitor/);
   });
+  it("ne propose pas une filiale et sa maison mère comme deux repreneurs", () => {
+    const mere = soc("30000001", { nom: "FRAMPTONS GROUP HOLDINGS LIMITED" });
+    const fille = soc("30000002", { nom: "FRAMPTONS LIMITED", detenuePar: ["Framptons Group Holdings Limited"] });
+    const autre = soc("30000003", { nom: "OTHER FOODS LIMITED" });
+    const liste = classer(vendeur, [{ profil: "region", societes: [mere, fille, autre] }]);
+    expect(liste.map((r) => r.societe.siren).filter((n) => n === "30000001" || n === "30000002")).toHaveLength(1);
+    expect(liste.map((r) => r.societe.siren)).toContain("30000003");
+  });
   it("ne laisse sortir ni nom, ni numéro, ni ville, ni chiffre exact avant le mandat", () => {
     const riche = soc("20000007", { nom: "HALIFAX STAIRCASES LIMITED", ville: "Halifax", effectif: "96 employees", detenuePar: ["HALIFAX GROUP HOLDINGS LIMITED"], finances: [{ annee: 2025, actifNet: 1_339_966, tresorerie: 1_507_650, effectif: 96 }] });
     const texte = JSON.stringify(masquer(classer(vendeur, [{ profil: "region", societes: [riche] }])));

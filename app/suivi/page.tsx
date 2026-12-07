@@ -14,6 +14,7 @@ import { direCreneau } from "@/lib/creneaux";
 import { chercherSociete } from "@/lib/registre";
 import { estimer } from "@/lib/estimation";
 import { prioriteDe } from "@/lib/priorite";
+import { enAnglais } from "@/lib/journal";
 
 export const dynamic = "force-dynamic";
 // L'adresse de cette page contient le jeton secret du dossier : ni indexation, ni fuite vers d'autres sites.
@@ -127,7 +128,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
         <section className="tete">
           <p className="fil-tete">{nomLisible(suivi.societe.nom)}{suivi.mandat?.numero ? ` · engagement ${String(suivi.mandat.numero).padStart(4, "0")}` : ""}</p>
           <h1>{phrase}{suitePhrase.length > 0 && <span> {suitePhrase.join(" ")}</span>}</h1>
-          {autorise && <Direct faits={suivi.evenements.slice(0, 5).map((e) => ({ texte: e.texte, quand: heure(e.cree_le) }))} suite={prochaineEtape(suivi)} />}
+          {autorise && <Direct faits={suivi.evenements.slice(0, 5).map((e) => ({ texte: enAnglais(e.texte), quand: heure(e.cree_le) }))} suite={prochaineEtape(suivi)} />}
         </section>
 
         {(aDecider.length > 0 || offres.length > 0) && (
@@ -187,7 +188,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
               <details key={p.siren} id={`r-${p.siren}`} className="repreneur-piste" open={etape >= 3 && enCourse.filter((x) => etapeDe(x) >= 3).length === 1}>
                 <summary>
                   <span className="rang">{String(p.rang).padStart(2, "0")}</span>
-                  <span className="qui"><b>{nomLisible(p.nom)}</b><small>{[direVille(p.ville ?? undefined), p.effectif].filter(Boolean).join(" · ")}</small></span>
+                  <span className="qui"><b>{nomLisible(p.nom)}</b><small>{[direVille(p.ville ?? undefined), p.effectif && !/^0 employees?$/.test(p.effectif) ? p.effectif : null].filter(Boolean).join(" · ")}</small></span>
                   <span className="piste" role="img" aria-label={etape ? `Step ${etape} of 6: ${PISTE[etape - 1]}` : "Message in preparation"}>
                     {PISTE.map((nom, i) => <i key={nom} className={i < etape - 1 ? "fait" : i === etape - 1 ? "ici" : ""} />)}
                   </span>
@@ -306,12 +307,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
         <section className="journal-agents">
           <h2>Log</h2>
           <ol>
-            {suivi.evenements.slice(0, 6).map((e, i) => <li key={i}><time>{heure(e.cree_le)}</time><span>{e.texte}</span></li>)}
+            {suivi.evenements.slice(0, 6).map((e, i) => <li key={i}><time>{heure(e.cree_le)}</time><span>{enAnglais(e.texte)}</span></li>)}
           </ol>
           {suivi.evenements.length > 6 && (
             <details className="pli">
-              <summary>{suivi.evenements.length - 6} earlier lines</summary>
-              <ol>{suivi.evenements.slice(6).map((e, i) => <li key={i}><time>{heure(e.cree_le)}</time><span>{e.texte}</span></li>)}</ol>
+              <summary>{suivi.evenements.length - 6} earlier line{suivi.evenements.length - 6 > 1 ? "s" : ""}</summary>
+              <ol>{suivi.evenements.slice(6).map((e, i) => <li key={i}><time>{heure(e.cree_le)}</time><span>{enAnglais(e.texte)}</span></li>)}</ol>
             </details>
           )}
         </section>

@@ -11,6 +11,7 @@ import { lireMetiers } from "@/lib/metiers";
 import { RAISONS } from "@/lib/fiche";
 import { adresseDe, tropDappels } from "@/lib/limite";
 import { lireCarte, stripeActif } from "@/lib/stripe";
+import { evaluer, lireChangementsDeSiege } from "@/lib/securite";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,13 +40,20 @@ export async function POST(requete: Request) {
 
   try {
     // Avec Stripe branché, la signature passe par l'empreinte de carte, vérifiée ici auprès de Stripe. Rien n'est débité.
+    const fiche = await chercherSociete(saisie.siren);
+    if (!fiche) return refus("Companies House does not know this company.", 404);
+    // Agent de sécurité : le nom tapé doit être celui d'un dirigeant ou d'un propriétaire au registre, sinon rien n'est signé.
+    // Le contrôle daté est gardé dans le dossier ; ses alertes attendent un fondateur avant tout envoi.
+    const securite = evaluer({ signataire, courriel, site, societe: fiche, changementsDeSiege: await lireChangementsDeSiege(fiche.siren) });
+    if (securite.verdict === "refuse") {
+      console.info(`Mandat refusé par le contrôle de sécurité : ${fiche.siren}, ${securite.points.filter((p) => p.niveau === "bloquant").map((p) => p.code).join(", ")}`);
+      return refus(securite.motif!, 403);
+    }
     let carte: { client: string; moyen: string } | null = null;
     if (stripeActif()) {
       carte = typeof corps?.carte === "string" ? await lireCarte(corps.carte).catch(() => null) : null;
       if (!carte) return refus("Your card could not be confirmed. Nothing has been charged: please try again.", 402);
     }
-    const fiche = await chercherSociete(saisie.siren);
-    if (!fiche) return refus("Companies House does not know this company.", 404);
     // Même taille que celle de la recherche montrée au vendeur : la liste signée est celle qu'il a vue.
     const vendeur = avecTaille(fiche, lireTaille(corps?.taille));
 
@@ -73,6 +81,9 @@ export async function POST(requete: Request) {
         raison,
         // Empreinte de carte Stripe, sans prélèvement.
         ...(carte ? { carte } : {}),
+        // Contrôle de sécurité daté, tel qu'il a été fait à l'instant de la signature.
+        securite,
+        courriel_signature: courriel,
       },
       signataire,
       autorisation: corps?.autorisation === true,
@@ -82,7 +93,7 @@ export async function POST(requete: Request) {
     // L'adresse et le courriel ne conditionnent pas la signature : en cas d'échec, le vendeur garde son lien à l'écran.
     await fixerCourriel(jeton, courriel).catch(() => false);
     const suivi = `${new URL(requete.url).origin}/suivi?d=${jeton}`;
-    await envoyer(courriel, `Your Shlomo mandate for ${vendeur.nom}`, `Dear ${signataire},\n\nYour mandate is signed. Here is the link to your dashboard. Keep it: it is personal and opens your file.\n${suivi}\n\nWe first confirm that you are a director of the company. No message goes to a buyer before that check.`);
+    await envoyer(courriel, `Your Shlomo mandate for ${vendeur.nom}`, `Dear ${signataire},\n\nYour mandate is signed. Here is the link to your dashboard. Keep it: it is personal and opens your file.\n${suivi}\n\nYour name was checked against Companies House when you signed. One of our team still confirms that you are a director of the company: no message goes to a buyer before that check.`);
     return Response.json({ jeton });
   } catch (e) {
     if (e instanceof RegistreIndisponible) return refus(messageRegistre(e), 503);

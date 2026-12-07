@@ -51,6 +51,20 @@ async function appeler<T>(chemin: string, init?: RequestInit): Promise<T | null>
 }
 
 /**
+ * Vérifie la clé sans rien chercher : le solde de crédits du compte. Ne dépense aucun crédit et ne rend jamais la clé.
+ * « absente » sans clé, « refusée » si le service ne la reconnaît pas, sinon le nombre de crédits restants.
+ */
+export async function sonderCoordonnees(): Promise<"absente" | "refusée" | "injoignable" | { credits: number }> {
+  if (!coordonneesActives()) return "absente";
+  try {
+    const lu = await appeler<{ balance?: number }>("/account/credits");
+    return { credits: Number(lu?.balance ?? 0) };
+  } catch (e) {
+    return /\b(401|403)\b/.test(String(e)) ? "refusée" : "injoignable";
+  }
+}
+
+/**
  * Cherche l'adresse professionnelle d'une personne dans une société. La recherche du service dure de quelques secondes à une minute :
  * on attend au plus `attente` millisecondes, puis on rend ce qu'on a. Renvoie null sans clé ou si le nom ne se découpe pas.
  */
@@ -76,3 +90,7 @@ export async function chercherCoordonnees(personne: string, societe: string, sit
   }
   return {};
 }
+
+/** Une personne, pas une société : on ne cherche pas l'adresse d'une holding. */
+export const estUnePersonne = (nom: string) => !/\b(limited|ltd|plc|llp|holdings?|group|company|compagny|sas|sarl|b\.?v\.?|gmbh|inc|trust|partners)\b/i.test(nom) && nom.trim().split(/\s+/).length >= 2;
+

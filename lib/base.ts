@@ -1,5 +1,6 @@
 import type { BriefingRepreneur, BriefingVendeur, Briefings } from "./briefing";
 import type { Signal } from "./types";
+import type { ControleSecurite } from "./securite";
 /**
  * Mémoire du site : base Supabase, appelée uniquement depuis le serveur.
  * Aucune table n'est lisible directement. Tout passe par trois fonctions de la base,
@@ -8,15 +9,33 @@ import type { Signal } from "./types";
  */
 const URL_BASE = process.env.SUPABASE_URL ?? "https://ceapsneunznyyjplpgib.supabase.co";
 const CLE_PUBLIQUE = process.env.SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_b1biTFFj_MgHYopG9_U3Dw_-5iQnOns";
+/**
+ * Clé secrète du projet (sb_secret_…), réglée seulement dans Vercel. Quand elle est là, le serveur l'utilise et la base
+ * peut retirer aux visiteurs anonymes le droit d'appeler ses fonctions (migration 20261207_verrouiller_fonctions.sql).
+ * Sans elle, le site continue avec la clé publique.
+ */
+const SECRETE = (process.env.SUPABASE_SECRET_KEY ?? "").trim();
+const CLE = SECRETE || CLE_PUBLIQUE;
+
+/** Quelle clé le serveur utilise, sans jamais la montrer : « secrète », « publique » ou « inattendue » (une autre clé collée par erreur). */
+export function sorteDeCleBase(): "secrète" | "publique" | "inattendue" {
+  if (!SECRETE) return "publique";
+  return SECRETE.startsWith("sb_secret_") ? "secrète" : "inattendue";
+}
+let annoncee = false;
 
 export class BaseIndisponible extends Error {}
 
 async function appeler<T>(fonction: string, arguments_: Record<string, unknown>, delai = 10_000): Promise<T> {
+  if (!annoncee) {
+    annoncee = true;
+    console.info(`Base : clé ${sorteDeCleBase()}`);
+  }
   let rep: Response;
   try {
     rep = await fetch(`${URL_BASE}/rest/v1/rpc/${fonction}`, {
       method: "POST",
-      headers: { "content-type": "application/json", apikey: CLE_PUBLIQUE },
+      headers: { "content-type": "application/json", apikey: CLE },
       body: JSON.stringify(arguments_),
       signal: AbortSignal.timeout(delai),
       cache: "no-store",
@@ -195,7 +214,7 @@ export type DossierPoste = {
   signataire?: string | null;
   creneaux?: string[];
   documents?: number;
-  fiche: { ville?: string | null; effectif?: string | null; site?: string | null; activite?: string | null; region?: string | null } | null;
+  fiche: { ville?: string | null; effectif?: string | null; site?: string | null; activite?: string | null; region?: string | null; codeActivite?: string | null; raison?: string | null; securite?: ControleSecurite | null; courriel_signature?: string | null } | null;
   presentations: RepreneurPoste[];
   interets: { id: number; nom: string; societe?: string | null; contact: string; cree_le: string; siren?: string | null }[];
 };
@@ -529,4 +548,16 @@ export async function trierReponse(code: string, reponse: number, dossier: strin
   if (!jetonValide(code) || !Number.isInteger(reponse)) return false;
   if (dossier !== null && (!jetonValide(dossier) || !siren || !SIREN.test(siren))) return false;
   return appeler<boolean>("trier_reponse", { p_code: code, p_reponse: reponse, p_dossier: dossier, p_siren: siren });
+}
+
+/** Les décideurs dont l'adresse reste à chercher (une seule tentative chacun), lus avec la clé du serveur. */
+export type CoordonneesACherche = { dossier: string; siren: string; nom: string; decideur: string; site?: string | null };
+export async function coordonneesAChercher(cle: string, max = 6): Promise<CoordonneesACherche[]> {
+  return (await appeler<CoordonneesACherche[] | null>("coordonnees_a_chercher", { p_cle: cle, p_max: max })) ?? [];
+}
+
+/** Note le résultat d'une recherche d'adresse : trouvée, ou « introuvable » pour ne pas la refaire. */
+export async function noterCoordonneesCherchees(cle: string, dossier: string, siren: string, c: { courriel?: string; telephone?: string } | null): Promise<boolean> {
+  if (!jetonValide(dossier) || !SIREN.test(siren)) return false;
+  return (await appeler<boolean>("noter_coordonnees_cherchees", { p_cle: cle, p_dossier: dossier, p_siren: siren, p_courriel: c?.courriel ?? null, p_telephone: c?.telephone ?? null })) ?? false;
 }

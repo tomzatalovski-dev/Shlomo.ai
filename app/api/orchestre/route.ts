@@ -1,4 +1,5 @@
-import { BaseIndisponible, cleServeurValide, lireOrchestre, lirePoste, noterEnvoi } from "@/lib/base";
+import { BaseIndisponible, cleServeurValide, coordonneesAChercher, lireOrchestre, lirePoste, noterCoordonneesCherchees, noterEnvoi } from "@/lib/base";
+import { chercherCoordonnees, coordonneesActives, estUnePersonne } from "@/lib/coordonnees";
 import { courrielActif, envoyer } from "@/lib/courriel";
 import { composerRelance, destination, envoiReel, equipe, habillerEssai, lienCourt, relancesAuto } from "@/lib/envoi";
 import { adresseDeReponse } from "@/lib/reponses";
@@ -23,6 +24,8 @@ export async function GET(requete: Request) {
   try {
     if (!parPlanificateur && !(code && (await lirePoste(code)) !== null)) return Response.json({ erreur: "Accès refusé." }, { status: 401 });
     if (!cle || !(await cleServeurValide(cle))) return Response.json({ erreur: "La clé du serveur manque ou n'est pas la bonne." }, { status: 503 });
+    // D'abord, l'adresse des décideurs qui n'en ont pas : une seule tentative chacun, quelques-uns par tour.
+    const adresses = await chercherAdressesManquantes(cle);
     const dossiers = (await lireOrchestre(cle)) ?? [];
     const aFaire = decider(dossiers);
     const faites: AFaire[] = [];
@@ -45,8 +48,22 @@ export async function GET(requete: Request) {
     // Le courriel du matin ne part que par le planificateur : un tour lancé à la main se lit à l'écran.
     const resume = resumeDuJour(faites, restantes, `${url.origin}/poste`);
     const ecrit = parPlanificateur && resume && equipe() ? await envoyer(equipe(), resume.sujet, resume.texte) : false;
-    return Response.json({ dossiers: dossiers.length, faites, restantes, courriel_equipe: ecrit, reglages: { courriel: courrielActif(), equipe: Boolean(equipe()), envoi_reel: envoiReel(), relances_auto: relancesAuto(), planificateur: Boolean(secret) } });
+    return Response.json({ dossiers: dossiers.length, faites, restantes, courriel_equipe: ecrit, adresses, reglages: { courriel: courrielActif(), equipe: Boolean(equipe()), envoi_reel: envoiReel(), relances_auto: relancesAuto(), planificateur: Boolean(secret) } });
   } catch (e) {
     return Response.json({ erreur: "Le tour a échoué." }, { status: e instanceof BaseIndisponible ? 503 : 500 });
   }
+}
+
+/** Cherche, en parallèle et dans le temps du tour, l'adresse des décideurs sans adresse. Rend le nombre de tentatives et de trouvailles. */
+async function chercherAdressesManquantes(cle: string): Promise<{ cherchees: number; trouvees: number }> {
+  if (!coordonneesActives()) return { cherchees: 0, trouvees: 0 };
+  const liste = (await coordonneesAChercher(cle, 6).catch(() => [])).filter((x) => estUnePersonne(x.decideur));
+  const resultats = await Promise.all(liste.map(async (x) => {
+    const c = await chercherCoordonnees(x.decideur, x.nom, x.site, 50_000).catch(() => undefined);
+    // Une erreur du service n'est pas un « introuvable » : on retentera au prochain tour.
+    if (c === undefined) return false;
+    await noterCoordonneesCherchees(cle, x.dossier, x.siren, c).catch(() => false);
+    return Boolean(c?.courriel);
+  }));
+  return { cherchees: resultats.length, trouvees: resultats.filter(Boolean).length };
 }

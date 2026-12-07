@@ -7,7 +7,7 @@ export type Saisie =
   | { type: "invalide"; raison: string };
 
 /** `societe` vaut vrai quand le dirigeant inscrit au registre est lui-même une société. */
-export type Dirigeant = { nom: string; qualite?: string; societe?: boolean; siren?: string; anneeNaissance?: number; occupation?: string; /** Date de nomination (AAAA-MM-JJ). */ depuis?: string };
+export type Dirigeant = { nom: string; qualite?: string; societe?: boolean; siren?: string; anneeNaissance?: number; occupation?: string; /** Date de nomination (AAAA-MM-JJ). */ depuis?: string; /** Date de la vérification d'identité enregistrée par Companies House, si elle existe. */ identiteVerifiee?: string };
 
 /** Royaume-Uni : une personne qui déclare détenir une part de la société (registre des contrôles). `part` : 75, 50, 25, ou 0 sans part chiffrée. */
 export type Actionnaire = { nom: string; part: 0 | 25 | 50 | 75 };
@@ -20,6 +20,12 @@ export type Societe = {
   siren: string;
   nom: string;
   active: boolean;
+  /** Royaume-Uni : état au registre tel quel (active, dissolved, liquidation, administration…). */
+  statutRegistre?: string;
+  /** Royaume-Uni : la société a un historique de procédure collective. */
+  procedures?: boolean;
+  /** Royaume-Uni : comptes ou déclaration annuelle en retard. */
+  depotsEnRetard?: boolean;
   formeJuridique?: string;
   /** Si présent : cette structure ne se vend pas par ce parcours, et voici pourquoi. */
   horsParcours?: string;

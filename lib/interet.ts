@@ -45,9 +45,15 @@ export async function ecrireInteret(vendeur: ContexteVendeur, repreneur: Context
   });
   try {
     const phrase = (await ecrire(CONSIGNE, elements, 120))?.replace(/^["«\s]+|["»\s]+$/g, "") ?? "";
-    if (!interetAcceptable(phrase, repreneur, elements, `${vendeur.metiers.join(" ")} ${vendeur.site ?? ""}`)) return null;
+    if (!interetAcceptable(phrase, repreneur, elements, `${vendeur.metiers.join(" ")} ${vendeur.site ?? ""}`)) {
+      // Pour comprendre pourquoi un repreneur reste sans phrase : l'IA n'avait rien à dire, ou sa phrase a été refusée.
+      // Rien qui nomme le repreneur : seulement ce qu'on savait de lui et la raison du refus.
+      console.warn("Phrase d'intérêt absente :", JSON.stringify({ siteDuRepreneur: Boolean(repreneur.site), annonces: repreneur.annonces.length, raison: /^(nothing|rien)\b/i.test(phrase.trim()) || !phrase ? "rien_a_dire" : "refusee", longueur: phrase.length }));
+      return null;
+    }
     return /[.!?]$/.test(phrase) ? phrase : `${phrase}.`;
-  } catch {
+  } catch (e) {
+    console.warn("Phrase d'intérêt absente : appel au modèle en échec", e instanceof Error ? e.message : e);
     return null;
   }
 }
