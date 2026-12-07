@@ -1121,23 +1121,13 @@ a.lead:hover { border-color: var(--encre); }
 .cc3-action.bloque { font-weight: 400; color: var(--gris); }
 .cc3-bas { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 .cc3-bas .cc3-action { margin: 0; }
+.cc3-etape { margin-left: auto; }
 .cc3-etape select { margin-top: 0; text-align: right; border: 0; padding: 0; background: none; font-size: 12px; color: var(--gris); cursor: pointer; text-decoration: underline dotted; }
 .cc3-etape .faute { color: var(--ambre); font-size: 12px; }
 .cc3-plus summary { cursor: pointer; font-size: 13px; color: var(--gris); padding: 4px 2px; }
 .cc3-plus > .cc3-carte { margin-top: 10px; }
 .cc3-pied { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--trait); padding-top: 20px; }
 .cc3 .petit-champ { border: 1px solid var(--contour); border-radius: 10px; padding: 8px 12px; font-size: 14px; background: #fff; min-width: 260px; }
-
-/* Vue B : onglets en texte, cartes au même filet. */
-.cc3-onglets { display: flex; gap: 22px; align-items: baseline; border-bottom: 1px solid var(--trait); flex-wrap: wrap; }
-.cc3-onglets > a { padding: 0 0 10px; font-size: 15px; font-weight: 550; color: var(--gris); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.cc3-onglets > a.actif { color: var(--encre); border-bottom-color: var(--encre); }
-.cc3-onglets > a span { font-weight: 400; margin-left: 4px; }
-.cc3-filtres { margin-left: auto; display: flex; gap: 14px; font-size: 13px; }
-.cc3-filtres a { color: var(--gris); text-decoration: none; }
-.cc3-filtres a.actif { color: var(--encre); font-weight: 600; }
-.commande-b .tablo-col { background: transparent; padding: 0; }
-.commande-b .lead { border-radius: 12px; }
 
 @media (max-width: 900px) {
   .cc3-nav { margin-left: 0; width: 100%; gap: 18px; }
@@ -1150,5 +1140,4 @@ a.lead:hover { border-color: var(--encre); }
   .cc3-jour li > a { flex-wrap: wrap; gap: 2px 12px; }
   .cc3-jour li > a small { flex-basis: 100%; padding-left: 26px; }
   .cc3-jour li > a::after { display: none; }
-  .cc3-filtres { margin-left: 0; }
 }
