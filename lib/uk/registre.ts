@@ -1,4 +1,4 @@
-import type { Dirigeant, ExerciceFinancier, Societe } from "../types";
+import type { Actionnaire, Dirigeant, ExerciceFinancier, Societe } from "../types";
 import { direTypeComptes, lireComptes, tailleSelonComptes } from "./comptes";
 import { regionUK, zonePostale } from "./lieux";
 import { natureUK } from "./nature";
@@ -37,7 +37,7 @@ export type ProfilUK = {
   registered_office_address?: Adresse; accounts?: { last_accounts?: { type?: string; made_up_to?: string }; overdue?: boolean }; has_insolvency_history?: boolean; has_charges?: boolean;
   confirmation_statement?: { overdue?: boolean };
 };
-export type OfficierUK = { name: string; officer_role?: string; appointed_on?: string; resigned_on?: string; date_of_birth?: { month?: number; year?: number } };
+export type OfficierUK = { name: string; officer_role?: string; occupation?: string; appointed_on?: string; resigned_on?: string; date_of_birth?: { month?: number; year?: number } };
 export type ControleUK = { kind?: string; name?: string; notified_on?: string; ceased_on?: string; natures_of_control?: string[]; identification?: { registration_number?: string } };
 export type DepotUK = { category?: string; type?: string; date?: string; description?: string; description_values?: Record<string, string>; links?: { document_metadata?: string } };
 
@@ -55,15 +55,58 @@ const ROLES: Record<string, string> = { director: "Director", "corporate-directo
 export function dirigeantsUK(officiers: OfficierUK[]): Dirigeant[] {
   return officiers
     .filter((o) => !o.resigned_on && ROLES[o.officer_role ?? ""])
-    .map((o) => ({ nom: nomOfficier(o.name), qualite: ROLES[o.officer_role!], ...(/^corporate/.test(o.officer_role!) ? { societe: true } : {}), ...(o.date_of_birth?.year ? { anneeNaissance: o.date_of_birth.year } : {}) }));
+    .map((o) => ({
+      nom: nomOfficier(o.name),
+      qualite: ROLES[o.officer_role!],
+      ...(/^corporate/.test(o.officer_role!) ? { societe: true } : {}),
+      ...(o.date_of_birth?.year ? { anneeNaissance: o.date_of_birth.year } : {}),
+      ...(o.occupation ? { occupation: o.occupation } : {}),
+      ...(o.appointed_on ? { depuis: o.appointed_on } : {}),
+    }));
 }
 
+/** Part détenue, lue dans la nature du contrôle déclaré : 75 (75 à 100 %), 50 (plus de 50 %), 25 (plus de 25 %), 0 (influence sans part chiffrée). */
+export function partDeclaree(natures: string[] = []): 0 | 25 | 50 | 75 {
+  const t = natures.join(" ");
+  if (/75-to-100/.test(t)) return 75;
+  if (/50-to-75/.test(t)) return 50;
+  if (/25-to-50/.test(t)) return 25;
+  return 0;
+}
+
+/** « Mr John Michael Smith » s'écrit « John Michael Smith » : le titre ne dit rien du genre qu'on doive écrire. */
+export const sansTitre = (nom: string) => nom.replace(/^\s*(?:(?:mr|mrs|ms|miss|mx|dr|sir|dame|lord|lady|prof)\.?\s+)+/i, "").trim();
+
+/**
+ * Une société a-t-elle été rachetée ? Le contrôle d'une autre société, déclaré bien après la création, en est la trace.
+ * Le registre des contrôles n'existe que depuis avril 2016 : un contrôle notifié avant 2017 peut être bien plus ancien, on ne le compte pas.
+ * Une holding qui porte le même nom que la société est une réorganisation de ses propriétaires, pas un rachat.
+ */
+export function rachatDeclare(societe: { nom: string; creation?: string }, liste: ControleUK[]): Rachat | undefined {
+  const distinctifs = (n: string) => n.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((m) => m.length >= 4 && !/^(limited|group|holdings?|company|services|trading|international|investments?|bidco|topco|midco)$/.test(m));
+  const siens = new Set(distinctifs(societe.nom));
+  for (const c of liste) {
+    if (c.ceased_on || !/corporate-entity|legal-person/.test(c.kind ?? "") || !c.name || !c.notified_on) continue;
+    if (partDeclaree(c.natures_of_control) < 50) continue;
+    if (c.notified_on < "2017-01-01") continue;
+    if (societe.creation && Date.parse(c.notified_on) - Date.parse(societe.creation) < 365 * 86_400_000) continue;
+    if (distinctifs(c.name).some((m) => siens.has(m))) continue;
+    return { par: c.name, numero: numeroUK(c.identification?.registration_number ?? "") ?? undefined, le: c.notified_on };
+  }
+  return undefined;
+}
+
+export type Rachat = { par: string; numero?: string; le: string };
+
 /** Qui exerce aujourd'hui un contrôle déclaré : des sociétés (c'est une filiale) ou des personnes (ce sont les propriétaires). */
-export function controleUK(liste: ControleUK[]): { detenuePar: string[]; proprietaires: number } {
+export function controleUK(liste: ControleUK[]): { detenuePar: string[]; proprietaires: number; actionnaires: Actionnaire[] } {
   const actuels = liste.filter((c) => !c.ceased_on);
+  const personnes = actuels.filter((c) => /^individual/.test(c.kind ?? "") && c.name);
   return {
     detenuePar: actuels.filter((c) => /corporate-entity|legal-person/.test(c.kind ?? "") && c.name).map((c) => c.name!),
-    proprietaires: actuels.filter((c) => /^individual/.test(c.kind ?? "")).length,
+    proprietaires: personnes.length,
+    // Les propriétaires déclarés, de la plus grosse part à la plus petite : c'est le majoritaire qui dit oui à un rachat.
+    actionnaires: personnes.map((c) => ({ nom: sansTitre(c.name!), part: partDeclaree(c.natures_of_control) })).sort((a, b) => b.part - a.part),
   };
 }
 
@@ -83,8 +126,10 @@ export function versSociete(p: ProfilUK, plus: { officiers?: OfficierUK[]; contr
     anneeCreation: p.date_of_creation ? Number(p.date_of_creation.slice(0, 4)) : undefined,
     codeActivite: p.sic_codes?.[0],
     // L'effectif exact quand les comptes le donnent, sinon la borne que fixe la catégorie des comptes.
-    effectif: dernier?.effectif !== undefined ? `${dernier.effectif} employee${dernier.effectif === 1 ? "" : "s"}` : taille?.libelle,
-    anneeEffectif: dernier?.effectif !== undefined ? dernier.annee : undefined,
+    // « 0 employee » se lit dans les comptes d'une société où seuls les dirigeants travaillent, ou dont l'activité tourne ailleurs :
+    // l'écrire ferait fuir un repreneur sur un chiffre qui ne dit pas l'activité. On garde alors la catégorie des comptes.
+    effectif: dernier?.effectif ? `${dernier.effectif} employee${dernier.effectif === 1 ? "" : "s"}` : taille?.libelle,
+    anneeEffectif: dernier?.effectif ? dernier.annee : undefined,
     ville: a.locality,
     codePostal: a.postal_code,
     adresse: [a.address_line_1, a.address_line_2, a.locality, a.postal_code].filter(Boolean).join(", ") || undefined,
@@ -95,7 +140,11 @@ export function versSociete(p: ProfilUK, plus: { officiers?: OfficierUK[]; contr
     finances: plus.finances ?? [],
     source: SOURCE_UK,
     typeComptes: direTypeComptes(typeComptes),
-    ...(tenue ? { detenuePar: tenue.detenuePar, proprietaires: tenue.proprietaires } : {}),
+    ...(tenue ? { detenuePar: tenue.detenuePar, proprietaires: tenue.proprietaires, actionnaires: tenue.actionnaires } : {}),
+    ...(plus.controle ? (() => {
+      const rachat = rachatDeclare({ nom: p.company_name, creation: p.date_of_creation }, plus.controle);
+      return rachat ? { rachetee: rachat } : {};
+    })() : {}),
   };
 }
 

@@ -4,8 +4,8 @@ import { garderConcurrents, lireConcurrents, noterConsommation } from "@/lib/bas
 import { chercherConcurrents, relireConcurrents } from "@/lib/concurrents";
 import { chercherSociete, messageRegistre, RegistreIndisponible } from "@/lib/registre";
 import { libelleProfil, masquer, trouverRepreneurs } from "@/lib/repreneurs";
-import { choisirDecideur, nomLisible, redigerMessage } from "@/lib/approche";
-import { ecrireInteret } from "@/lib/interet";
+import { decideurDe, nomLisible, redigerMessage, sujetPremier } from "@/lib/approche";
+import { interetsPour } from "@/lib/interet";
 import { lireSite } from "@/lib/site";
 import { mesurer } from "@/lib/base";
 import { iaActive } from "@/lib/ia";
@@ -127,7 +127,9 @@ export async function GET(requete: Request) {
           const contexte = { metiers: metiers.filter((m) => m.lien === "meme" && m.libelle).map((m) => m.libelle), site: texteSite };
           // Pour chaque repreneur : ce qu'il a annoncé, puis une phrase d'analyse sans rien qui le nomme (rien si elle n'est pas
           // propre aux deux sociétés). Pour dire ce qu'il y gagnerait, il faut savoir ce qu'il fait : on lit son site quand la veille l'a trouvé.
-          const etudier = async (r: (typeof repreneurs)[number], rang: number, avecIndices: boolean) => {
+          // Deux temps : lire ce que chacun a annoncé et son site, puis écrire les phrases dans l'ordre du classement,
+          // chacune sachant ce qui a déjà été dit aux autres : pas deux fois la même phrase.
+          const lire = async (r: (typeof repreneurs)[number], rang: number, avecIndices: boolean) => {
             const veille = await veiller({ nom: r.societe.nom, siren: r.societe.siren, ville: r.societe.ville });
             if (veille) {
               pagesLues += veille.pages.length;
@@ -138,28 +140,35 @@ export async function GET(requete: Request) {
               }
             }
             const sonSite = veille?.site ? await lireSite(veille.site).catch(() => null) : null;
-            const interet = await ecrireInteret(contexte, {
-              site: sonSite ? [sonSite.titre, sonSite.description, sonSite.texte].filter(Boolean).join(" ") : undefined,
-              nom: r.societe.nom,
-              ville: r.societe.ville,
-              activite: r.metier?.libelle || undefined,
-              lien: libelleProfil(r.profil, r.metier),
-              effectif: r.societe.effectif,
-              raisons: r.raisons,
-              annonces: (veille?.signaux ?? []).filter((x) => x.genre !== "alerte").map((x) => x.texte),
-            });
-            if (interet) {
-              interets.set(rang, interet);
-              dire({ type: "interet", rang, texte: interet });
-            }
+            return { r, rang, veille, sonSite };
           };
-          await Promise.all(premiers.map((r, i) => etudier(r, i + 1, true)));
+          const contexteDe = ({ r, veille, sonSite }: Awaited<ReturnType<typeof lire>>) => ({
+            site: sonSite ? [sonSite.titre, sonSite.description, sonSite.texte].filter(Boolean).join(" ") : undefined,
+            nom: r.societe.nom,
+            ville: r.societe.ville,
+            activite: r.metier?.libelle || undefined,
+            lien: libelleProfil(r.profil, r.metier),
+            effectif: r.societe.effectif,
+            raisons: r.raisons,
+            annonces: (veille?.signaux ?? []).filter((x) => x.genre !== "alerte").map((x) => x.texte),
+          });
+          const ecrirePhrases = async (lus: Awaited<ReturnType<typeof lire>>[]) => {
+            const phrases = await interetsPour(contexte, lus.map(contexteDe), [...interets.values()]);
+            lus.forEach(({ rang }, i) => {
+              const texte = phrases[i];
+              if (!texte) return;
+              interets.set(rang, texte);
+              dire({ type: "interet", rang, texte });
+            });
+          };
+          const lusPremiers = await Promise.all(premiers.map((r, i) => lire(r, i + 1, true)));
+          await ecrirePhrases(lusPremiers);
           dire({ type: "veille_faite" });
-          // Les suivants, tous ensemble : sept études courtes en parallèle tiennent sous les limites du modèle.
           // Les suivants ne sont étudiés que si le site du vendeur est connu : sans lui, aucune phrase ne peut être écrite.
           const suivants = contexte.site && contexte.site.trim().length >= 80 ? repreneurs.slice(3) : [];
           if (suivants.length) dire({ type: "encours", texte: "What each of the others would gain by buying you" });
-          await Promise.all(suivants.map((r, i) => etudier(r, 4 + i, false)));
+          const lusSuivants = await Promise.all(suivants.map((r, i) => lire(r, 4 + i, false)));
+          await ecrirePhrases(lusSuivants);
           if (pagesLues) dire({ type: "journal", texte: `${pagesLues} web pages read about your ${3 + suivants.length} top-ranked buyers`, etat: "ok" });
         }
         // Lecture du dernier bilan des trois premiers : a-t-il de quoi payer ? Montants arrondis, rien qui nomme la société.
@@ -175,22 +184,24 @@ export async function GET(requete: Request) {
           const tete = repreneurs.slice(0, 5);
           let trouves = 0;
           tete.forEach((r, i) => {
-            const d = choisirDecideur(r.societe.dirigeants ?? []);
+            const d = decideurDe(r.societe);
             if (!d) return;
             trouves++;
-            dire({ type: "decideur", rang: i + 1, qualite: d.societe ? "Board of its parent company" : d.qualite ? nomLisible(d.qualite) : "Director" });
+            // Le vendeur voit pourquoi c'est cette personne (sa part du capital, sa fonction), jamais son nom avant le mandat.
+            dire({ type: "decideur", rang: i + 1, qualite: d.societe ? "Board of its parent company" : d.pourquoi ?? (d.qualite ? nomLisible(d.qualite) : "Director") });
           });
           dire({ type: "journal", texte: trouves ? `${trouves} decision maker${trouves > 1 ? "s" : ""} identified at Companies House` : "The register names no director for them: found after the mandate", etat: trouves ? "ok" : "alerte" });
 
           dire({ type: "encours", texte: "Writing the first approach to your top buyer" });
           const premier = repreneurs[0];
-          const decideur = choisirDecideur(premier.societe.dirigeants ?? []);
+          const decideur = decideurDe(premier.societe);
           // L'IA ne reçoit jamais le nom du repreneur ni celui de son dirigeant : seulement des repères à remplacer à l'écran.
           let texte = await redigerMessage({
             repreneur: "[Buyer]",
             decideur: decideur && !decideur.societe ? "[Director]" : undefined,
             profil: libelleProfil(premier.profil, premier.metier),
             effectifVendeur: vendeur.effectif,
+            metierVendeur: metiers.find((m) => m.lien === "meme" && m.libelle)?.libelle,
             raisons: premier.raisons,
             interet: interets.get(1),
             interdits: [vendeur.nom, vendeur.ville ?? ""].filter((x) => x.length >= 3),
@@ -200,7 +211,9 @@ export async function GET(requete: Request) {
           const mots = [...premier.societe.nom.split(/[\s.,&()-]+/), ...(decideur?.nom ?? "").split(/[\s,]+/)].filter((m) => m.length >= 4 && !generiques.test(m));
           for (const m of mots) texte = texte.replace(new RegExp(`\\b${m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), "[Buyer]");
           if (premier.societe.ville) texte = texte.replace(new RegExp(`\\b${premier.societe.ville.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), "your area");
-          dire({ type: "apercu", rang: 1, texte });
+          // L'objet est celui qui partira vraiment (même calcul qu'au poste), pour que l'aperçu ne mente pas.
+          const sujet = sujetPremier({ effectifVendeur: vendeur.effectif, metierVendeur: metiers.find((m) => m.lien === "meme" && m.libelle)?.libelle });
+          dire({ type: "apercu", rang: 1, texte, sujet });
           dire({ type: "journal", texte: "First approach written, ready to send once you sign", etat: "ok" });
         }
         await mesurer("repreneurs_vus", vendeur.siren);

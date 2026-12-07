@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { lireComptes, nombreIxbrl, tailleSelonComptes } from "@/lib/uk/comptes";
 import { regionUK, zonePostale } from "@/lib/uk/lieux";
 import { natureUK } from "@/lib/uk/nature";
-import { controleUK, dirigeantsUK, lireEvenement, nomOfficier, numeroUK, versSociete } from "@/lib/uk/registre";
+import { controleUK, dirigeantsUK, lireEvenement, nomOfficier, numeroUK, partDeclaree, rachatDeclare, sansTitre, versSociete } from "@/lib/uk/registre";
 
 // Construit sur le modèle d'un dépôt réel lu le 26 novembre 2026 (comptes abrégés d'une menuiserie de Leeds).
 const ctx = (id: string, corps: string) => `<xbrli:context id="${id}"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">05098701</xbrli:identifier>${corps.includes("segment") ? "<xbrli:segment><x/></xbrli:segment>" : ""}</xbrli:entity><xbrli:period>${corps.replace("segment", "")}</xbrli:period></xbrli:context>`;
@@ -63,11 +63,30 @@ describe("registre britannique", () => {
     ];
     expect(dirigeantsUK(officiers)).toEqual([{ nom: "Mark Ian Cockerham", qualite: "Director", anneeNaissance: 1963 }, { nom: "Matthew Harry Hill", qualite: "Director", anneeNaissance: 1970 }]);
     const controle = [{ kind: "corporate-entity-person-with-significant-control", name: "Sigma (Leeds) Holdings Limited", notified_on: "2026-07-10" }, { kind: "individual-person-with-significant-control", name: "Mr Mark Ian Cockerham", ceased_on: "2026-07-10" }];
-    expect(controleUK(controle)).toEqual({ detenuePar: ["Sigma (Leeds) Holdings Limited"], proprietaires: 0 });
+    expect(controleUK(controle)).toEqual({ detenuePar: ["Sigma (Leeds) Holdings Limited"], proprietaires: 0, actionnaires: [] });
     const s = versSociete({ company_name: "SIGMA (LEEDS) LIMITED", company_number: "05098701", company_status: "active", type: "ltd", date_of_creation: "2004-04-08", sic_codes: ["43320"], registered_office_address: { locality: "Leeds", postal_code: "LS12 6AB", address_line_1: "Unit 1" }, accounts: { last_accounts: { type: "unaudited-abridged" } } }, { officiers, controle, finances: lireComptes(depot) });
     expect(s).toMatchObject({ siren: "05098701", active: true, anneeCreation: 2004, codeActivite: "43320", effectif: "24 employees", anneeEffectif: 2025, ville: "Leeds", departement: "LS", region: "YH", trancheEffectif: "2", typeComptes: "Small company accounts (abridged)", detenuePar: ["Sigma (Leeds) Holdings Limited"], source: "Companies House" });
     expect(s.horsParcours).toBeUndefined();
+    // Une holding du même nom, posée au-dessus de la société par ses propriétaires, n'est pas un rachat.
+    expect(s.rachetee).toBeUndefined();
     expect(versSociete({ company_name: "X", company_number: "1", accounts: { last_accounts: { type: "micro-entity" } } }).effectif).toBe("Up to 10 employees");
+  });
+  it("lit qui détient la société, et si elle a été rachetée", () => {
+    expect(controleUK([
+      { kind: "individual-person-with-significant-control", name: "Mrs Anna Brown", natures_of_control: ["ownership-of-shares-25-to-50-percent"] },
+      { kind: "individual-person-with-significant-control", name: "Mr Mark Ian Cockerham", natures_of_control: ["ownership-of-shares-50-to-75-percent", "voting-rights-50-to-75-percent"] },
+    ]).actionnaires).toEqual([{ nom: "Mark Ian Cockerham", part: 50 }, { nom: "Anna Brown", part: 25 }]);
+    expect(sansTitre("Dr Mx Sam Lee")).toBe("Sam Lee");
+    expect(partDeclaree(["significant-influence-or-control"])).toBe(0);
+    const rachat = { kind: "corporate-entity-person-with-significant-control", name: "Northern Services Group Limited", notified_on: "2021-05-04", natures_of_control: ["ownership-of-shares-75-to-100-percent"], identification: { registration_number: "6123456" } };
+    expect(rachatDeclare({ nom: "SIGMA (LEEDS) LIMITED", creation: "2004-04-08" }, [rachat])).toEqual({ par: "Northern Services Group Limited", numero: "06123456", le: "2021-05-04" });
+    // Contrôle déclaré à l'ouverture du registre (2016) : il peut dater de bien avant, on ne le compte pas.
+    expect(rachatDeclare({ nom: "SIGMA (LEEDS) LIMITED", creation: "2004-04-08" }, [{ ...rachat, notified_on: "2016-06-30" }])).toBeUndefined();
+    // Société créée par le groupe lui-même, l'année du contrôle : ce n'est pas un rachat.
+    expect(rachatDeclare({ nom: "SIGMA (LEEDS) LIMITED", creation: "2021-01-10" }, [rachat])).toBeUndefined();
+    // Contrôle minoritaire ou terminé : pas un rachat.
+    expect(rachatDeclare({ nom: "SIGMA (LEEDS) LIMITED", creation: "2004-04-08" }, [{ ...rachat, natures_of_control: ["ownership-of-shares-25-to-50-percent"] }])).toBeUndefined();
+    expect(rachatDeclare({ nom: "SIGMA (LEEDS) LIMITED", creation: "2004-04-08" }, [{ ...rachat, ceased_on: "2024-01-01" }])).toBeUndefined();
   });
   it("lit les changements de contrôle dans l'historique", () => {
     expect(lireEvenement({ category: "persons-with-significant-control", type: "PSC02", date: "2026-07-28", description_values: { psc_name: "Sigma (Leeds) Holdings Limited" } })).toEqual({ date: "2026-07-28", genre: "controle", texte: "Sigma (Leeds) Holdings Limited took control" });

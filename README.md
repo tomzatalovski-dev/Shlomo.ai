@@ -118,3 +118,20 @@ Après la signature, `/atelier?d=<jeton>` montre trois agents qui préparent les
 - Négociateur (`lib/negociation/negociateur.ts`) : il ne reçoit jamais le nom du vendeur. La signature, posée par le code, dit que le message vient d'un assistant d'IA.
 - Banc d'essai (`/banc?c=<code de pilotage>`) : douze repreneurs simulés, sur un dossier fictif. Chaque conversation est enregistrée (`essais`) avec la version du manuel, les fautes tentées et arrêtées, le rendez-vous obtenu ou non, et la note d'un arbitre.
 - Limites : le repreneur, le négociateur et l'arbitre sont le même modèle ; les garde-fous reposent sur des motifs de texte et peuvent laisser passer une formulation imprévue. Le banc mesure la discipline, pas la réaction de vrais repreneurs.
+
+## Centre de commande des leads
+
+`/leads?c=<code de pilotage>` : tous les leads sur un seul écran, en cinq colonnes (À contacter, En attente, A répondu, Intéressé, Terminé). Un onglet pour les repreneurs, un pour les vendeurs suivis. Un clic sur un repreneur ouvre sa conversation dans le poste.
+
+Les réponses sont captées seules :
+
+1. Chaque message à un repreneur part avec une adresse de réponse propre à lui, `r-<code court>@<RECEPTION_DOMAINE>`.
+2. Le service Resend reçoit la réponse et prévient `/api/reponses` (appel signé, vérifié avec `RESEND_WEBHOOK_SECRET`).
+3. Le site lit le courriel, enlève l'historique cité, le classe (demande d'arrêt et absence par règles, le reste par l'IA : positive, question, refus, neutre) et la base fait avancer l'étape. Rien ne recule ; un refus ne ferme jamais une ligne dont l'accord de confidentialité est signé ; une demande d'arrêt inscrit la société sur la liste d'opposition.
+4. Si le repreneur n'a pas refusé, le négociateur prépare la réponse ; elle attend un clic dans le poste. Rien ne part seul.
+
+Un courriel dont l'expéditeur n'est pas reconnu attend en haut du centre de commande qu'on le range. Un expéditeur dont le domaine échoue au contrôle DMARC ne fait rien avancer seul.
+
+Réglages : `RECEPTION_DOMAINE` (domaine de réception activé dans Resend), `RESEND_WEBHOOK_SECRET` (secret du webhook `email.received` pointé sur `/api/reponses`). Sans eux, le centre de commande marche et le dit : les étapes avancent quand on colle une réponse dans le poste.
+
+Base : `supabase/migrations/20261203_centre_de_commande.sql` (tables `reponses_recues` et `vendeurs_suivis`, fonctions ajoutées ; aucune fonction existante n'est modifiée).

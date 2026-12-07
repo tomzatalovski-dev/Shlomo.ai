@@ -86,7 +86,7 @@ function Explore() {
   const parametres = useSearchParams();
   const q = parametres.get("q") ?? "";
   const siteDonne = parametres.get("site") ?? "";
-  const siteAGarder = siteDonne || (/\./.test(q) ? q : "");
+  const siteAGarder = siteDonne || (/\./.test(q) && !/\s/.test(q) ? q : "");
 
   const [actif, setActif] = useState(1);
   const [ouverts, setOuverts] = useState<Set<number>>(new Set());
@@ -118,6 +118,7 @@ function Explore() {
   // Étape 6
   const [apercu, setApercu] = useState("");
   const [apercuTexte, setApercuTexte] = useState("");
+  const [apercuSujet, setApercuSujet] = useState("");
 
   const [phase, setPhase] = useState<"analyse" | "decision" | "repreneurs" | "fini">("analyse");
   const [decide, setDecide] = useState<"moi" | "groupe" | null>(null);
@@ -294,6 +295,7 @@ function Explore() {
     } else if (e.type === "apercu") {
       aller(6);
       setApercu(e.texte);
+      if (e.sujet) setApercuSujet(e.sujet);
       for (let i = 0; i < e.texte.length; i += 3) {
         setApercuTexte(e.texte.slice(0, i + 3));
         await attendre(12);
@@ -411,8 +413,8 @@ function Explore() {
                 </a>
               ))}
               <form className="rappel" action="/explore" method="get">
-                <label className="cache" htmlFor="siren">Company number</label>
-                <input id="siren" name="q" placeholder="Company number, 8 characters" required />
+                <label className="cache" htmlFor="siren">Company name or number</label>
+                <input id="siren" name="q" placeholder="Company name or number" autoComplete="organization" required />
                 {siteAGarder && <input type="hidden" name="site" value={siteAGarder} />}
                 <button className="bouton" type="submit">Continue</button>
               </form>
@@ -439,6 +441,11 @@ function Explore() {
           {actif === 2 && tenuePar.length > 0 && decide !== "moi" && (
             <div className="carte-x apparait">
               <p className="texte-x"><b>Your company is controlled by {tenuePar.join(" and ")}.</b> {decide === "groupe" ? "The sale is then decided at group level: come back with their agreement, or start from the company that owns this one." : "Who decides to sell it?"}</p>
+              {decide === "groupe" && (
+                <div className="actions">
+                  {tenuePar.map((nom) => <a key={nom} className="bouton petit" href={`/explore?q=${encodeURIComponent(nom)}${suite}`}>Start from {nom}</a>)}
+                </div>
+              )}
               {decide === null && (
                 <div className="actions">
                   <button className="bouton petit" type="button" onClick={() => setDecide("moi")}>It's my own holding company, I decide</button>
@@ -481,7 +488,7 @@ function Explore() {
         {/* 4. Les repreneurs */}
         <Etape n={4} actif={actif} fige={Boolean(arret)} ouvert={ouverts.has(4)} basculer={() => basculer(4)} lignes={lignes[4] ?? []} attente={liste === null}
           resume={liste ? `${n} buyer${n > 1 ? "s" : ""} ranked out of ${nombre(examinees)} examined` : undefined}>
-          {liste && n === 0 && <div className="carte-x"><p className="texte-x">The register doesn't show an obvious buyer your size or larger yet. Give your website address at the start: Shlomo will also search related trades.</p></div>}
+          {liste && n === 0 && <div className="carte-x"><p className="texte-x">The register doesn't show an obvious buyer your size or larger yet.{site ? " Your trade and the related trades found from your website were both searched." : " Give your website address at the start: Shlomo will also search related trades."}</p>{!site && <a className="lien" href="/">Start again with my website</a>}</div>}
           {liste && n > 0 && (
             <div className="carte-x liste-repreneurs apparait">
               {liste.slice(0, visibles).map((r) => (
@@ -522,7 +529,7 @@ function Explore() {
           {apercu && (
             <div className="mail-x apparait">
               <div className="mail-x-ligne"><span>To</span><b>{decideurs[1] ? <><span className="flou">Firstname Lastname</span> · {decideurs[1]}</> : "The director of buyer 1"}</b></div>
-              <div className="mail-x-ligne"><span>Subj</span><b>A business in your trade</b></div>
+              <div className="mail-x-ligne"><span>Subj</span><b>{apercuSujet || "A business in your trade"}</b></div>
               <div className="mail-x-corps">{flouter(apercuTexte)}</div>
               <button type="button" className="mail-x-envoi" onClick={() => setPaiement(true)}>Sign the mandate &amp; send</button>
             </div>

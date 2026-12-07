@@ -145,7 +145,7 @@ export function Paiement(p: {
             <p className="surtitre-x">Free until the sale</p>
             <ul className="coches">
               <li>The names of your {p.acheteurs} buyers, unlocked now</li>
-              <li>Shlomo's agents start the approach today</li>
+              <li>Shlomo writes the approach to each buyer; nothing leaves without your yes</li>
               <li>You only say yes or no, to each buyer and each offer</li>
             </ul>
             <span className="etiquette">Ready for you right now</span>
@@ -190,7 +190,7 @@ export function Paiement(p: {
 
           <label className="case">
             <input type="checkbox" checked={accord} onChange={(e) => setAccord(e.target.checked)} disabled={etat !== "saisie"} />
-            <span>I am a director of {p.societe.nom}. I authorise Shlomo to approach buyers on its behalf, without naming it, and I accept the <button type="button" className="lien" onClick={() => setClauses((c) => !c)}>mandate</button>.</span>
+            <span>I am a director of {p.societe.nom.replace(/\.+$/, "")}. I authorise Shlomo to approach buyers on its behalf, without naming it, and I accept the <button type="button" className="lien" onClick={() => setClauses((c) => !c)}>mandate</button>.</span>
           </label>
           {clauses && (
             <ol className="clauses-x">

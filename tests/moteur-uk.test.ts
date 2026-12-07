@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { argumentsDuRegistre, composerArguments } from "@/lib/arguments";
 import { societesQuiDirigent } from "@/lib/filiale";
 import { direVille, nomLisible } from "@/lib/lieu";
-import { classer, effectifMasque, examiner, masquer, noter, rapportDeTaille, retenable, reveler, situer, trouverRepreneurs } from "@/lib/repreneurs";
+import { acheteurAvere, avecRachat, classer, effectifMasque, examiner, masquer, noter, ordonnerALire, rapportDeTaille, retenable, reveler, situer, trouverRepreneurs } from "@/lib/repreneurs";
 import { analyserSaisie } from "@/lib/saisie";
 import { avecTaille, ecartNet, lireTaille, rangDe, sansDateContraire, trancheDe } from "@/lib/taille";
 import { direBilanUK, environ } from "@/lib/uk/bilan";
@@ -33,7 +33,10 @@ describe("saisie", () => {
     expect(analyserSaisie("GB123456789")).toMatchObject({ type: "invalide", raison: expect.stringContaining("VAT") });
     expect(analyserSaisie("552 032 534")).toMatchObject({ type: "invalide", raison: expect.stringContaining("UK companies") });
     expect(analyserSaisie("12345").type).toBe("invalide");
-    expect(analyserSaisie("hello").type).toBe("invalide");
+    expect(analyserSaisie("hello")).toEqual({ type: "nom", nom: "hello" });
+    expect(analyserSaisie("  Fleek   Commerce Ltd ")).toEqual({ type: "nom", nom: "Fleek Commerce Ltd" });
+    expect(analyserSaisie("https://exemple/").type).toBe("invalide");
+    expect(analyserSaisie("a").type).toBe("invalide");
     expect(analyserSaisie("   ").type).toBe("invalide");
   });
 });
@@ -192,6 +195,30 @@ describe("trouverRepreneurs, registre simulé", () => {
     expect(appels.filter((a) => a.startsWith("/advanced-search")).some((a) => a.includes("location=Leeds") && a.includes("sic_codes=43320"))).toBe(true);
   });
 
+  it("fait remonter le groupe qui a déjà racheté une société du métier, à la place de sa filiale", async () => {
+    vi.stubEnv("COMPANIES_HOUSE_API_KEY", "cle-de-test");
+    vi.stubGlobal("fetch", vi.fn(async (adresse: string | URL) => {
+      const u = new URL(String(adresse));
+      const json = (corps: unknown, statut = 200) => new Response(JSON.stringify(corps), { status: statut, headers: { "content-type": "application/json" } });
+      if (u.pathname === "/advanced-search/companies") {
+        if (u.searchParams.get("size") === "1") return json({ hits: 328 });
+        return json({ hits: 2, items: [trouvee("11111111", "LS2 7EW"), trouvee("33333333", "B1 1AA")] });
+      }
+      if (u.pathname === "/company/11111111/persons-with-significant-control") {
+        return json({ items: [{ kind: "corporate-entity-person-with-significant-control", name: "NORTHERN BUILD GROUP LIMITED", notified_on: "2021-05-04", natures_of_control: ["ownership-of-shares-75-to-100-percent"], identification: { registration_number: "06123456" } }] });
+      }
+      if (u.pathname === "/company/06123456") return json({ ...profil("06123456", "HG1 1AA", "full"), company_name: "NORTHERN BUILD GROUP LIMITED", date_of_creation: "1990-01-01", sic_codes: ["70100"] });
+      const m = u.pathname.match(/^\/company\/(\d{8})(\/.*)?$/);
+      if (m && !m[2]) return types[m[1]] ? json(profil(m[1], ...types[m[1]])) : json({}, 404);
+      if (m) return json({ items: [] });
+      return json({}, 404);
+    }));
+    const { repreneurs } = await trouverRepreneurs(vendeur, undefined, undefined, undefined, undefined, 2026);
+    expect(repreneurs[0].societe.siren).toBe("06123456");
+    expect(repreneurs[0].raisons[0]).toBe("Has already bought a company in your trade (2021)");
+    expect(repreneurs.some((r) => r.societe.siren === "11111111")).toBe(false);
+  });
+
   it("le dit quand la clé du registre manque, au lieu de rendre une liste vide", async () => {
     vi.stubEnv("COMPANIES_HOUSE_API_KEY", "");
     await expect(trouverRepreneurs(vendeur)).rejects.toBeDefined();
@@ -232,7 +259,7 @@ describe("fiche du vendeur", () => {
 
 import { choisirSociete } from "@/lib/identite";
 import { siteConfirme } from "@/lib/enquete";
-import { raisonsUtiles } from "@/lib/approche";
+import { raisonDeLuiEcrire, raisonsUtiles } from "@/lib/approche";
 import { confirmeParLeSite, lireReponse } from "@/lib/retrouver";
 import { memeGroupe } from "@/lib/repreneurs";
 import { pagesLegales } from "@/lib/site";
@@ -300,8 +327,27 @@ describe("ce que Shlomo ne traite pas", () => {
     expect(memeGroupe(groupe, soc("2", { detenuePar: ["OTHER HOLDINGS LIMITED"] }))).toBe(false);
     expect(retenable(groupe, soc("2", { detenuePar: ["SIGMA (LEEDS) HOLDINGS LIMITED"] }))).toBe(false);
   });
-  it("ne met pas dans un premier message une raison qui ne donne pas envie d'acheter", () => {
-    expect(raisonsUtiles(["Trading for 99 years", "Growing: net assets up 30% since 2024", "Part of a group", "Similar in size to you, by the accounts it files", "Over £1m of cash in the bank"])).toEqual(["Growing: net assets up 30% since 2024", "Over £1m of cash in the bank"]);
+  it("lit d'abord les noms de groupe, puis toutes les tranches d'âge, et plus seulement les plus anciennes", () => {
+    const meme = { code: "43320", libelle: "", lien: "meme" as const };
+    const t = (n: string, annee: number, nom = `CO ${n} LTD`, profil: "departement" | "national" = "departement") => ({ societe: soc(n, { nom, anneeCreation: annee }), profil, metier: meme });
+    const lu = ordonnerALire([t("1", 1960), t("2", 1970), t("3", 2019), t("4", 2010), t("5", 1980, "SMITH GROUP LTD"), t("6", 1950, "CO 6 LTD", "national")], 2026);
+    expect(lu.map((x) => x.societe.siren)).toEqual(["5", "3", "4", "1", "2", "6"]);
+  });
+  it("tient pour acheteur avéré un groupe plus ancien que son rachat, pas une holding posée l'année même", () => {
+    expect(acheteurAvere(soc("9", { anneeCreation: 1990 }), "2021-05-04")).toBe(true);
+    expect(acheteurAvere(soc("9", { anneeCreation: 2021 }), "2021-05-04")).toBe(false);
+    expect(acheteurAvere(soc("9", { nom: "ACME BIDCO LIMITED", anneeCreation: 2021 }), "2021-05-04")).toBe(true);
+    const r = avecRachat(noter(vendeur, soc("9"), "region"), 2021);
+    expect(r.raisons[0]).toBe("Has already bought a company in your trade (2021)");
+  });
+  it("ne récite pas au repreneur ses propres comptes dans un premier message", () => {
+    expect(raisonsUtiles(["Trading for 99 years", "Growing: net assets up 30% since 2024", "Part of a group", "Similar in size to you, by the accounts it files", "Over £1m of cash in the bank"])).toEqual([]);
+    expect(raisonsUtiles(["Over £1m of cash in the bank", "Has already bought a company in your trade (2021)"])).toEqual(["Has already bought a company in your trade (2021)"]);
+    expect(raisonsUtiles(["Direct competitor: does the same work as you, according to the web", "Profit reported in 2025"])).toEqual(["Direct competitor: does the same work as you, according to the web"]);
+    // Au même métier, « il fait le même travail » redirait la première phrase : on ne le dit qu'à un métier voisin. Un rachat passé se dit toujours, et d'abord.
+    expect(raisonDeLuiEcrire({ raisons: ["Direct competitor: does the same work as you, according to the web"], profil: "Same trade, elsewhere in the UK" })).toBeNull();
+    expect(raisonDeLuiEcrire({ raisons: ["Direct competitor: does the same work as you, according to the web"], profil: "Related trade, your region" })).toMatch(/same work/);
+    expect(raisonDeLuiEcrire({ raisons: ["Direct competitor: does the same work as you, according to the web", "Has already bought a company in your trade (2022)"], profil: "Same trade, your area" })).toMatch(/already taken over/);
   });
 });
 

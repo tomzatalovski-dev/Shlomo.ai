@@ -485,3 +485,48 @@ export async function trouverAccord(codeCourt: string): Promise<string | null> {
   if (!/^[0-9a-f]{12}$/.test(codeCourt)) return null;
   return appeler<string | null>("trouver_accord", { p_code_court: codeCourt });
 }
+
+/** Ce que la base a fait d'un courriel reçu : à qui elle l'a rattaché, et l'étape avant et après. */
+export type CourrielRange =
+  | { deja: true }
+  | { id: number; genre: "repreneur"; dossier: string; siren: string; nom: string; jeton_accord: string; essai: boolean; avant: StatutPresentation; apres: StatutPresentation }
+  | { id: number; genre: "vendeur"; numero: string; nom: string; avant: string; apres: string }
+  | { id: number; genre: "inconnu" };
+
+/** Enregistre un courriel reçu, déjà classé. Lu avec la clé du serveur seulement. */
+export async function recevoirCourriel(cle: string, c: { id: string; de: string; sujet: string; texte: string; codeCourt: string | null; classement: string; resume: string }): Promise<CourrielRange | null> {
+  return appeler<CourrielRange | null>("recevoir_courriel", { p_cle: cle, p_courriel_id: c.id, p_de: c.de, p_sujet: c.sujet, p_texte: c.texte, p_code_court: c.codeCourt ?? "", p_classement: c.classement, p_resume: c.resume });
+}
+
+export async function lireDossierServeur(cle: string, dossier: string): Promise<DossierPoste | null> {
+  if (!jetonValide(dossier)) return null;
+  return appeler<DossierPoste | null>("lire_dossier_serveur", { p_cle: cle, p_dossier: dossier });
+}
+
+export async function proposerReponseServeur(cle: string, dossier: string, siren: string, r: { texte: string; situation: string; lecture: string; version: string; fautes: unknown[]; repli: boolean }): Promise<number | null> {
+  if (!jetonValide(dossier) || !SIREN.test(siren)) return null;
+  return appeler<number | null>("proposer_reponse_serveur", { p_cle: cle, p_dossier: dossier, p_siren: siren, p_texte: r.texte, p_situation: r.situation, p_lecture: r.lecture, p_version: r.version, p_fautes: r.fautes, p_repli: r.repli });
+}
+
+/** Tous les leads, pour le centre de commande. Null si le code de pilotage est faux. */
+export async function lireCentre(code: string): Promise<import("./centre").Centre | null> {
+  if (!jetonValide(code)) return null;
+  return appeler("lire_centre", { p_code: code });
+}
+
+export async function suivreVendeur(code: string, v: { numero: string; nom: string; courriel?: string; note?: string }): Promise<boolean> {
+  if (!jetonValide(code) || !SIREN.test(v.numero)) return false;
+  return appeler<boolean>("suivre_vendeur", { p_code: code, p_numero: v.numero, p_nom: v.nom, p_courriel: v.courriel ?? "", p_note: v.note ?? "" });
+}
+
+export async function changerStatutVendeur(code: string, numero: string, statut: string): Promise<boolean> {
+  if (!jetonValide(code) || !SIREN.test(numero)) return false;
+  return appeler<boolean>("changer_statut_vendeur", { p_code: code, p_numero: numero, p_statut: statut });
+}
+
+/** Rattache une réponse orpheline à un repreneur, ou l'écarte (dossier null). */
+export async function trierReponse(code: string, reponse: number, dossier: string | null, siren: string | null): Promise<boolean> {
+  if (!jetonValide(code) || !Number.isInteger(reponse)) return false;
+  if (dossier !== null && (!jetonValide(dossier) || !siren || !SIREN.test(siren))) return false;
+  return appeler<boolean>("trier_reponse", { p_code: code, p_reponse: reponse, p_dossier: dossier, p_siren: siren });
+}

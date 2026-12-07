@@ -1,6 +1,7 @@
 import { BaseIndisponible, cleServeurValide, lireOrchestre, lirePoste, noterEnvoi } from "@/lib/base";
 import { courrielActif, envoyer } from "@/lib/courriel";
 import { composerRelance, destination, envoiReel, equipe, habillerEssai, lienCourt, relancesAuto } from "@/lib/envoi";
+import { adresseDeReponse } from "@/lib/reponses";
 import { decider, estRelance, resumeDuJour, type AFaire } from "@/lib/orchestre";
 
 export const runtime = "nodejs";
@@ -37,7 +38,7 @@ export async function GET(requete: Request) {
       if ("refus" in dest) { restantes.push(d.essai ? x : { ...x, action: "saisir_adresse" }); continue; }
       const m = composerRelance(x.action === "relance_1" ? 1 : 2, { decideur: p.decideur, premierLe: p.premier_le, lien: lienCourt(url.origin, p.code_court) });
       const part = dest.essai ? habillerEssai(m, p.nom, p.courriel) : m;
-      if ((await envoyer(dest.a, part.sujet, part.texte)) && (await noterEnvoi(cle, d.id, p.siren, { genre: "relance", destinataire: dest.a, essai: dest.essai, texte: m.texte }))) faites.push(x);
+      if ((await envoyer(dest.a, part.sujet, part.texte, adresseDeReponse(p.code_court))) && (await noterEnvoi(cle, d.id, p.siren, { genre: "relance", destinataire: dest.a, essai: dest.essai, texte: m.texte }))) faites.push(x);
       else restantes.push(x);
     }
 

@@ -1,11 +1,16 @@
+import type { Exploitant } from "./exploitant";
 /** Ce que l'utilisateur a saisi, une fois compris. */
 export type Saisie =
   | { type: "siren"; siren: string }
+  | { type: "nom"; nom: string }
   | { type: "site"; domaine: string; url: string }
   | { type: "invalide"; raison: string };
 
 /** `societe` vaut vrai quand le dirigeant inscrit au registre est lui-même une société. */
-export type Dirigeant = { nom: string; qualite?: string; societe?: boolean; siren?: string; anneeNaissance?: number };
+export type Dirigeant = { nom: string; qualite?: string; societe?: boolean; siren?: string; anneeNaissance?: number; occupation?: string; /** Date de nomination (AAAA-MM-JJ). */ depuis?: string };
+
+/** Royaume-Uni : une personne qui déclare détenir une part de la société (registre des contrôles). `part` : 75, 50, 25, ou 0 sans part chiffrée. */
+export type Actionnaire = { nom: string; part: 0 | 25 | 50 | 75 };
 
 /** `actifNet`, `tresorerie` et `effectif` viennent des comptes britanniques, qui donnent le bilan plus souvent que le résultat. */
 export type ExerciceFinancier = { annee: number; chiffreAffaires?: number; resultat?: number; actifNet?: number; tresorerie?: number; effectif?: number };
@@ -44,6 +49,10 @@ export type Societe = {
   detenuePar?: string[];
   /** Royaume-Uni : nombre de personnes physiques qui exercent un contrôle déclaré. */
   proprietaires?: number;
+  /** Royaume-Uni : les personnes qui détiennent la société, de la plus grosse part à la plus petite. */
+  actionnaires?: Actionnaire[];
+  /** Royaume-Uni : la société a été rachetée par une autre société, d'après le registre des contrôles (date de la prise de contrôle). */
+  rachetee?: { par: string; numero?: string; le: string };
   /** Taille de l'équipe que le vendeur a retenue sur sa fiche, quand elle remplace celle des comptes. */
   effectifRetenu?: number;
 };
@@ -125,7 +134,7 @@ export type EvenementRepreneurs =
   /** Le décideur d'un repreneur, réduit à sa fonction : son nom ne sort qu'après le mandat. */
   | { type: "decideur"; rang: number; qualite: string }
   /** Le premier message au repreneur n° 1, écrit sans son nom ni celui de son dirigeant : ils sont remplacés par [Buyer] et [Director]. */
-  | { type: "apercu"; rang: number; texte: string }
+  | { type: "apercu"; rang: number; texte: string; sujet?: string }
   | { type: "erreur"; message: string }
   | { type: "fin" };
 
@@ -137,6 +146,8 @@ export type LectureSite = {
   sirenTrouve?: string;
   /** Texte brut du site, tronqué. Reste côté serveur. */
   texte: string;
+  /** Les sociétés que les pages légales du site désignent comme son exploitant (« Fleek Commerce Inc. »). */
+  exploitants?: Exploitant[];
 };
 
 export type ResumeIA = {

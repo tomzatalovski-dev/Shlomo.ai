@@ -1,6 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { numeroUK } from "./uk/registre";
+import { lireExploitants } from "./exploitant";
 import type { LectureSite } from "./types";
 
 const AGENT = "ShlomoBot/0.1 (lecture ponctuelle a la demande du dirigeant)";
@@ -74,13 +75,25 @@ export function lectureInterdite(robots: string): boolean {
   return false;
 }
 
+const ENTITES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…", pound: "£", euro: "€", copy: "©", reg: "®", trade: "™" };
+
+/** Rend lisibles les entités HTML (« Rowland&#x27;s », « Kitchens &amp; Bathrooms ») : sans cela, le nom lu sur le site ne correspond plus au registre. */
+export function decoderEntites(texte: string): string {
+  return texte.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (tout, e: string) => {
+    if (e[0] === "#") {
+      const code = e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : " ";
+    }
+    return ENTITES[e.toLowerCase()] ?? " ";
+  });
+}
+
 export function texteBrut(html: string): string {
-  return html
-    .replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&#?\w+;/g, " ")
+  return decoderEntites(
+    html
+      .replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<[^>]+>/g, " "),
+  )
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -102,8 +115,20 @@ export function extraireSiren(texte: string): string | undefined {
 
 function balise(html: string, motif: RegExp): string | undefined {
   const m = html.match(motif);
-  const v = m?.[1]?.replace(/\s+/g, " ").trim();
+  // Le dernier groupe capturé est la valeur : selon le guillemet employé, c'est l'un ou l'autre.
+  const brut = m ? [...m].slice(1).reverse().find((x) => x !== undefined && !/^["']$/.test(x)) : undefined;
+  const v = brut !== undefined ? decoderEntites(brut).replace(/\s+/g, " ").trim() : undefined;
   return v ? v.slice(0, 300) : undefined;
+}
+
+/** La description que le site donne de lui-même (balise meta), décodée. */
+export function lireDescription(accueil: string): string | undefined {
+  return (
+      // Une valeur ne sort jamais de sa balise : entre guillemets doubles, pas de guillemet double ; entre simples, pas de simple.
+      balise(accueil, /<meta[^>]+name=["']description["'][^>]+content=(?:"([^"]*)"|'([^']*)')/i) ??
+      balise(accueil, /<meta\s+content=(?:"([^"]*)"|'([^']*)')[^>]*name=["']description["']/i) ??
+      balise(accueil, /<meta[^>]+property=["']og:description["'][^>]+content=(?:"([^"]*)"|'([^']*)')/i)
+  );
 }
 
 /** Texte d'une page publique, pour relire un fait à sa source. Mêmes garde-fous que la lecture d'un site. Null si illisible. */
@@ -151,6 +176,8 @@ export async function lireSite(domaine: string): Promise<LectureSite | null> {
 
   const pagesLues = ["/"];
   let texte = texteBrut(accueil);
+  // Le nom légal est cherché dans le texte entier de chaque page, avant toute coupe : il est souvent loin dans les conditions.
+  let textesEntiers = texte;
   let sirenTrouve = extraireSiren(texte);
 
   if (!sirenTrouve) {
@@ -162,15 +189,21 @@ export async function lireSite(domaine: string): Promise<LectureSite | null> {
       pagesLues.push(`/${chemins[i]}`);
       const t = texteBrut(page);
       sirenTrouve ??= extraireSiren(t);
+      textesEntiers += " " + t;
       // Le texte de la fiche vient surtout de l'accueil : des pages légales, on ne garde que le début, où figurent le nom et l'adresse.
       texte += " " + t.slice(0, 6000);
     });
   }
 
+  const exploitants = lireExploitants(textesEntiers);
+  // L'IA qui lit le nom ne voit que le début du texte : le nom légal trouvé lui est donné en tête.
+  if (exploitants.length) texte = `Legal entity named on the website: ${exploitants.map((e) => e.nom).join("; ")}. ${texte}`;
+
   return {
     domaine,
+    exploitants,
     titre: balise(accueil, /<title[^>]*>([\s\S]*?)<\/title>/i),
-    description: balise(accueil, /<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i),
+    description: lireDescription(accueil),
     pagesLues,
     sirenTrouve,
     texte: texte.slice(0, 8000),

@@ -18,7 +18,7 @@ export function luhnValide(chiffres: string): boolean {
 const DOMAINE = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
 
 /**
- * Comprend la saisie unique de la page d'accueil : un numéro de société britannique (huit caractères, « 05098701 » ou « SC123456 »), ou un site.
+ * Comprend la saisie unique de la page d'accueil : un numéro de société britannique (huit caractères, « 05098701 » ou « SC123456 »), un site, ou un nom de société.
  * Le numéro est rangé dans le champ `siren`, qui sert de clé à tout le parcours.
  */
 export function analyserSaisie(brut: string): Saisie {
@@ -51,5 +51,10 @@ export function analyserSaisie(brut: string): Saisie {
   if (DOMAINE.test(domaine)) {
     return { type: "site", domaine, url: `https://${domaine}/` };
   }
-  return { type: "invalide", raison: "I couldn't read that as a website or a company number." };
+  // Ni site ni numéro : un nom de société. Le registre se cherche aussi par nom, et le vendeur choisit la sienne.
+  const nom = texte.replace(/\s+/g, " ");
+  if (!/[@/\\<>]/.test(nom) && !/^https?:/i.test(nom) && (nom.match(/[a-z]/gi) ?? []).length >= 2 && nom.length <= 120) {
+    return { type: "nom", nom };
+  }
+  return { type: "invalide", raison: "I couldn't read that as a website, a company number or a company name." };
 }

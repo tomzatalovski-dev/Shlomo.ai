@@ -191,6 +191,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
         <h1>Poste de négociation.</h1>
         <p className="sous">Un dossier par vendeur, une ligne par repreneur. Collez une réponse reçue : le négociateur la lit, la classe et propose la suite. Vous envoyez, puis vous le notez ; le suivi du vendeur se met à jour seul.</p>
         <div className="actions">
+          <a className="lien" href={`/leads?c=${code}`}>Centre de commande</a>
           <a className="lien" href={`/banc?c=${code}`}>Banc d'essai du négociateur</a>
           <a className="lien" href={`/pilotage?c=${code}`}>Pilotage</a>
           <Purge code={code} />
