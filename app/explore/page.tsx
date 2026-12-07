@@ -662,6 +662,7 @@ function Explore() {
           decideurs={nbDecideurs}
           approche={Boolean(apercu)}
           rachats={Object.values(indices).filter((g) => g.includes("rachat") && !g.includes("alerte")).length}
+          apercu={liste.slice(0, 3).map((r) => ({ rang: r.rang, titre: bilans[r.rang]?.titre ?? r.raison, detail: r.details[0], score: r.score, decideur: decideurs[r.rang] }))}
           mandat={{ metiers: JSON.stringify(metier?.liste.map(({ code, libelle, lien }) => ({ code, libelle, lien })) ?? []), site: site?.domaine ?? "", taille: annonce ? String(annonce) : "" }}
           fermer={() => setPaiement(false)}
           rapport={fini ? () => imprimerRapport(societe.nom) : undefined}
