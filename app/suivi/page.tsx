@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { BaseIndisponible, lireSuivi, lireTravail, type Presentation, type StatutPresentation, type Travail } from "@/lib/base";
 import { PISTE, direEtape, etapeDe, horsCourse, phraseEtat, prochaineEtape } from "@/lib/parcours";
 import Direct from "./Direct";
+import { Bandeau } from "./Bandeau";
 import { direVille, nomLisible } from "@/lib/lieu";
 import { Exclusion } from "./Exclusion";
 import { Prix } from "./Prix";
@@ -109,20 +110,39 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
   const heure = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }).replace(",", "");
   // Ce que les agents ont réellement produit pour ce dossier : chaque nombre se recompte dans la liste plus bas.
   const produit = [
-    { n: enCourse.length, quoi: enCourse.length > 1 ? "buyers tracked" : "buyer tracked" },
-    { n: enCourse.filter((p) => p.decideur).length, quoi: "decision-makers identified" },
-    { n: enCourse.reduce((t, p) => t + (p.signaux?.length ?? 0), 0), quoi: "facts checked on the web" },
-    { n: enCourse.filter((p) => p.message).length, quoi: "messages written and reviewed" },
-    { n: enCourse.filter((p) => travail[p.siren]?.briefing).length, quoi: "buyer briefs written" },
-  ].filter((x) => x.n > 0);
+    { n: enCourse.length, quoi: "Buyers tracked" },
+    { n: enCourse.filter((p) => p.decideur).length, quoi: "Decision makers found" },
+    { n: enCourse.reduce((t, p) => t + (p.signaux?.length ?? 0), 0), quoi: "Facts checked on the web" },
+    { n: enCourse.filter((p) => p.message).length, quoi: "Messages written" },
+  ];
+  const aPreparer = enCourse.filter((p) => etapeDe(p) === 0).length;
+  const etatBandeau = !autorise || suivi.qualite === "refusee" ? "arrete" : actif ? "actif" : "attend";
+  const titreBandeau = !autorise ? "No approach authorised" : suivi.qualite === "refusee" ? "Sale stopped" : actif ? "Shlomo is working on your sale" : "Shlomo is checking that you are a director";
   const rdvPris = actifs.filter((p) => p.rendez_vous).map((p) => ({ creneau: p.rendez_vous!, nom: p.nom }));
 
   return (
     <div className="page epure">
       <header className="haut">
         <a className="logo" href="/">Shlomo.ai</a>
-        <span className={actif ? "voyant actif" : "voyant"}><i aria-hidden />{actif ? "Sale in progress" : autorise ? (suivi.qualite === "refusee" ? "Sale stopped" : "Verification in progress") : "Approach not authorised"}</span>
+        <span className="repere">{nomLisible(suivi.societe.nom)}</span>
       </header>
+
+      <Bandeau etat={etatBandeau} titre={titreBandeau} derniere={suivi.evenements[0]?.cree_le} compteurs={autorise ? produit : []} />
+
+      <div className="suivi-grille">
+      <aside className="suivi-journal" aria-label="What Shlomo did">
+        <h2>What Shlomo did for you</h2>
+        <ol>
+          {suivi.evenements.slice(0, 8).map((e, i) => <li key={i} className={i === 0 ? "dernier" : ""}><time>{heure(e.cree_le)}</time><span>{enAnglais(e.texte)}</span></li>)}
+        </ol>
+        {suivi.evenements.length > 8 && (
+          <details className="pli">
+            <summary>{suivi.evenements.length - 8} earlier line{suivi.evenements.length - 8 > 1 ? "s" : ""}</summary>
+            <ol>{suivi.evenements.slice(8).map((e, i) => <li key={i}><time>{heure(e.cree_le)}</time><span>{enAnglais(e.texte)}</span></li>)}</ol>
+          </details>
+        )}
+        {actif && <a className="bouton petit agents-lien" href={`/atelier?d=${jeton}`}>{aPreparer ? `Watch the agents prepare the last ${aPreparer > 1 ? `${aPreparer} messages` : "message"}` : "Watch the agents at work"}</a>}
+      </aside>
 
       <main className="console">
         <section className="tete">
@@ -166,11 +186,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
                 );
               })}
             </div>
-            {produit.length > 0 && (
-              <dl className="produit-agents">
-                {produit.map((x) => <div key={x.quoi}><dt>{x.n}</dt><dd>{x.quoi}</dd></div>)}
-              </dl>
-            )}
           </section>
         )}
 
@@ -304,18 +319,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
           </p>
         </section>
 
-        <section className="journal-agents">
-          <h2>Log</h2>
-          <ol>
-            {suivi.evenements.slice(0, 6).map((e, i) => <li key={i}><time>{heure(e.cree_le)}</time><span>{enAnglais(e.texte)}</span></li>)}
-          </ol>
-          {suivi.evenements.length > 6 && (
-            <details className="pli">
-              <summary>{suivi.evenements.length - 6} earlier line{suivi.evenements.length - 6 > 1 ? "s" : ""}</summary>
-              <ol>{suivi.evenements.slice(6).map((e, i) => <li key={i}><time>{heure(e.cree_le)}</time><span>{enAnglais(e.texte)}</span></li>)}</ol>
-            </details>
-          )}
-        </section>
 
         <footer className="pied-console">
           <p>
@@ -323,12 +326,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
             {autorise ? "Every message is reviewed by the Shlomo team before it goes out. Only you decide to share your name and to answer an offer." : "To start the approach, you will need to sign an engagement that authorises it."}
           </p>
           <p>
-            {autorise && <a href={`/atelier?d=${jeton}`}>Watch Shlomo prepare the messages</a>}
-            {autorise && suivi.jeton_fiche && <> · <a href={`/fiche?f=${suivi.jeton_fiche}`} target="_blank" rel="noreferrer">Anonymous summary given to buyers</a></>}
-            {" · "}Keep the address of this page: it is your access.
+            {autorise && suivi.jeton_fiche && <><a href={`/fiche?f=${suivi.jeton_fiche}`} target="_blank" rel="noreferrer">Anonymous summary given to buyers</a>{" · "}</>}
+            Keep the address of this page: it is your access.
           </p>
         </footer>
       </main>
+      </div>
     </div>
   );
 }

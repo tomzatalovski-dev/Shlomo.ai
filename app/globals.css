@@ -811,7 +811,7 @@ small { line-height: 1.45; }
 .console .tete { gap: 30px; }
 .fil-tete { margin: 0; font-size: 13px; color: var(--gris); font-variant-numeric: tabular-nums; }
 .console h1 { margin: 0; font-size: clamp(38px, 6.4vw, 68px); line-height: 1.02; letter-spacing: -0.042em; font-weight: 600; text-wrap: balance; max-width: 15em; }
-.console h1 span { color: var(--contour); font-weight: 500; }
+.console h1 span { color: var(--gris); font-weight: 500; }
 .console .direct { border: 0; padding: 0; gap: 8px; }
 .console .direct-fait { font-size: 15px; }
 .console .direct-fait small { font-family: var(--mono); font-size: 12px; }
@@ -1205,3 +1205,31 @@ a.lead:hover { border-color: var(--encre); }
   .cc3-jour li > a small { flex-basis: 100%; padding-left: 26px; }
   .cc3-jour li > a::after { display: none; }
 }
+
+/* —— /suivi : le même bandeau du moteur que l'analyse, et le journal de ce que Shlomo a fait, à gauche —— */
+.bandeau-suivi .bandeau-gauche { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bandeau-temps { margin: 0 0 0 21px; font-size: 13px; color: var(--gris); }
+.suivi-grille { display: grid; grid-template-columns: 300px minmax(0, 900px); justify-content: center; gap: 48px; padding: 0 clamp(24px, 5vw, 64px); align-items: start; }
+.suivi-grille .console { margin: 0; padding-left: 0; padding-right: 0; }
+.suivi-journal { position: sticky; top: 120px; padding-top: clamp(40px, 8vw, 96px); display: flex; flex-direction: column; gap: 14px; }
+.suivi-journal h2 { margin: 0 0 4px; font-size: 13px; font-weight: 500; color: var(--gris); }
+.suivi-journal ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.suivi-journal li { display: grid; grid-template-columns: 14px 1fr; gap: 2px 10px; padding: 0 0 14px; position: relative; font-size: 14px; line-height: 1.45; }
+.suivi-journal li::before { content: ""; grid-row: 1 / 3; width: 7px; height: 7px; border-radius: 50%; background: var(--contour); margin-top: 22px; }
+.suivi-journal li:not(:last-child)::after { content: ""; position: absolute; left: 3px; top: 34px; bottom: 0; width: 1px; background: var(--trait); }
+.suivi-journal li.dernier::before { background: var(--encre); animation: direct-bat 1.6s ease-out infinite; }
+.suivi-journal time { grid-column: 2; font-family: var(--mono); font-size: 12px; color: var(--gris); }
+.suivi-journal span { grid-column: 2; color: var(--texte); }
+.suivi-journal .pli summary { font-size: 13px; color: var(--gris); cursor: pointer; }
+.agents-lien { align-self: flex-start; margin-top: 4px; }
+@media (max-width: 960px) {
+  .suivi-grille { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 20px; }
+  .suivi-journal { position: static; order: 2; padding: 0 0 48px; }
+  .suivi-grille .console { padding-bottom: 64px; }
+  .bandeau-temps { margin-left: 21px; }
+}
+@media (prefers-reduced-motion: reduce) { .suivi-journal li.dernier::before { animation: none; } }
+/* Sur ordinateur, le dernier fait est déjà en tête du journal à gauche : sous le titre, on ne garde que « Next ». */
+@media (min-width: 961px) { .suivi-grille .direct-fait { display: none; } }
+@media (max-width: 960px) { .bandeau-suivi { position: static; } }
+.agents-lien { white-space: normal; text-align: left; min-height: 0; padding: 10px 18px; line-height: 1.35; }
