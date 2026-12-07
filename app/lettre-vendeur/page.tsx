@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
       </header>
       <p className="objet">Private and confidential: who could buy {nomLisible(societe.nom)}</p>
       <div className="texte">{texte}</div>
-      <footer>If you would rather not hear from us again{process.env.CONTACT_COURRIEL ? `, write to ${process.env.CONTACT_COURRIEL} and` : ","} we will not contact you again. Company data from Companies House, Open Government Licence v3.0.</footer>
+      <footer>If you would rather not hear from us again{process.env.CONTACT_COURRIEL ? `, write to ${process.env.CONTACT_COURRIEL} and` : ","} we will not contact you again. How we use company data: {origine.replace(/^https?:\/\//, "")}/confidentialite. Company data from Companies House, Open Government Licence v3.0.</footer>
     </main>
   );
 }
