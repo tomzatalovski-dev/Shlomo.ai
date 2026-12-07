@@ -62,6 +62,7 @@ export function sansDateContraire<T extends { texte: string }>(faits: T[], annee
 export function tropGrande(s: Societe): string | undefined {
   const effectif = effectifPublie(s);
   if (/public limited/i.test(s.formeJuridique ?? "")) return "Shlomo is built for owner-managed companies. A public limited company is sold through an investment bank, not through this service.";
-  if ((effectif ?? 0) > 250 || s.typeComptes === "Group accounts") return "Shlomo is built for owner-managed companies of up to 250 employees. A group this size is sold through an investment bank, not through this service.";
+  // Des comptes de groupe ne disent pas à eux seuls la taille : un transporteur familial de 70 personnes avec deux filiales en dépose aussi.
+  if ((effectif ?? 0) > 250) return "Shlomo is built for owner-managed companies of up to 250 employees. A group this size is sold through an investment bank, not through this service.";
   return undefined;
 }

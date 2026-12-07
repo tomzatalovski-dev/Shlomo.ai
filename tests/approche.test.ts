@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { choisirDecideur, citeLeVendeur, gainParDefaut, memePersonne, messageModele, metierLisible, nomLisible, sujetPremier } from "@/lib/approche";
+import { choisirDecideur, citeLeVendeur, gainParDefaut, interditsDuVendeur, memePersonne, phraseAnonyme, messageModele, metierLisible, nomLisible, sansDirigeants, sujetPremier } from "@/lib/approche";
 
 describe("décideur", () => {
   it("préfère un administrateur à un simple membre", () => {
@@ -129,5 +129,31 @@ describe("sens du message", () => {
     expect(sensInverse("You would gain its trade channel to chefs and caterers.")).toBe(false);
     expect(sensInverse("It would gain you a foothold in Cornwall.")).toBe(false);
     expect(sensInverse(modele({ repreneur: "MALDON LTD", profil: "Same trade, your area", effectifVendeur: "49 employees", metierVendeur: "Salt extraction", raisons: [], interdits: [] }))).toBe(false);
+  });
+});
+
+describe("essais du 7 décembre 2026 : anonymat et libellés", () => {
+  it("retire le nom du dirigeant du vendeur de la phrase de gain", () => {
+    const d = [{ nom: "Keith John Hawker" }];
+    expect(sansDirigeants("It would add your networking work, and Keith Hawker's decades of expertise to its team.", d)).toBe("It would add your networking work, and your director's decades of expertise to its team.");
+    expect(sansDirigeants("Run by Mr Hawker since 1981.", d)).toBe("Run by your director since 1981.");
+    // Un nom de famille qui est aussi un métier ne touche que la forme avec majuscule.
+    expect(sansDirigeants("A baker's range, built by Peter Baker.", [{ nom: "Peter Baker" }])).toBe("A baker's range, built by your director.");
+  });
+  it("écarte une phrase de gain qui nomme le village ou la société du vendeur", () => {
+    const v = { nom: "BARRY IVES (HAULAGE) LIMITED", adresse: "Rippers Court, Station Road Sible Hedingham, Halstead Essex, CO9 3PY", ville: "Halstead", dirigeants: [{ nom: "Amanda Jane Jeggo" }] };
+    expect(phraseAnonyme("It would gain your Sible Hedingham premises, adding a second site for its repair work.", v)).toBeNull();
+    expect(phraseAnonyme("It would gain the Ives name and its loyal customers.", v)).toBeNull();
+    expect(phraseAnonyme("It would gain your HGV repair work, which its car-focused services do not offer.", v)).toBe("It would gain your HGV repair work, which its car-focused services do not offer.");
+  });
+  it("interdit le nom des dirigeants dans le message", () => {
+    const interdits = interditsDuVendeur("K.C.P. COMPUTER SERVICES LIMITED", "South Croydon", [{ nom: "Keith John Hawker" }]);
+    expect(citeLeVendeur("You would gain Keith Hawker's expertise.", interdits)).toBe(true);
+    expect(citeLeVendeur("You would gain a specialist's expertise.", interdits)).toBe(false);
+  });
+  it("lit les libellés du registre à double sens", () => {
+    expect(metierLisible("Manufacture of bread; manufacture of fresh pastry goods and cakes")).toBe("bread manufacturing");
+    expect(metierLisible("Information technology consultancy activities")).toBe("information technology consultancy");
+    expect(sujetPremier({ metierVendeur: "Manufacture of bread; manufacture of fresh pastry goods and cakes", effectifVendeur: "84 employees" })).toMatch(/^Confidential: Bread manufacturing business/);
   });
 });

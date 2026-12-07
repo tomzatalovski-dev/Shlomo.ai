@@ -6,7 +6,7 @@ export const CODE = /^\d{5}$/;
 const MAXIMUM = 4;
 
 function libellePropre(texte: unknown): string {
-  return typeof texte === "string" ? texte.replace(/[^\p{L}\p{N} ,'’()\-]/gu, "").trim().slice(0, 120) : "";
+  return typeof texte === "string" ? texte.replace(/[^\p{L}\p{N} ,;'’()\-]/gu, "").trim().slice(0, 120) : "";
 }
 
 /** Nettoie une liste d'activités venue de l'IA ou du navigateur : codes bien formés, sans doublon, quatre au plus. */
