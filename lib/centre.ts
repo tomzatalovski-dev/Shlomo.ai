@@ -142,3 +142,103 @@ export function priorites(repreneurs: LeadRepreneur[], vendeurs: LeadVendeur[], 
     ...n(enCours.filter((l) => aFaire(l, maintenant)?.startsWith("Relancer")).length, "repreneur à relancer", "repreneurs à relancer"),
   ];
 }
+
+/*
+ * Vue « affaires » : une carte par vendeur, rangée selon où en est son affaire.
+ * Shlomo apporte l'affaire (vendeur + repreneur intéressé) ; le courtier conclut.
+ */
+export type EtapeAffaire = "approcher" | "partant" | "a_presenter" | "presente" | "interesse";
+export const ETAPES_AFFAIRE: { cle: EtapeAffaire; titre: string; aide: string }[] = [
+  { cle: "approcher", titre: "À approcher", aide: "Vendeurs repérés par le moteur" },
+  { cle: "partant", titre: "Vendeur partant", aide: "A répondu : mandat à faire signer" },
+  { cle: "a_presenter", titre: "Mandat signé", aide: "Repreneurs prêts, rien n'est parti" },
+  { cle: "presente", titre: "Présenté", aide: "Repreneurs contactés, on attend" },
+  { cle: "interesse", titre: "Repreneur intéressé", aide: "À passer au courtier" },
+];
+
+export type Affaire = {
+  cle: string; nom: string; etape: EtapeAffaire; essai: boolean;
+  /** Où mène un clic : le poste du dossier, ou le rapport du vendeur. */
+  dossier?: string; numero?: string; statutVendeur?: StatutVendeur;
+  /** Une ligne de faits, en gris. */
+  faits: string;
+  /** Le geste suivant ; « bloque » quand il ne dépend pas de nous aujourd'hui (adresse introuvable, envoi fermé). */
+  action: string | null; bloque: boolean;
+  /** Ce qui fait remonter l'affaire : date du dernier mouvement. */
+  le?: string | null; reponse?: Derniere;
+};
+
+const joursDepuis = (iso: string | null | undefined, maintenant: Date) => (iso ? Math.floor((maintenant.getTime() - new Date(iso).getTime()) / 86_400_000) : 0);
+const pl = (n: number, un: string, plusieurs = `${un}s`) => `${n} ${n > 1 ? plusieurs : un}`;
+const cleNom = (nom: string) => nom.toLowerCase().replace(/\([^)]*\)/g, " ").replace(/\b(limited|ltd|plc|llp)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+
+function affaireDossier(leads: LeadRepreneur[], envoiOuvert: boolean, maintenant: Date, nom: (n: string) => string): Affaire | null {
+  const l0 = leads[0];
+  const col = (l: LeadRepreneur) => colonneRepreneur(l);
+  const vivants = leads.filter((l) => col(l) !== "termine");
+  if (vivants.length === 0) return null;
+  const interesses = vivants.filter((l) => col(l) === "interesse");
+  const repondu = vivants.filter((l) => col(l) === "a_repondu");
+  const contactes = leads.filter((l) => col(l) !== "a_contacter").length;
+  const reponses = leads.filter((l) => l.derniere).length;
+  const dernier = [...leads].map((l) => l.derniere).filter(Boolean).sort((a, b) => b!.le.localeCompare(a!.le))[0] ?? null;
+  const base = { cle: l0.dossier, nom: l0.dossier_nom, essai: l0.essai, dossier: l0.dossier, reponse: dernier, le: dernier?.le ?? leads.map((l) => l.statut_le ?? "").sort().at(-1) ?? null };
+  const relire = vivants.find((l) => l.a_relire > 0);
+  const aRelancer = vivants.find((l) => aFaire(l, maintenant)?.startsWith("Relancer"));
+  const urgent = relire ? `Relire et envoyer la réponse à ${nom(relire.nom)}` : repondu[0] ? `Lire la réponse de ${nom(repondu[0].nom)}` : aRelancer ? `Relancer ${nom(aRelancer.nom)}` : null;
+
+  if (interesses.length) {
+    return { ...base, etape: "interesse", faits: `${pl(interesses.length, "repreneur intéressé", "repreneurs intéressés")} sur ${leads.length} : ${interesses.slice(0, 2).map((l) => nom(l.nom)).join(", ")}`, action: urgent ?? "Passer le dossier au courtier", bloque: false };
+  }
+  if (contactes) {
+    return { ...base, etape: "presente", faits: `${pl(contactes, "repreneur contacté", "repreneurs contactés")} sur ${leads.length} · ${pl(reponses, "réponse")}`, action: urgent ?? "En attente de réponses", bloque: !urgent };
+  }
+  const sansAdresse = vivants.filter((l) => l.a_courriel === false).length;
+  const faits = `${pl(vivants.length, "repreneur prêt", "repreneurs prêts")}${sansAdresse ? ` · ${sansAdresse === vivants.length ? "aucune adresse trouvée" : pl(sansAdresse, "adresse") + " à trouver"}` : ""}`;
+  if (sansAdresse === vivants.length) return { ...base, etape: "a_presenter", faits, action: "En attente : adresses des décideurs", bloque: true };
+  if (!envoiOuvert && !l0.essai) return { ...base, etape: "a_presenter", faits, action: "En attente : ouverture de l'envoi réel", bloque: true };
+  return { ...base, etape: "a_presenter", faits, action: "Envoyer les premiers messages", bloque: false };
+}
+
+function affaireVendeur(v: LeadVendeur, maintenant: Date): Affaire | null {
+  const base = { cle: `v-${v.numero}`, nom: v.nom, essai: false, numero: v.numero, statutVendeur: v.statut, le: v.derniere?.le ?? v.statut_le, reponse: v.derniere };
+  const jours = joursDepuis(v.statut_le, maintenant);
+  const quand = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" });
+  switch (v.statut) {
+    case "repere": return { ...base, etape: "approcher", faits: `Repéré le ${quand(v.cree_le)}`, action: "Envoyer la lettre", bloque: false };
+    case "lettre_envoyee": return { ...base, etape: "approcher", faits: `Lettre envoyée le ${quand(v.statut_le)}`, action: jours >= 10 ? `Relancer (${jours} j sans réponse)` : "En attente de sa réponse", bloque: jours < 10 };
+    case "a_repondu": return { ...base, etape: "partant", faits: `A répondu le ${quand(v.derniere?.le ?? v.statut_le)}`, action: "Lire sa réponse", bloque: false };
+    case "interesse": return { ...base, etape: "partant", faits: `Intéressé depuis le ${quand(v.statut_le)}`, action: "Faire signer le mandat", bloque: false };
+    case "mandat_signe": return { ...base, etape: "a_presenter", faits: "Mandat signé", action: "Lancer la recherche de repreneurs", bloque: false };
+    default: return null;
+  }
+}
+
+/** Toutes les affaires, rangées par étape ; les plus récentes en tête de colonne. */
+export function affaires(c: Pick<Centre, "repreneurs" | "vendeurs">, o: { avecEssais: boolean; envoiOuvert: boolean; nom: (n: string) => string; maintenant?: Date }) {
+  const maintenant = o.maintenant ?? new Date();
+  const leads = o.avecEssais ? c.repreneurs : c.repreneurs.filter(leadReel);
+  const parDossier = new Map<string, LeadRepreneur[]>();
+  for (const l of leads) parDossier.set(l.dossier, [...(parDossier.get(l.dossier) ?? []), l]);
+  const liste: Affaire[] = [];
+  let ecartees = 0;
+  for (const g of parDossier.values()) {
+    const a = affaireDossier(g, o.envoiOuvert, maintenant, o.nom);
+    if (a) liste.push(a); else ecartees += 1;
+  }
+  // Un vendeur dont le dossier existe déjà n'est montré qu'une fois : par son dossier.
+  const dejaLa = new Set(liste.map((a) => cleNom(a.nom)));
+  for (const v of c.vendeurs) {
+    if (dejaLa.has(cleNom(v.nom))) continue;
+    const a = affaireVendeur(v, maintenant);
+    if (a) liste.push(a); else ecartees += 1;
+  }
+  const colonnes = Object.fromEntries(ETAPES_AFFAIRE.map((e) => [e.cle, [] as Affaire[]])) as Record<EtapeAffaire, Affaire[]>;
+  for (const a of liste) colonnes[a.etape].push(a);
+  for (const k of Object.keys(colonnes) as EtapeAffaire[])
+    colonnes[k].sort((x, y) => Number(x.bloque) - Number(y.bloque) || Number(x.essai) - Number(y.essai) || (y.le ?? "").localeCompare(x.le ?? "") || x.nom.localeCompare(y.nom));
+  // « Aujourd'hui » : les gestes qui dépendent de nous, l'affaire la plus avancée d'abord.
+  const ordre = ETAPES_AFFAIRE.map((e) => e.cle);
+  const aujourdhui = liste.filter((a) => a.action && !a.bloque).sort((x, y) => ordre.indexOf(y.etape) - ordre.indexOf(x.etape) || Number(x.essai) - Number(y.essai));
+  return { colonnes, aujourdhui, ecartees, essaisCaches: c.repreneurs.length - leads.length };
+}

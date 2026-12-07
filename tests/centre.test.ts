@@ -144,3 +144,28 @@ describe("vue du centre de commande", () => {
     expect(nomCourt("(X)", nomLisible)).toBe("(X)");
   });
 });
+
+describe("vue par affaire", () => {
+  const nom = (n: string) => n;
+  const v = (numero: string, nom: string, statut: import("@/lib/centre").StatutVendeur) => ({ numero, nom, statut, statut_le: ilYA(12), cree_le: ilYA(20), derniere: null });
+  it("range chaque vendeur et chaque dossier à son étape, avec un geste honnête", async () => {
+    const { affaires } = await import("@/lib/centre");
+    const r = affaires({
+      repreneurs: [
+        lead({ dossier: "k", dossier_nom: "KIMAI LTD", siren: "01111111", statut: "identifie", a_courriel: false }),
+        lead({ dossier: "a", dossier_nom: "ATTIO", siren: "02222222", statut: "contacte", statut_le: ilYA(6) }),
+        lead({ dossier: "a", dossier_nom: "ATTIO", siren: "03333333", statut: "interesse" }),
+        lead({ dossier: "f", dossier_nom: "VIEUX", siren: "793842634", statut: "identifie" }),
+      ],
+      vendeurs: [v("04428622", "Nova", "repere"), v("06871111", "DB", "lettre_envoyee"), v("00450550", "Thanet", "pas_vendeur"), v("01111111", "Kimai Limited", "mandat_signe"), v("05555555", "Mill", "interesse")],
+    }, { avecEssais: false, envoiOuvert: false, nom, maintenant });
+    expect(r.colonnes.approcher.map((a) => [a.nom, a.action, a.bloque])).toEqual([["DB", "Relancer (12 j sans réponse)", false], ["Nova", "Envoyer la lettre", false]]);
+    expect(r.colonnes.partant.map((a) => a.action)).toEqual(["Faire signer le mandat"]);
+    // Kimai n'apparaît qu'une fois, par son dossier.
+    expect(r.colonnes.a_presenter.map((a) => [a.nom, a.action, a.bloque])).toEqual([["KIMAI LTD", "En attente : adresses des décideurs", true]]);
+    expect(r.colonnes.interesse.map((a) => a.action)).toEqual(["Relancer GIRAUD LTD"]);
+    expect(r.ecartees).toBe(1);
+    expect(r.essaisCaches).toBe(1);
+    expect(r.aujourdhui.map((a) => a.nom)).toEqual(["ATTIO", "Mill", "Nova", "DB"]);
+  });
+});
