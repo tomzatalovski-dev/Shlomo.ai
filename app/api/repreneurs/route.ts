@@ -4,7 +4,7 @@ import { garderConcurrents, lireConcurrents, noterConsommation } from "@/lib/bas
 import { chercherConcurrents, relireConcurrents } from "@/lib/concurrents";
 import { chercherSociete, messageRegistre, RegistreIndisponible } from "@/lib/registre";
 import { libelleProfil, masquer, trouverRepreneurs } from "@/lib/repreneurs";
-import { decideurDe, interditsDuVendeur, nomLisible, redigerMessage, sansDirigeants, sujetPremier } from "@/lib/approche";
+import { decideurDe, interditsDuVendeur, nomLisible, phraseAnonyme, redigerMessage, sujetPremier } from "@/lib/approche";
 import { interetsPour } from "@/lib/interet";
 import { lireSite } from "@/lib/site";
 import { mesurer } from "@/lib/base";
@@ -155,8 +155,8 @@ export async function GET(requete: Request) {
           const ecrirePhrases = async (lus: Awaited<ReturnType<typeof lire>>[]) => {
             const phrases = await interetsPour(contexte, lus.map(contexteDe), [...interets.values()]);
             lus.forEach(({ rang }, i) => {
-              // La phrase peut citer le dirigeant du vendeur (lu sur son site) : elle nourrit le message au repreneur, le nom en sort.
-              const texte = phrases[i] ? sansDirigeants(phrases[i]!, vendeur.dirigeants) : null;
+              // La phrase peut citer le dirigeant ou le village du vendeur (lus sur son site) : elle nourrit le message au repreneur, rien de tel n'y reste.
+              const texte = phrases[i] ? phraseAnonyme(phrases[i]!, vendeur) : null;
               if (!texte) return;
               interets.set(rang, texte);
               dire({ type: "interet", rang, texte });

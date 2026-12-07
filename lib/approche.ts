@@ -208,6 +208,22 @@ export function sansDirigeants(texte: string, dirigeants: { nom: string }[] = []
   return t;
 }
 
+const MOTS_D_ADRESSE = new Set(["unit", "road", "street", "lane", "estate", "industrial", "park", "house", "court", "business", "centre", "center", "way", "close", "avenue", "drive", "station", "north", "south", "east", "west", "united", "kingdom", "england", "wales", "scotland", "floor", "suite", "limited", "group", "holdings", "services", "company", "trading", "haulage", "bakery", "computer"]);
+
+/**
+ * La phrase de gain, sans rien qui désigne le vendeur : les noms de ses dirigeants sont remplacés ; un nom de lieu de son adresse
+ * (« your Sible Hedingham premises ») ou un mot distinctif de son nom fait écarter la phrase (null), le message prend alors une phrase sûre.
+ */
+export function phraseAnonyme(texte: string, vendeur: { nom: string; adresse?: string; ville?: string; dirigeants?: { nom: string }[] }): string | null {
+  const t = sansDirigeants(texte, vendeur.dirigeants ?? []);
+  const mots = `${vendeur.nom} ${vendeur.adresse ?? ""} ${vendeur.ville ?? ""}`
+    .split(/[^\p{L}]+/u)
+    .filter((m) => m.length >= 4 && !MOTS_D_ADRESSE.has(m.toLowerCase()));
+  // Avec sa majuscule seulement : « Ives » est un nom, « gives » un verbe.
+  const cite = mots.some((m) => new RegExp(`\\b${m[0].toUpperCase()}${m.slice(1).toLowerCase()}\\b`).test(t) || new RegExp(`\\b${m.toUpperCase()}\\b`).test(t));
+  return cite ? null : t;
+}
+
 /** Vrai si le texte cite le vendeur. Un tel message ne part jamais. */
 export function citeLeVendeur(texte: string, interdits: string[]): boolean {
   const bas = texte.toLowerCase();

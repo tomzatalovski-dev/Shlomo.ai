@@ -6,7 +6,7 @@ import { briefingRepreneurSur, ecrireBriefings, type VendeurBriefing } from "@/l
 import type { Signal, Societe } from "@/lib/types";
 import { presenter } from "@/lib/fiche";
 import { lireSite } from "@/lib/site";
-import { decideurDe, interditsDuVendeur, redigerEtRelire, sansDirigeants, MENTION_PROSPECTION } from "@/lib/approche";
+import { decideurDe, interditsDuVendeur, phraseAnonyme, redigerEtRelire, MENTION_PROSPECTION } from "@/lib/approche";
 import { interetPour } from "@/lib/interet";
 import { chercherCoordonnees, coordonneesActives } from "@/lib/coordonnees";
 import { fixerCoordonneesTrouvees } from "@/lib/base";
@@ -140,7 +140,7 @@ export async function GET(requete: Request) {
                   { metiers: [suivi.fiche?.activite].filter((x): x is string => Boolean(x)), site: presentationVendeur },
                   { nom: p.nom, ville: p.ville ?? undefined, lien: p.profil ?? "Same trade", effectif: p.effectif ?? undefined, raisons: p.raisons ?? [], annonces, site: sonSite ? [sonSite.titre, sonSite.description, sonSite.texte].filter(Boolean).join(" ") : undefined },
                 ).catch(() => null)) ?? undefined;
-                if (interet) interet = sansDirigeants(interet, dirigeantsVendeur);
+                if (interet) interet = phraseAnonyme(interet, { nom: suivi.societe.nom, adresse: ficheVendeur?.adresse, ville: suivi.fiche?.ville ?? undefined, dirigeants: dirigeantsVendeur }) ?? undefined;
               }
               const { texte: redige, issue, problemes } = await redigerEtRelire({ repreneur: p.nom, decideur: decideur?.societe ? undefined : decideur?.nom, profil: p.profil, effectifVendeur: suivi.fiche?.effectif, metierVendeur: suivi.fiche?.activite, raisons: p.raisons ?? [], interet, signaux: annonces, interdits });
               if (issue !== "modele") {
