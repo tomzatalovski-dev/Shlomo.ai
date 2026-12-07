@@ -39,6 +39,8 @@ const PHRASES: [RegExp, (...m: string[]) => string][] = [
   [/^Rendez-vous pris avec (.+)$/, (n) => `Meeting arranged with ${n}`],
   [/^Cession conclue avec (.+)$/, (n) => `Sale completed with ${n}`],
   [/^(.+) ne donne pas suite$/, (n) => `${n} is not going ahead`],
+  [/^Recherche continue : (\d+) nouveaux repreneurs ajoutés, il restait (\d+) pistes en cours$/, (n, k) => `Continuous search: ${n === "1" ? "1 new buyer" : `${n} new buyers`} added (${k === "1" ? "1 lead was" : `${k} leads were`} still active)`],
+  [/^Recherche continue : aucun nouveau repreneur dans les métiers déjà explorés$/, () => "Continuous search: no new buyer found today in the trades already covered"],
   [/^Vous avez validé votre fourchette de prix$/, () => "You confirmed your price range"],
 ];
 

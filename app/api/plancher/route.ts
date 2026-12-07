@@ -1,0 +1,58 @@
+import { ajouterRepreneurs, BaseIndisponible, cleServeurValide, lireACompleter, lireConcurrents, lirePoste } from "@/lib/base";
+import { relireConcurrents } from "@/lib/concurrents";
+import { lireMetiers, nettoyerMetiers } from "@/lib/metiers";
+import { aCompleter, combienAjouter, dejaPresentes, direAjout, pistesVivantes, type DossierACompleter } from "@/lib/plancher";
+import { chercherSociete, RegistreIndisponible } from "@/lib/registre";
+import { reveler, trouverRepreneurs } from "@/lib/repreneurs";
+import { avecTaille, lireTaille } from "@/lib/taille";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 300;
+
+/** Une recherche dure une à deux minutes : un seul dossier par tour, le plus urgent. Les autres passent les jours suivants. */
+const DOSSIERS_PAR_TOUR = 1;
+
+/**
+ * Méthode Shlomo, brique 1 : le plancher de pistes.
+ * Appelé chaque matin par le planificateur de Vercel, avant le tour du chef d'orchestre (en-tête `Authorization: Bearer CRON_SECRET`),
+ * ou à la demande par un fondateur (`?c=` code de pilotage ; `?d=` pour viser un dossier).
+ * Pour le dossier le plus pauvre en pistes, relance la recherche de repreneurs en écartant tout ce qui a déjà été présenté,
+ * et ajoute les meilleurs nouveaux à sa liste. Rien n'est envoyé : ils passent par la préparation et la relecture habituelles.
+ */
+export async function GET(requete: Request) {
+  const url = new URL(requete.url);
+  const secret = process.env.CRON_SECRET;
+  const parPlanificateur = Boolean(secret) && requete.headers.get("authorization") === `Bearer ${secret}`;
+  const code = url.searchParams.get("c") ?? "";
+  const cle = process.env.CLE_SERVEUR ?? "";
+  try {
+    if (!parPlanificateur && !(code && (await lirePoste(code)) !== null)) return Response.json({ erreur: "Accès refusé." }, { status: 401 });
+    if (!cle || !(await cleServeurValide(cle))) return Response.json({ erreur: "La clé du serveur manque ou n'est pas la bonne." }, { status: 503 });
+    const tous = (await lireACompleter(cle)) ?? [];
+    const vise = url.searchParams.get("d");
+    const liste = vise ? tous.filter((d) => d.id === vise && d.qualite === "validee") : aCompleter(tous);
+    const resultats = [];
+    for (const d of liste.slice(0, DOSSIERS_PAR_TOUR)) resultats.push(await completer(cle, d, vise ? 5 : combienAjouter(d)));
+    return Response.json({ dossiers: tous.length, sous_le_plancher: aCompleter(tous).length, completes: resultats });
+  } catch (e) {
+    return Response.json({ erreur: "Le tour du plancher a échoué." }, { status: e instanceof BaseIndisponible || e instanceof RegistreIndisponible ? 503 : 500 });
+  }
+}
+
+async function completer(cle: string, d: DossierACompleter, combien: number) {
+  const avant = pistesVivantes(d);
+  const fiche = await chercherSociete(d.siren);
+  if (!fiche) return { dossier: d.id, nom: d.nom, avant, ajoutes: 0, erreur: "Société introuvable au registre" };
+  const taille = lireTaille(d.taille);
+  const vendeur = avecTaille(fiche, taille);
+  // Les activités gardées à la signature ; un dossier plus ancien repart du code du registre.
+  const gardes = nettoyerMetiers(d.metiers);
+  const metiers = gardes.length ? [...gardes.filter((m) => m.lien === "meme"), ...gardes.filter((m) => m.lien === "voisin")] : lireMetiers(null, d.codeActivite ?? vendeur.codeActivite);
+  const exclus = dejaPresentes(d);
+  const directs = lireConcurrents(vendeur.siren).then((liste) => relireConcurrents(liste.filter((c) => !exclus.has(c.siren)), vendeur));
+  const { repreneurs, examinees } = await trouverRepreneurs(vendeur, undefined, undefined, metiers, directs, undefined, exclus);
+  const nouveaux = reveler(repreneurs.filter((r) => !exclus.has(r.societe.siren)).slice(0, combien));
+  const ajoutes = (await ajouterRepreneurs(cle, d.id, nouveaux, direAjout(nouveaux.length, avant))) ?? 0;
+  return { dossier: d.id, nom: d.nom, essai: d.essai, avant, examinees, ajoutes };
+}
