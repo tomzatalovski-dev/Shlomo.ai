@@ -118,6 +118,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .meta { font-size: 14px; color: var(--gris); margin: 0; }
 .faits { list-style: none; margin: 0; padding: 0; font-size: 14px; color: var(--gris); display: flex; flex-direction: column; gap: 4px; }
 .faits li::before { content: "✓"; color: var(--vert); margin-right: 8px; font-size: 12px; }
+.faits li.alerte::before { content: "⚠"; color: #b26a00; }
+.faits li.bloquant::before { content: "✕"; color: #b42318; }
 .masque { font-size: 13px; color: var(--gris); border-top: 1px solid var(--trait); padding-top: 12px; margin-top: auto; }
 .carte.liste { padding: 16px 40px; gap: 0; }
 .ligne { display: flex; gap: 16px; align-items: baseline; padding: 14px 0; border-top: 1px solid var(--trait); font-size: 14px; flex-wrap: wrap; }

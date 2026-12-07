@@ -1,5 +1,6 @@
 import type { BriefingRepreneur, BriefingVendeur, Briefings } from "./briefing";
 import type { Signal } from "./types";
+import type { ControleSecurite } from "./securite";
 /**
  * Mémoire du site : base Supabase, appelée uniquement depuis le serveur.
  * Aucune table n'est lisible directement. Tout passe par trois fonctions de la base,
@@ -213,7 +214,7 @@ export type DossierPoste = {
   signataire?: string | null;
   creneaux?: string[];
   documents?: number;
-  fiche: { ville?: string | null; effectif?: string | null; site?: string | null; activite?: string | null; region?: string | null } | null;
+  fiche: { ville?: string | null; effectif?: string | null; site?: string | null; activite?: string | null; region?: string | null; codeActivite?: string | null; raison?: string | null; securite?: ControleSecurite | null; courriel_signature?: string | null } | null;
   presentations: RepreneurPoste[];
   interets: { id: number; nom: string; societe?: string | null; contact: string; cree_le: string; siren?: string | null }[];
 };

@@ -82,7 +82,7 @@ function Mandat() {
         <main className="resultat">
           <div>
             <h1>Your mandate.</h1>
-            <p className="sous">One page, five clauses. You sign at the bottom. We check that you are a director of the company, within 24 hours, then the agents get to work.</p>
+            <p className="sous">One page, five clauses. You sign at the bottom. Before the signature is accepted, our security check compares your name with the directors and owners listed at Companies House. Our team then confirms it within 24 hours, and the agents get to work.</p>
           </div>
 
           <ul className="cles">
@@ -142,6 +142,7 @@ function Mandat() {
               <div className="champ">
                 <label htmlFor="signataire">Your full name</label>
                 <input id="signataire" type="text" autoComplete="name" placeholder="First name and surname" value={nom} onChange={(e) => setNom(e.target.value)} disabled={etat !== "saisie"} />
+                <small className="source">As it appears at Companies House. Only a current director or a registered owner of {societe?.nom ?? "the company"} can sign.</small>
               </div>
               <div className="champ">
                 <label htmlFor="courriel">Your email address</label>
@@ -163,11 +164,11 @@ function Mandat() {
 
               <div className="actions">
                 <button className="bouton large" type="button" disabled={!pret} onClick={signer}>
-                  {etat === "envoi" ? "Saving…" : "Sign the mandate"}
+                  {etat === "envoi" ? "Checking with Companies House…" : "Sign the mandate"}
                 </button>
                 <a className="lien" href={retour}>Back to the list</a>
               </div>
-              <p className="source">The signature is recorded and dated. The final mandate will be drafted with a solicitor.</p>
+              <p className="source">The signature, the security check and its date are recorded in your file. The final mandate will be drafted with a solicitor.</p>
             </section>
           </article>
         </main>
