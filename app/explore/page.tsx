@@ -13,21 +13,12 @@ import { MULTIPLE_BAS, MULTIPLE_HAUT, estimer } from "@/lib/estimation";
 
 /**
  * Le parcours, sur le modèle d'Explee : une seule page, six étapes qui s'enchaînent sans un clic,
- * trois ou quatre lignes de travail sous l'étape en cours, puis la fenêtre du mandat qui s'ouvre d'elle-même.
+ * le moteur visible en permanence (bandeau qui bat, temps écoulé, nombres réels, journal des six étapes),
+ * les résultats qui s'empilent et restent ouverts, puis la fenêtre du mandat qui s'ouvre d'elle-même.
  * Tout ce qui s'affiche vient du registre, du web ou de l'IA, au moment où le serveur l'envoie. Rien n'est inventé.
  */
 
 const TITRES = ["Research your company", "Explore your market", "Define buyer profiles", "Find potential buyers", "Find decision makers", "Write the approach"];
-
-/** Cartes montrées pendant que l'agent travaille. Chaque phrase est vraie de Shlomo tel qu'il fonctionne aujourd'hui. */
-const ATTENTES: { haut: [string, string, string]; bas?: [string, string, string]; note: string }[] = [
-  { haut: ["Shlomo", "£0", "to pay before your sale"], bas: ["Many business brokers", "Upfront fee", "before a single buyer is found"], note: "You pay 5% of the price, minimum £5,000, only if the sale completes with a buyer Shlomo introduced." },
-  { haut: ["Shlomo reads", "Every UK company", "on the Companies House register"], bas: ["A listing site reaches", "Only the few", "who happen to be looking"], note: "Shlomo goes and finds buyers. It does not wait for them to sign up." },
-  { haut: ["Your name", "Hidden", "until you say yes"], note: "A buyer only learns who you are after signing a confidentiality agreement, and only with your agreement." },
-  { haut: ["What you do", "Nothing", "but say yes or no"], note: "Shlomo finds the buyers, the person who decides, writes the approach and runs the conversations up to the offer." },
-  { haut: ["Every fact", "Sourced", "register, accounts or web page"], note: "Shlomo never invents a figure. What isn't published is shown as not published." },
-  { haut: ["Every message", "Reviewed", "before it leaves"], note: "A second AI checks each approach for invented facts and anything that could identify you." },
-];
 
 /** Pourquoi un repreneur de ce profil achèterait : la raison type de chaque profil, pas une affirmation sur une société précise. */
 const POURQUOI: Record<string, { usage: string; douleur: string; criteres: string[] }> = {
@@ -48,38 +39,56 @@ type Ligne = { texte: string; fait: boolean };
 type Segment = { profil: string; libelle: string; vus: number; retenus: number };
 type Bilan = Extract<EvenementRepreneurs, { type: "bilan" }>;
 
-/** Une étape : sa tête cochée ou en cours, ses lignes de travail, puis son résultat. */
-function Etape(p: { n: number; actif: number; fige?: boolean; ouvert: boolean; basculer: () => void; lignes: Ligne[]; attente: boolean; resume?: string; children?: React.ReactNode }) {
-  const etat = p.n < p.actif ? "fait" : p.n === p.actif ? "encours" : "attente";
-  // Recherche arrêtée : plus de roue ni de ligne « en cours ».
-  const lignes = p.fige ? p.lignes.filter((l) => l.fait) : p.lignes;
-  if (etat === "attente") return null;
-  const carte = ATTENTES[(p.n - 1) % ATTENTES.length];
+
+/** Le journal du moteur : les six étapes toujours visibles, cochées au fur et à mesure, avec ce que Shlomo fait en ce moment sous l'étape en cours. */
+function Journal({ actif, fige, lignes, resumes }: { actif: number; fige: boolean; lignes: Record<number, Ligne[]>; resumes: (string | undefined)[] }) {
   return (
-    <section className={`etape-x ${etat}`} aria-label={TITRES[p.n - 1]}>
-      <button type="button" className="etape-tete" onClick={p.basculer} disabled={etat === "encours"} aria-expanded={p.ouvert || etat === "encours"}>
-        <span className="etape-marque" aria-hidden="true">{etat === "fait" ? <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg> : p.fige ? null : <i />}</span>
-        <b>{p.n}. {TITRES[p.n - 1]}</b>
-        {etat === "fait" && p.resume && <small>{p.resume}</small>}
-        {etat === "fait" && <svg className={p.ouvert ? "chevron ouvert" : "chevron"} viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>}
-      </button>
-      {etat === "encours" && (
-        <ul className="etape-lignes" aria-live="polite">
-          {lignes.slice(-4).map((l, i) => (
-            <li key={l.texte + i} className={l.fait ? "fait" : "courant"}>{l.fait ? "✓" : "›"} {l.texte}{l.fait ? "" : "…"}</li>
-          ))}
-        </ul>
-      )}
-      {etat === "encours" && p.attente && !p.fige && (
-        <div className="attente-x apparait" key={p.n}>
-          <div className="duel">
-            <div className="fort"><span>{carte.haut[0]}</span><b>{carte.haut[1]}</b><small>{carte.haut[2]}</small></div>
-            {carte.bas && <><em>vs</em><div><span>{carte.bas[0]}</span><b>{carte.bas[1]}</b><small>{carte.bas[2]}</small></div></>}
-          </div>
-          <p>{carte.note}</p>
-        </div>
-      )}
-      {(p.ouvert || etat === "encours") && p.children}
+    <ol className="journal">
+      {TITRES.map((titre, i) => {
+        const n = i + 1;
+        const etat = n < actif ? "fait" : n === actif ? (fige ? "arrete" : "encours") : "attente";
+        const l = n === actif ? (fige ? (lignes[n] ?? []).filter((x) => x.fait) : lignes[n] ?? []).slice(-5) : [];
+        return (
+          <li key={n} className={`journal-etape ${etat}`}>
+            <span className="journal-marque" aria-hidden="true">
+              {etat === "fait" ? <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg> : etat === "encours" ? <i /> : <em>{n}</em>}
+            </span>
+            <div>
+              <b>{titre}</b>
+              {etat === "fait" && resumes[i] && <small>{resumes[i]}</small>}
+              {l.length > 0 && (
+                <ul className="journal-lignes" aria-live="polite">
+                  {l.map((x, j) => <li key={x.texte + j} className={x.fait ? "fait" : "courant"}>{x.texte}{x.fait ? "" : "…"}</li>)}
+                </ul>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Le temps réellement écoulé depuis l'arrivée sur la page, arrêté quand le travail s'arrête. */
+function useChrono(arrete: boolean) {
+  const debut = useRef<number>(0);
+  const [secondes, setSecondes] = useState(0);
+  useEffect(() => {
+    if (!debut.current) debut.current = Date.now();
+    if (arrete) return;
+    const t = setInterval(() => setSecondes(Math.floor((Date.now() - debut.current) / 1000)), 1000);
+    return () => clearInterval(t);
+  }, [arrete]);
+  return secondes;
+}
+const duree = (s: number) => (s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`);
+
+/** Une section de résultats : elle reste ouverte une fois arrivée, pour que le dirigeant voie tout ce qui a été trouvé. */
+function Section({ titre, children, cible }: { titre: string; children: React.ReactNode; cible?: React.Ref<HTMLElement> }) {
+  return (
+    <section className="resultat-x apparait" ref={cible}>
+      <span className="etiquette">{titre}</span>
+      {children}
     </section>
   );
 }
@@ -91,7 +100,6 @@ function Explore() {
   const siteAGarder = siteDonne || (/\./.test(q) && !/\s/.test(q) ? q : "");
 
   const [actif, setActif] = useState(1);
-  const [ouverts, setOuverts] = useState<Set<number>>(new Set());
   const [lignes, setLignes] = useState<Record<number, Ligne[]>>({});
   const etapeRef = useRef(1);
 
@@ -130,12 +138,11 @@ function Explore() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [paiement, setPaiement] = useState(false);
 
-  /** Passe à l'étape suivante : elle s'ouvre, les précédentes se replient, comme chez Explee. */
+  /** Passe à l'étape suivante. Les résultats des étapes finies restent à l'écran. */
   const aller = (n: number) => {
     if (n <= etapeRef.current) return;
     etapeRef.current = n;
     setActif(n);
-    setOuverts(new Set([n]));
   };
   const travail = (texte: string) =>
     setLignes((l) => {
@@ -341,11 +348,6 @@ function Explore() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  const basculer = (n: number) => setOuverts((o) => {
-    const c = new Set(o);
-    if (c.has(n)) c.delete(n); else c.add(n);
-    return c;
-  });
 
   const dernier = societe?.finances.at(-1);
   // Comme les concurrents (OffDeal, Baton), un ordre de grandeur dès la fiche : seulement quand les comptes publient un résultat.
@@ -368,6 +370,51 @@ function Explore() {
 
   const arret = erreur || hors || besoinSiren;
 
+  // —— Ce que le bandeau du moteur dit, toujours à partir du travail réel ——
+  const attendReponse = actif === 2 && tenuePar.length > 0 && decide !== "moi" && activites > 0 && !arret;
+  const fini = phase === "fini";
+  const secondes = useChrono(Boolean(arret) || fini);
+  const enCours = (lignes[Math.min(actif, 6)] ?? []).filter((l) => !l.fait).at(-1) ?? (lignes[Math.min(actif, 6)] ?? []).at(-1);
+  const examinesAffiches = examinees || vusTotal;
+  const resumes = [
+    societe ? `${societe.nom} · Company no. ${societe.siren}` : undefined,
+    totalMarche ? `${nombre(totalMarche)} active companies in your trades` : metier?.liste.length ? `${metier.liste.length} trade${metier.liste.length > 1 ? "s" : ""} searched` : undefined,
+    segments.length ? `${segments.length} buyer profile${segments.length > 1 ? "s" : ""}, ${nombre(vusTotal)} companies examined` : undefined,
+    liste ? `${n} buyer${n > 1 ? "s" : ""} ranked out of ${nombre(examinees)} examined` : undefined,
+    nbDecideurs ? `${nbDecideurs} decision maker${nbDecideurs > 1 ? "s" : ""} identified` : undefined,
+    apercu ? "First approach written, waiting for your say-so" : undefined,
+  ];
+  // Le nom de la société est déjà dans l'en-tête : sur téléphone, le bandeau le cache pour rester sur une ligne.
+  const nom = societe?.nom ? <span className="direct-x-nom"> {fini ? "for" : "on"} {societe.nom}</span> : null;
+  const statut = arret ? <>Stopped</>
+    : fini ? <>Done in {duree(secondes)} · {n} buyer{n > 1 ? "s" : ""} found{nom}</>
+    : attendReponse ? <>Shlomo needs one answer from you</>
+    : <>Shlomo is working{nom}</>;
+
+  // La page suit le travail : chaque nouveau résultat vient sous les yeux, sauf si la personne fait défiler elle-même.
+  const sections = useRef<Record<number, HTMLElement | null>>({});
+  const touche = useRef(0);
+  useEffect(() => {
+    const geste = () => { touche.current = Date.now(); };
+    window.addEventListener("wheel", geste, { passive: true });
+    window.addEventListener("touchmove", geste, { passive: true });
+    window.addEventListener("keydown", geste);
+    return () => {
+      window.removeEventListener("wheel", geste);
+      window.removeEventListener("touchmove", geste);
+      window.removeEventListener("keydown", geste);
+    };
+  }, []);
+  const derniere = apercu ? 6 : nbDecideurs ? 5 : liste ? 4 : segments.length ? 3 : activites > 0 ? 2 : societe ? 1 : 0;
+  useEffect(() => {
+    if (derniere < 2 || Date.now() - touche.current < 6000) return;
+    const el = sections.current[derniere];
+    if (!el) return;
+    const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduit ? "auto" : "smooth", block: "start" });
+  }, [derniere]);
+  const cible = (k: number) => (el: HTMLElement | null) => { sections.current[k] = el; };
+
   return (
     <div className="page explore">
       <header className="haut">
@@ -375,42 +422,74 @@ function Explore() {
         {societe?.nom && <span className="repere">{societe.nom}</span>}
       </header>
 
-      <main className="explore-colonne">
-        {/* 1. La société */}
-        <Etape n={1} actif={actif} fige={Boolean(arret)} ouvert={ouverts.has(1)} basculer={() => basculer(1)} lignes={lignes[1] ?? []} attente={!societe && !arret}
-          resume={societe ? `${societe.nom} · Company no. ${societe.siren}` : undefined}>
+      {/* Le bandeau du moteur : il bat tant que Shlomo travaille, avec le temps et les nombres réels. */}
+      <div className={`direct-x${arret || fini ? " arrete" : ""}${attendReponse ? " attend" : ""}`} role="status">
+        <div className="direct-x-tete">
+          <span className="direct-x-point" aria-hidden="true" />
+          <b>{statut}</b>
+          {!fini && !arret && <span className="direct-x-temps">{duree(secondes)}</span>}
+        </div>
+        {!fini && !arret && enCours && <p className="direct-x-ligne"><span className="direct-x-etape">{Math.min(actif, 6)}/6</span> {enCours.texte}{enCours.fait ? "" : "…"}</p>}
+        <dl className="compteurs-x">
+          <div className={totalMarche ? "plein" : ""}><dt>Companies in your market</dt><dd>{totalMarche ? <Compteur valeur={totalMarche} format={nombre} /> : "—"}</dd></div>
+          <div className={examinesAffiches ? "plein" : ""}><dt>Examined one by one</dt><dd>{examinesAffiches ? <Compteur valeur={examinesAffiches} format={nombre} /> : "—"}</dd></div>
+          <div className={visibles ? "plein" : ""}><dt>Buyers ranked</dt><dd>{visibles || "—"}</dd></div>
+          <div className={nbDecideurs ? "plein" : ""}><dt>Decision makers found</dt><dd>{nbDecideurs || "—"}</dd></div>
+        </dl>
+      </div>
+
+      <div className={fini || arret ? "explore-grille" : "explore-grille travaille"}>
+        <aside className="moteur-x" aria-label="What Shlomo is doing">
+          <Journal actif={actif} fige={Boolean(arret)} lignes={lignes} resumes={resumes} />
+          {fini && <p className="moteur-x-fin">All of this was done in {duree(secondes)}, from the Companies House register, filed accounts and the companies&apos; own websites.</p>}
+        </aside>
+
+        <main className="explore-colonne">
+          {/* 1. La société */}
+          {!societe && !arret && (
+            <section className="resultat-x">
+              <span className="etiquette">Your company</span>
+              <div className="carte-x squelette-x" aria-hidden="true">
+                <i style={{ width: "46%" }} /><i style={{ width: "72%" }} />
+                <div className="chiffres">{[0, 1, 2, 3].map((k) => <div key={k} className="chiffre attente"><span /><b /></div>)}</div>
+              </div>
+              <p className="gris-x">Shlomo is looking up {q || "your company"} on Companies House and reading its filings.</p>
+            </section>
+          )}
           {societe && !societe.horsParcours && (
-            <div className="carte-x apparait">
-              <div className="carte-x-tete">
-                <div>
-                  <b>{societe.nom}</b>
-                  <small>{[societe.formeJuridique, direVille(societe.ville, societe.departement, societe.codePostal), societe.codeActivite && `SIC ${societe.codeActivite}`, `Company no. ${societe.siren}`].filter(Boolean).join(" · ")}</small>
+            <Section titre="Your company" cible={cible(1)}>
+              <div className="carte-x">
+                <div className="carte-x-tete">
+                  <div>
+                    <b>{societe.nom}</b>
+                    <small>{[societe.formeJuridique, direVille(societe.ville, societe.departement, societe.codePostal), societe.codeActivite && `SIC ${societe.codeActivite}`, `Company no. ${societe.siren}`].filter(Boolean).join(" · ")}</small>
+                  </div>
+                  <span className="pastille">{societe.active ? "Active · Companies House" : "Not active"}</span>
                 </div>
-                <span className="pastille">{societe.active ? "Active · Companies House" : "Not active"}</span>
+                <div className="chiffres">
+                  {tuile(1, "Incorporated", societe.anneeCreation ?? "Not published")}
+                  {tuile(2, annonce ? "Team, from your website" : "Size, from your accounts", annonce ? `About ${annonce}` : (societe.effectif ?? "Not published").replace(/\s*employees?$/, ""))}
+                  {dernier?.chiffreAffaires !== undefined
+                    ? tuile(3, `Turnover ${dernier.annee}`, <Compteur valeur={dernier.chiffreAffaires} format={euros} />)
+                    : tuile(3, `Net assets${dernier ? ` ${dernier.annee}` : ""}`, dernier?.actifNet !== undefined ? <Compteur valeur={dernier.actifNet} format={euros} /> : "Not published")}
+                  {dernier?.resultat !== undefined
+                    ? tuile(4, `Profit ${dernier.annee}`, <Compteur valeur={dernier.resultat} format={euros} />)
+                    : tuile(4, `Cash${dernier ? ` ${dernier.annee}` : ""}`, dernier?.tresorerie !== undefined ? <Compteur valeur={dernier.tresorerie} format={euros} /> : "Not published")}
+                </div>
+                {description && <p className="texte-x">{description}</p>}
+                {resume && points > 0 && (
+                  <div className="bloc-x"><span className="etiquette">What will interest a buyer</span>
+                    <ul className="coches">{resume.pointsForts.slice(0, points).map((p) => <li key={p} className="apparait">{p}</li>)}</ul>
+                  </div>
+                )}
+                {valeur?.possible && tuiles >= 4 && (
+                  <div className="bloc-x apparait"><span className="etiquette">What it could be worth</span>
+                    <p className="gros-x"><b>{euros(valeur.bas)} to {euros(valeur.haut)}</b></p>
+                    <p className="gris-x">Average profit of {euros(valeur.resultatMoyen)} in your filed accounts ({valeur.annees.join(", ")}), multiplied by {MULTIPLE_BAS} to {MULTIPLE_HAUT}. A starting point, not a valuation: cash, debt and what you pay yourself are not counted, and you set your own price.</p>
+                  </div>
+                )}
               </div>
-              <div className="chiffres">
-                {tuile(1, "Incorporated", societe.anneeCreation ?? "Not published")}
-                {tuile(2, annonce ? "Team, from your website" : "Size, from your accounts", annonce ? `About ${annonce}` : (societe.effectif ?? "Not published").replace(/\s*employees?$/, ""))}
-                {dernier?.chiffreAffaires !== undefined
-                  ? tuile(3, `Turnover ${dernier.annee}`, <Compteur valeur={dernier.chiffreAffaires} format={euros} />)
-                  : tuile(3, `Net assets${dernier ? ` ${dernier.annee}` : ""}`, dernier?.actifNet !== undefined ? <Compteur valeur={dernier.actifNet} format={euros} /> : "Not published")}
-                {dernier?.resultat !== undefined
-                  ? tuile(4, `Profit ${dernier.annee}`, <Compteur valeur={dernier.resultat} format={euros} />)
-                  : tuile(4, `Cash${dernier ? ` ${dernier.annee}` : ""}`, dernier?.tresorerie !== undefined ? <Compteur valeur={dernier.tresorerie} format={euros} /> : "Not published")}
-              </div>
-              {description && <p className="texte-x">{description}</p>}
-              {resume && points > 0 && (
-                <div className="bloc-x"><span className="etiquette">What will interest a buyer</span>
-                  <ul className="coches">{resume.pointsForts.slice(0, points).map((p) => <li key={p} className="apparait">{p}</li>)}</ul>
-                </div>
-              )}
-              {valeur?.possible && tuiles >= 4 && (
-                <div className="bloc-x apparait"><span className="etiquette">What it could be worth</span>
-                  <p className="gros-x"><b>{euros(valeur.bas)} to {euros(valeur.haut)}</b></p>
-                  <p className="gris-x">Average profit of {euros(valeur.resultatMoyen)} in your filed accounts ({valeur.annees.join(", ")}), multiplied by {MULTIPLE_BAS} to {MULTIPLE_HAUT}. A starting point, not a valuation: cash, debt and what you pay yourself are not counted, and you set your own price.</p>
-                </div>
-              )}
-            </div>
+            </Section>
           )}
           {hors && <div className="carte-x"><p className="texte-x">{hors}</p><a className="lien" href="/">Try another company</a></div>}
           {besoinSiren && (
@@ -419,7 +498,7 @@ function Explore() {
               {propositions.map((p) => (
                 <a key={p.siren} className="ligne-x choix" href={`/explore?q=${p.siren}${suite}`}>
                   <span><b>{p.nom}</b><small>{[p.codePostal, p.ville, `Company no. ${p.siren}`].filter(Boolean).join(" · ")}</small></span>
-                  <span className="lien">That's it</span>
+                  <span className="lien">That&apos;s it</span>
                 </a>
               ))}
               <form className="rappel" action="/explore" method="get">
@@ -430,130 +509,122 @@ function Explore() {
               </form>
             </div>
           )}
-        </Etape>
 
-        {/* 2. Le marché */}
-        <Etape n={2} actif={actif} fige={Boolean(arret)} ouvert={ouverts.has(2)} basculer={() => basculer(2)} lignes={lignes[2] ?? []} attente={activites === 0}
-          resume={totalMarche ? `${nombre(totalMarche)} active companies in your trades` : undefined}>
+          {/* 2. Le marché */}
           {metier && activites > 0 && (
-            <div className="carte-x apparait">
-              {totalMarche > 0 && <p className="gros-x"><b><Compteur valeur={totalMarche} format={nombre} /></b> active UK companies in your market</p>}
-              <ul className="liste-x">
-                {metier.liste.slice(0, activites).map((m) => (
-                  <li key={m.code} className="apparait">
-                    <span><b>{m.libelle || `SIC ${m.code}`}</b><small>{m.lien === "meme" ? "Your trade" : "Related trade"} · SIC {m.code}</small></span>
-                    <span className="nombre-x">{m.total ? nombre(m.total) : "—"}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {actif === 2 && tenuePar.length > 0 && decide !== "moi" && (
-            <div className="carte-x apparait">
-              <p className="texte-x"><b>Your company is controlled by {tenuePar.join(" and ")}.</b> {decide === "groupe" ? "The sale is then decided at group level: come back with their agreement, or start from the company that owns this one." : "Who decides to sell it?"}</p>
-              {decide === "groupe" && (
-                <div className="actions">
-                  {tenuePar.map((nom) => <a key={nom} className="bouton petit" href={`/explore?q=${encodeURIComponent(nom)}${suite}`}>Start from {nom}</a>)}
-                </div>
-              )}
-              {decide === null && (
-                <div className="actions">
-                  <button className="bouton petit" type="button" onClick={() => setDecide("moi")}>It's my own holding company, I decide</button>
-                  <button className="lien" type="button" onClick={() => setDecide("groupe")}>A group decides</button>
-                </div>
-              )}
-            </div>
-          )}
-        </Etape>
-
-        {/* 3. Les profils de repreneurs */}
-        <Etape n={3} actif={actif} fige={Boolean(arret)} ouvert={ouverts.has(3)} basculer={() => basculer(3)} lignes={lignes[3] ?? []} attente={segments.length === 0}
-          resume={segments.length ? `${segments.length} buyer profile${segments.length > 1 ? "s" : ""}` : undefined}>
-          {segments.length > 0 && (
-            <div className="segments-x">
-              {segments.map((s) => {
-                const p = POURQUOI[s.profil] ?? POURQUOI.national;
-                const part = vusTotal ? Math.round((s.vus / vusTotal) * 100) : 0;
-                return (
-                  <article key={s.libelle} className="carte-x apparait">
-                    <b className="titre-x">{s.libelle}</b>
-                    <div className="mesure-x">
-                      {/* Chiffres fixes : un compteur animé repartait de 0 à chaque réouverture et affichait « 0 examined · 4 compatible ». */}
-                      <span><b>{s.vus}</b> companies examined · <b>{s.retenus}</b> compatible</span>
-                      <span>{part}% of the search</span>
+            <Section titre="Your market" cible={cible(2)}>
+              <div className="carte-x">
+                {totalMarche > 0 && <p className="gros-x"><b><Compteur valeur={totalMarche} format={nombre} /></b> active UK companies in your market</p>}
+                <ul className="liste-x">
+                  {metier.liste.slice(0, activites).map((m) => (
+                    <li key={m.code} className="apparait">
+                      <span><b>{m.libelle || `SIC ${m.code}`}</b><small>{m.lien === "meme" ? "Your trade" : "Related trade"} · SIC {m.code}</small></span>
+                      <span className="nombre-x">{m.total ? nombre(m.total) : "—"}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              {tenuePar.length > 0 && decide !== "moi" && (
+                <div className="carte-x question-x apparait">
+                  <p className="texte-x"><b>Your company is controlled by {tenuePar.join(" and ")}.</b> {decide === "groupe" ? "The sale is then decided at group level: come back with their agreement, or start from the company that owns this one." : "Who decides to sell it? Shlomo waits for your answer before searching for buyers."}</p>
+                  {decide === "groupe" && (
+                    <div className="actions">
+                      {tenuePar.map((nom) => <a key={nom} className="bouton petit" href={`/explore?q=${encodeURIComponent(nom)}${suite}`}>Start from {nom}</a>)}
                     </div>
-                    <div className="barre-x"><i style={{ width: `${Math.max(4, part)}%` }} /></div>
-                    <p className="texte-x">{p.usage}</p>
-                    <div className="encadre-x"><span className="etiquette">Why they would buy</span>{p.douleur}</div>
-                    <span className="etiquette">Criteria</span>
-                    <ul className="coches">{p.criteres.map((c) => <li key={c}>{c}</li>)}</ul>
-                    <div className="puces-x" aria-label="Names unlocked with the mandate">{[0, 1, 2].map((i) => <span key={i} className="flou">Company name</span>)}</div>
-                  </article>
-                );
-              })}
-              {totalMetier !== null && <p className="note-x">Out of {nombre(totalMetier)} companies in your trade in the UK.</p>}
-            </div>
-          )}
-        </Etape>
-
-        {/* 4. Les repreneurs */}
-        <Etape n={4} actif={actif} fige={Boolean(arret)} ouvert={ouverts.has(4)} basculer={() => basculer(4)} lignes={lignes[4] ?? []} attente={liste === null}
-          resume={liste ? `${n} buyer${n > 1 ? "s" : ""} ranked out of ${nombre(examinees)} examined` : undefined}>
-          {liste && n === 0 && <div className="carte-x"><p className="texte-x">The register doesn't show an obvious buyer your size or larger yet.{site ? " Your trade and the related trades found from your website were both searched." : " Give your website address at the start: Shlomo will also search related trades."}</p>{!site && <a className="lien" href="/">Start again with my website</a>}</div>}
-          {liste && n > 0 && (
-            <div className="carte-x liste-repreneurs apparait">
-              {liste.slice(0, visibles).map((r) => (
-                <div key={r.rang} className="repreneur-x apparait">
-                  <div className="repreneur-x-tete">
-                    <span><span className="rang-x">{r.rang}</span><span className="flou">Buyer Company Ltd</span></span>
-                    <span className="score-x">{r.score}<small>/100</small></span>
-                  </div>
-                  <p><b>{bilans[r.rang]?.titre ?? r.raison}</b></p>
-                  {r.details.length > 0 && <p className="gris-x">{r.details.join(" · ")}</p>}
-                  {bilans[r.rang]?.lignes.length ? <p className="gris-x">{bilans[r.rang].annee} balance sheet: {bilans[r.rang].lignes.join(" · ")}</p> : null}
-                  {indices[r.rang]?.map((g) => <p key={g} className={`indice-x ${g}`}>{INDICE[g]}</p>)}
-                  {interets[r.rang] && <p className="gris-x"><i>What it would gain:</i> {interets[r.rang]}</p>}
-                  <div className="puces-x">{[r.profil, r.effectif].filter(Boolean).map((x) => <span key={x}>{x}</span>)}</div>
+                  )}
+                  {decide === null && (
+                    <div className="actions">
+                      <button className="bouton petit" type="button" onClick={() => setDecide("moi")}>It&apos;s my own holding company, I decide</button>
+                      <button className="lien" type="button" onClick={() => setDecide("groupe")}>A group decides</button>
+                    </div>
+                  )}
                 </div>
-              ))}
-            </div>
+              )}
+            </Section>
           )}
-        </Etape>
 
-        {/* 5. Les décideurs */}
-        <Etape n={5} actif={actif} fige={Boolean(arret)} ouvert={ouverts.has(5)} basculer={() => basculer(5)} lignes={lignes[5] ?? []} attente={nbDecideurs === 0}
-          resume={nbDecideurs ? `${nbDecideurs} decision maker${nbDecideurs > 1 ? "s" : ""} identified` : undefined}>
+          {/* 3. Les profils de repreneurs : une carte compacte, une ligne par profil. */}
+          {segments.length > 0 && (
+            <Section titre="Who would buy" cible={cible(3)}>
+              <div className="carte-x profils-x">
+                {segments.map((s) => {
+                  const p = POURQUOI[s.profil] ?? POURQUOI.national;
+                  const part = vusTotal ? Math.round((s.vus / vusTotal) * 100) : 0;
+                  return (
+                    <div key={s.libelle} className="profil-x apparait">
+                      <div className="mesure-x">
+                        <b className="titre-x">{s.libelle}</b>
+                        <span><b>{s.vus}</b> examined · <b>{s.retenus}</b> compatible</span>
+                      </div>
+                      <div className="barre-x"><i style={{ width: `${Math.max(4, part)}%` }} /></div>
+                      <p className="gris-x"><b>{p.usage}.</b> {p.douleur}.</p>
+                    </div>
+                  );
+                })}
+                {totalMetier !== null && <p className="note-x">Out of {nombre(totalMetier)} companies in your trade in the UK.</p>}
+              </div>
+            </Section>
+          )}
+
+          {/* 4. Les repreneurs : la liste reste ouverte, c'est ce que le dirigeant est venu chercher. */}
+          {liste && (
+            <Section titre={n ? `Your buyers, ranked · ${n} out of ${nombre(examinees)} examined` : "Your buyers"} cible={cible(4)}>
+              {n === 0 && <div className="carte-x"><p className="texte-x">The register doesn&apos;t show an obvious buyer your size or larger yet.{site ? " Your trade and the related trades found from your website were both searched." : " Give your website address at the start: Shlomo will also search related trades."}</p>{!site && <a className="lien" href="/">Start again with my website</a>}</div>}
+              {n > 0 && (
+                <div className="carte-x liste-repreneurs">
+                  {liste.slice(0, visibles).map((r) => (
+                    <div key={r.rang} className="repreneur-x apparait">
+                      <div className="repreneur-x-tete">
+                        <span><span className="rang-x">{r.rang}</span><span className="flou">Buyer Company Ltd</span></span>
+                        <span className="score-x">{r.score}<small>/100</small></span>
+                      </div>
+                      <p><b>{bilans[r.rang]?.titre ?? r.raison}</b></p>
+                      {r.details.length > 0 && <p className="gris-x">{r.details.join(" · ")}</p>}
+                      {bilans[r.rang]?.lignes.length ? <p className="gris-x">{bilans[r.rang].annee} balance sheet: {bilans[r.rang].lignes.join(" · ")}</p> : null}
+                      {indices[r.rang]?.map((g) => <p key={g} className={`indice-x ${g}`}>{INDICE[g]}</p>)}
+                      {interets[r.rang] && <p className="gris-x"><i>What it would gain:</i> {interets[r.rang]}</p>}
+                      <div className="puces-x">{[r.profil, r.effectif].filter(Boolean).map((x) => <span key={x}>{x}</span>)}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Section>
+          )}
+
+          {/* 5. Les décideurs */}
           {nbDecideurs > 0 && (
-            <div className="carte-x apparait">
-              {Object.entries(decideurs).map(([rang, qualite]) => (
-                <div key={rang} className="ligne-x apparait">
-                  <span><b><span className="flou">Firstname Lastname</span></b><small>{qualite} · buyer {rang}</small></span>
-                  <span className="pastille">Companies House</span>
-                </div>
-              ))}
-            </div>
+            <Section titre="The person who decides, at each buyer" cible={cible(5)}>
+              <div className="carte-x">
+                {Object.entries(decideurs).map(([rang, qualite]) => (
+                  <div key={rang} className="ligne-x apparait">
+                    <span><b><span className="flou">Firstname Lastname</span></b><small>{qualite} · buyer {rang}</small></span>
+                    <span className="pastille">Companies House</span>
+                  </div>
+                ))}
+              </div>
+            </Section>
           )}
-        </Etape>
 
-        {/* 6. L'approche */}
-        <Etape n={6} actif={actif} fige={Boolean(arret)} ouvert={ouverts.has(6) || actif === 7} basculer={() => basculer(6)} lignes={lignes[6] ?? []} attente={!apercu}>
+          {/* 6. L'approche */}
           {apercu && (
-            <div className="mail-x apparait">
-              <div className="mail-x-ligne"><span>To</span><b>{decideurs[1] ? <><span className="flou">Firstname Lastname</span> · {decideurs[1]}</> : "The director of buyer 1"}</b></div>
-              <div className="mail-x-ligne"><span>Subj</span><b>{apercuSujet || "A business in your trade"}</b></div>
-              <div className="mail-x-corps">{flouter(apercuTexte)}</div>
-              <button type="button" className="mail-x-envoi" onClick={() => setPaiement(true)}>Sign the mandate &amp; send</button>
+            <Section titre="The first approach, written for buyer 1" cible={cible(6)}>
+              <div className="mail-x">
+                <div className="mail-x-ligne"><span>To</span><b>{decideurs[1] ? <><span className="flou">Firstname Lastname</span> · {decideurs[1]}</> : "The director of buyer 1"}</b></div>
+                <div className="mail-x-ligne"><span>Subj</span><b>{apercuSujet || "A business in your trade"}</b></div>
+                <div className="mail-x-corps">{flouter(apercuTexte)}</div>
+                <button type="button" className="mail-x-envoi" onClick={() => setPaiement(true)}>Sign the mandate &amp; send</button>
+              </div>
+            </Section>
+          )}
+
+          {erreur && <div className="carte-x"><p className="texte-x">{erreur}</p><div className="actions"><button className="lien" type="button" onClick={() => window.location.reload()}>Try again</button><a className="lien" href="/">Back to the home page</a></div></div>}
+          {liste && n > 0 && societe && fini && (
+            <div className="carte-x apparait">
+              <Garder siren={societe.siren} invite="Not ready to sell yet? Leave your email: we keep your file, and nothing is sent to any buyer." />
             </div>
           )}
-        </Etape>
-
-        {erreur && <div className="carte-x"><p className="texte-x">{erreur}</p><div className="actions"><button className="lien" type="button" onClick={() => window.location.reload()}>Try again</button><a className="lien" href="/">Back to the home page</a></div></div>}
-        {liste && n > 0 && societe && phase === "fini" && (
-          <div className="carte-x apparait">
-            <Garder siren={societe.siren} invite="Not ready to sell yet? Leave your email: we keep your file, and nothing is sent to any buyer." />
-          </div>
-        )}
-      </main>
+        </main>
+      </div>
 
       {liste && n > 0 && (
         <div className="collant-x">
