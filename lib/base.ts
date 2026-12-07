@@ -593,3 +593,17 @@ export async function lireTransmissions(code: string, dossier: string | null): P
   if (!jetonValide(code) || (dossier !== null && !jetonValide(dossier))) return null;
   return appeler<Transmission[] | null>("lire_transmissions", { p_code: code, p_dossier: dossier });
 }
+
+/** Un courtier britannique demande, depuis /brokers, à recevoir des dossiers de Shlomo (modèle apporteur d'affaires). */
+export type DemandeCourtier = { cabinet: string; nom: string; courriel: string; telephone: string; zones: string; dossiers: string; note: string };
+
+export async function noterCourtier(d: DemandeCourtier): Promise<boolean> {
+  return appeler<boolean>("noter_courtier", { p_cabinet: d.cabinet, p_nom: d.nom, p_courriel: d.courriel, p_telephone: d.telephone, p_zones: d.zones, p_dossiers: d.dossiers, p_note: d.note });
+}
+
+export type CourtierInteresse = { id: number; cabinet: string; nom: string; courriel: string; telephone: string | null; zones: string | null; dossiers: string | null; note: string | null; cree_le: string };
+
+export async function lireCourtiers(code: string): Promise<CourtierInteresse[] | null> {
+  if (!jetonValide(code)) return null;
+  return appeler<CourtierInteresse[] | null>("lire_courtiers", { p_code: code });
+}
