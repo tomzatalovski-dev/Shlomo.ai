@@ -8,6 +8,12 @@ import type { Signal } from "./types";
  */
 const URL_BASE = process.env.SUPABASE_URL ?? "https://ceapsneunznyyjplpgib.supabase.co";
 const CLE_PUBLIQUE = process.env.SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_b1biTFFj_MgHYopG9_U3Dw_-5iQnOns";
+/**
+ * Clé secrète du projet (sb_secret_…), réglée seulement dans Vercel. Quand elle est là, le serveur l'utilise et la base
+ * peut retirer aux visiteurs anonymes le droit d'appeler ses fonctions (migration 20261207_verrouiller_fonctions.sql).
+ * Sans elle, le site continue avec la clé publique.
+ */
+const CLE = process.env.SUPABASE_SECRET_KEY || CLE_PUBLIQUE;
 
 export class BaseIndisponible extends Error {}
 
@@ -16,7 +22,7 @@ async function appeler<T>(fonction: string, arguments_: Record<string, unknown>,
   try {
     rep = await fetch(`${URL_BASE}/rest/v1/rpc/${fonction}`, {
       method: "POST",
-      headers: { "content-type": "application/json", apikey: CLE_PUBLIQUE },
+      headers: { "content-type": "application/json", apikey: CLE },
       body: JSON.stringify(arguments_),
       signal: AbortSignal.timeout(delai),
       cache: "no-store",
