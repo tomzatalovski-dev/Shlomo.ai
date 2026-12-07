@@ -1,4 +1,4 @@
-import { BaseIndisponible, changerStatut, lireFiche, fixerCourrielRepreneur, lireEnvois, lirePoste, noterEnvoi, marquerEssai, opposer, purgerContacts, validerQualite, lirePosteDossier, proposerReponse, rattacherInteret, recevoirReponse, traiterEchange, type StatutPresentation } from "@/lib/base";
+import { BaseIndisponible, changerStatut, changerStatutTransmission, transmettreCourtier, type StatutTransmission, lireFiche, fixerCourrielRepreneur, lireEnvois, lirePoste, noterEnvoi, marquerEssai, opposer, purgerContacts, validerQualite, lirePosteDossier, proposerReponse, rattacherInteret, recevoirReponse, traiterEchange, type StatutPresentation } from "@/lib/base";
 import { iaActive } from "@/lib/ia";
 import { verifier } from "@/lib/negociation/gardefous";
 import { VERSION } from "@/lib/negociation/manuel";
@@ -33,6 +33,22 @@ export async function POST(requete: Request) {
   try {
     if (action === "opposition") {
       return (await opposer(code, siren, c?.oppose !== false)) ? Response.json({ fait: true }) : refus("Accès refusé.", 403);
+    }
+
+    // Passage de main au courtier qui conclut : seulement avec la date de l'accord écrit du dirigeant.
+    if (action === "transmettre") {
+      const part = Number(c?.part);
+      const id = await transmettreCourtier(code, dossier, {
+        courtier: texte(c?.courtier, 160), courriel: texte(c?.courriel, 250), part: c?.part === "" || c?.part == null || !Number.isFinite(part) ? null : part,
+        accordVendeur: texte(c?.accordVendeur, 10), note: texte(c?.note, 1000),
+      });
+      return id ? Response.json({ fait: true, id }) : refus("Transmission refusée : nom du courtier et date de l'accord écrit du vendeur obligatoires.");
+    }
+
+    if (action === "statut_transmission") {
+      const statut = texte(c?.statut, 12) as StatutTransmission;
+      if (!["transmis", "accepte", "refuse", "conclu", "abandonne"].includes(statut)) return refus("Statut inconnu.");
+      return (await changerStatutTransmission(code, Number(c?.id), statut)) ? Response.json({ fait: true }) : refus("Accès refusé.", 403);
     }
 
     if (action === "purge") {
