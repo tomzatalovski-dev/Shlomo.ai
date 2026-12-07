@@ -204,7 +204,9 @@ export function retenable(vendeur: Societe, candidat: Societe): boolean {
     !candidat.horsParcours &&
     rangDe(candidat) !== 0 &&
     !memeGroupe(vendeur, candidat) &&
-    !candidat.refuseProspection
+    !candidat.refuseProspection &&
+    // Comptes ou déclaration en retard au registre (NetMonkeys : rien déposé depuis 2022) : une société qui ne tient pas ses dépôts ne rachète pas.
+    !candidat.depotsEnRetard
   );
 }
 

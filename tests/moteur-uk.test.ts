@@ -386,6 +386,10 @@ describe("essais du 7 décembre 2026 sur trois secteurs", () => {
     expect(petit.raisons.join(" ")).not.toMatch(/Similar in size/);
     expect(petit.reserves).toContain("Smaller than you, by the accounts it files");
   });
+  it("écarte un repreneur dont les dépôts sont en retard au registre", () => {
+    expect(retenable(vendeur, soc("10"))).toBe(true);
+    expect(retenable(vendeur, soc("11", { depotsEnRetard: true }))).toBe(false);
+  });
   it("ne calcule pas une croissance à partir d'une société dormante", () => {
     // Trotters : £99 d'actif net en 2024 (dormante), £290k en 2025, affiché « net assets up 292378% ».
     const reveil = noter(vendeur, soc("8", { finances: [{ annee: 2024, actifNet: 99 }, { annee: 2025, actifNet: 290_000, tresorerie: 180_000 }] }), "departement", undefined, 2026);
