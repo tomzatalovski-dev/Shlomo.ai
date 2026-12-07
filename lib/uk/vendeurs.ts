@@ -112,6 +112,23 @@ async function parLots<T, R>(liste: T[], n: number, faire: (x: T) => Promise<R>)
   return sortie;
 }
 
+/**
+ * Les propriétaires déclarés d'une société. Une erreur du registre (trop d'appels, délai dépassé) est retentée une fois,
+ * puis signalée : la prendre pour « aucun propriétaire » laisserait passer des filiales et des sociétés déjà vendues.
+ * Un 404 veut dire que rien n'est déclaré, ce qui n'est pas une erreur.
+ */
+export async function lireControle(numero: string, attente = 1_500): Promise<ControleUK[] | "illisible"> {
+  const chemin = `/company/${numero}/persons-with-significant-control?items_per_page=25`;
+  for (let essai = 0; essai < 2; essai++) {
+    try {
+      return (await lire<{ items?: ControleUK[] }>(chemin))?.items ?? [];
+    } catch {
+      if (essai === 0) await new Promise((r) => setTimeout(r, attente));
+    }
+  }
+  return "illisible";
+}
+
 export type FiltreVendeursUK = { sic: string; lieu?: string; maximum?: number; depuis?: number };
 export type ResultatVendeursUK = { vendeurs: VendeurProbableUK[]; total: number; lues: number; ageOk: number; ecartees: Record<string, number> };
 
@@ -144,11 +161,13 @@ export async function chercherVendeursUK(f: FiltreVendeursUK, aujourdhui = new D
   await parLots([...officiersDe.keys()], 4, async (numero) => {
     const [profil, controle, finances] = await Promise.all([
       lire<ProfilUK>(`/company/${numero}`).catch(() => null),
-      lire<{ items?: ControleUK[] }>(`/company/${numero}/persons-with-significant-control?items_per_page=25`).catch(() => null),
+      lireControle(numero),
       lireDerniersComptes(numero),
     ]);
     if (!profil) return ecarter("fiche illisible");
-    const j = jugerVendeur(profil, officiersDe.get(numero)!, controle?.items ?? [], finances, aujourdhui);
+    // Sans la liste des propriétaires, on ne sait pas si la société est une filiale ou déjà vendue : on ne la propose pas.
+    if (controle === "illisible") return ecarter("propriétaires illisibles au registre");
+    const j = jugerVendeur(profil, officiersDe.get(numero)!, controle, finances, aujourdhui);
     if ("ecartee" in j) ecarter(j.ecartee);
     else vendeurs.push(j.vendeur);
   });
