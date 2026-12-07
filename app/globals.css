@@ -1205,3 +1205,6 @@ a.lead:hover { border-color: var(--encre); }
   .cc3-jour li > a small { flex-basis: 100%; padding-left: 26px; }
   .cc3-jour li > a::after { display: none; }
 }
+
+/* Page /brokers : quatre cartes en deux rangées égales plutôt que trois et une seule. */
+@media (min-width: 720px) { .preuves.quatre { grid-template-columns: repeat(2, 1fr); } }

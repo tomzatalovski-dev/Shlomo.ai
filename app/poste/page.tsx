@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { lireActes, lireCriteresAcheteurs, lireTransmissions, lireEnvois, lireOrchestre, lirePoste, lireProspects, lirePosteDossier, type Acte, type RepreneurPoste, type StatutPresentation } from "@/lib/base";
+import { lireActes, lireCriteresAcheteurs, lireCourtiers, lireTransmissions, lireEnvois, lireOrchestre, lirePoste, lireProspects, lirePosteDossier, type Acte, type RepreneurPoste, type StatutPresentation } from "@/lib/base";
 import { decider, direAFaire } from "@/lib/orchestre";
 import { envoiReel, equipe } from "@/lib/envoi";
 import Envoi from "./Envoi";
@@ -202,6 +202,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const dossiers = await lirePoste(code).catch(() => null);
   const prospects = (await lireProspects(code).catch(() => null)) ?? [];
   const criteres = (await lireCriteresAcheteurs(code).catch(() => null)) ?? [];
+  const courtiers = (await lireCourtiers(code).catch(() => null)) ?? [];
   if (!dossiers) return <Cadre><h1>Accès refusé.</h1><p className="sous">Cette page demande le code de pilotage.</p></Cadre>;
   const aFaireTous = decider((process.env.CLE_SERVEUR ? await lireOrchestre(process.env.CLE_SERVEUR).catch(() => null) : null) ?? []);
 
@@ -262,6 +263,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
             {criteres.map((x) => (
               <div key={x.id} className="ligne">
                 <span className="quoi"><b style={{ fontWeight: 500 }}>{x.nom ?? "Repreneur"} : {x.metiers}</b><small>{[x.zones, x.taille, x.note, jour(x.cree_le)].filter(Boolean).join(" · ")}</small></span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {courtiers.length > 0 && (
+        <div className="carte">
+          <p className="source">Courtiers partenaires · demandes reçues depuis la page /brokers (à rappeler à la main)</p>
+          <div>
+            {courtiers.map((x) => (
+              <div key={x.id} className="ligne">
+                <span className="quoi"><b style={{ fontWeight: 500 }}>{x.cabinet} : {x.nom}</b><small>{[x.courriel, x.telephone, x.zones, x.dossiers, x.note, jour(x.cree_le)].filter(Boolean).join(" · ")}</small></span>
               </div>
             ))}
           </div>
