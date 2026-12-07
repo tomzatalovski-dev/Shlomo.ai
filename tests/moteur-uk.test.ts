@@ -342,6 +342,9 @@ describe("ce que Shlomo ne traite pas", () => {
     const t = (n: string, annee: number, nom = `CO ${n} LTD`, profil: "departement" | "national" = "departement") => ({ societe: soc(n, { nom, anneeCreation: annee }), profil, metier: meme });
     const lu = ordonnerALire([t("1", 1960), t("2", 1970), t("3", 2019), t("4", 2010), t("5", 1980, "SMITH GROUP LTD"), t("6", 1950, "CO 6 LTD", "national")], 2026);
     expect(lu.map((x) => x.societe.siren)).toEqual(["5", "3", "4", "1", "2", "6"]);
+    // Vendeur de plus de cinquante personnes : les plus anciennes d'abord, les jeunes à la fin.
+    const grand = ordonnerALire([t("1", 1960), t("2", 1970), t("3", 2019), t("4", 2010), t("5", 1980, "SMITH GROUP LTD"), t("6", 1950, "CO 6 LTD", "national")], 2026, true);
+    expect(grand.map((x) => x.societe.siren)).toEqual(["5", "1", "2", "4", "3", "6"]);
   });
   it("tient pour acheteur avéré un groupe plus ancien que son rachat, pas une holding posée l'année même", () => {
     expect(acheteurAvere(soc("9", { anneeCreation: 1990 }), "2021-05-04")).toBe(true);

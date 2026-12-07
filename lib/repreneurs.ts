@@ -317,6 +317,9 @@ export function reveler(repreneurs: Repreneur[]): RepreneurRevele[] {
 
 /** Le registre accepte 600 appels par cinq minutes. Une recherche s'en autorise au plus une centaine. */
 const PROFILS_MAX = 45;
+/** Seconde vague, seulement si la première a laissé trop peu de candidats possibles (Glentons, 84 salariés : 3 repreneurs). */
+const PROFILS_SUPPLEMENT = 45;
+const CANDIDATS_VISES = 10;
 const FICHES_MAX = 12;
 /** Une société de moins de trois ans n'a pas encore montré qu'elle peut en reprendre une autre. */
 const AGE_MINIMAL = 3;
@@ -390,8 +393,15 @@ export async function trouverRepreneurs(
   if (tentes > 0 && reussis === 0) throw derniereErreur instanceof RegistreIndisponible ? derniereErreur : new RegistreIndisponible(derniereErreur instanceof Error ? derniereErreur.message : "registre");
 
   const ordre: ProfilRepreneur[] = ["departement", "region", "national"];
-  const aLire = ordonnerALire(trouvees, annee).slice(0, PROFILS_MAX);
-  const profils = await parGroupes(aLire, 8, async (t) => ({ ...t, societe: (await chercherProfil(t.societe.siren).catch(() => null)) ?? t.societe }));
+  // Un vendeur de plus de cinquante personnes ne sera repris que par une société établie : les plus anciennes sont lues d'abord.
+  const ordonnees = ordonnerALire(trouvees, annee, (rangDe(vendeur) ?? 0) >= 3);
+  const lireProfils = (liste: typeof trouvees) => parGroupes(liste, 8, async (t) => ({ ...t, societe: (await chercherProfil(t.societe.siren).catch(() => null)) ?? t.societe }));
+  let profils = await lireProfils(ordonnees.slice(0, PROFILS_MAX));
+  // La plupart des sociétés du métier sont plus petites que le vendeur : si la première vague en laisse trop peu, on lit la suivante.
+  const possibles = profils.filter((t) => examiner(vendeur, t.societe, t.profil, t.metier).retenu).length;
+  if (possibles < CANDIDATS_VISES && ordonnees.length > PROFILS_MAX) {
+    profils = [...profils, ...(await lireProfils(ordonnees.slice(PROFILS_MAX, PROFILS_MAX + PROFILS_SUPPLEMENT)))];
+  }
 
   const lots: { profil: ProfilRepreneur; metier: Metier; societes: Societe[] }[] = [];
   for (const m of metiers) {
@@ -465,7 +475,7 @@ export function acheteurAvere(parent: Societe, le: string): boolean {
  * « Holdings » : souvent des sociétés qui en ont déjà réuni plusieurs), puis les âges en alternance (3 à 9 ans, 10 à 24 ans,
  * 25 ans et plus) : une société de huit ans en pleine croissance n'est plus systématiquement lue après une société de quarante ans.
  */
-export function ordonnerALire<T extends { societe: Societe; profil: ProfilRepreneur; metier: Metier }>(trouvees: T[], annee = new Date().getFullYear()): T[] {
+export function ordonnerALire<T extends { societe: Societe; profil: ProfilRepreneur; metier: Metier }>(trouvees: T[], annee = new Date().getFullYear(), anciennesDAbord = false): T[] {
   const ordre: ProfilRepreneur[] = ["departement", "region", "national"];
   const groupes = new Map<string, T[]>();
   for (const t of trouvees) {
@@ -479,7 +489,8 @@ export function ordonnerALire<T extends { societe: Societe; profil: ProfilRepren
     rendu.push(...liste.filter(nomDeGroupe));
     const age = (t: T) => (t.societe.anneeCreation === undefined ? 15 : annee - t.societe.anneeCreation);
     const tranches = [(a: number) => a < 10, (a: number) => a >= 10 && a < 25, (a: number) => a >= 25].map((dans) => liste.filter((t) => !nomDeGroupe(t) && dans(age(t))).sort((a, b) => age(b) - age(a)));
-    for (let i = 0; tranches.some((t) => i < t.length); i++) for (const t of tranches) if (t[i]) rendu.push(t[i]);
+    if (anciennesDAbord) rendu.push(...tranches[2], ...tranches[1], ...tranches[0]);
+    else for (let i = 0; tranches.some((t) => i < t.length); i++) for (const t of tranches) if (t[i]) rendu.push(t[i]);
   }
   return rendu;
 }
