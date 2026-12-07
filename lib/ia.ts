@@ -95,7 +95,8 @@ const AVEU = /director(y|ies)|public sources?|not (specified|disclosed|stated|kn
 
 /** Retire de la description les phrases qui parlent des sources ou de ce qu'on ignore. Garde le texte entier s'il ne resterait rien. */
 export function sansAveu(description: string): string {
-  const phrases = description.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [description];
+  // Une phrase finit sur un point précédé de deux caractères au moins : « M.R.B. Fabrications » n'est pas trois phrases.
+  const phrases = description.split(/(?<=[^\s.]{2}[.!?])\s+/).filter(Boolean);
   const gardees = phrases
     .map((p) => p.replace(/,?\s*according to (the |its |some )?(director(y|ies)|public sources?|listings?)[^,.]*/i, "").trim())
     .filter((p) => p.length > 8 && !AVEU.test(p));

@@ -309,7 +309,7 @@ export async function GET(requete: Request) {
               dire({ type: "journal", texte: `Profile written from ${origine}`, etat: "ok" });
 
               // Les codes proposés par l'IA ne servent que si le registre les connaît.
-              const proposes = composerMetiers(societe.codeActivite, resume.codes ?? []);
+              const proposes = composerMetiers(societe.codeActivite, resume.codes ?? [], societe.codesActivite);
               const totaux = await Promise.all(proposes.map((m) => compterMetier(m.code).catch(() => undefined)));
               const liste = proposes.map((m, i) => ({ ...m, total: totaux[i] })).filter((m) => m.code === societe.codeActivite || ((m.total ?? 0) > 0 && (m.lien !== "voisin" || (m.total ?? 0) <= VOISIN_MAXIMUM)));
               if (liste.length) {

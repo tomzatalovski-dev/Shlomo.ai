@@ -319,11 +319,13 @@ describe("du site à la société", () => {
 describe("ce que Shlomo ne traite pas", () => {
   it("ne prend pas des comptes complets pour une grande société", () => {
     expect(tailleSelonComptes("full")?.rang).toBe(3);
-    expect(tailleSelonComptes("group")?.rang).toBe(4);
+    // Des comptes de groupe ne font pas une grande société : un transporteur familial de 73 personnes en dépose (Bulman's, Penrith).
+    expect(tailleSelonComptes("group")?.rang).toBe(3);
   });
-  it("renvoie les sociétés cotées et les groupes vers une banque d'affaires", () => {
+  it("renvoie les sociétés cotées et les grands groupes vers une banque d'affaires", () => {
     expect(tropGrande({ ...vendeur, formeJuridique: "Public limited company" })).toMatch(/investment bank/);
-    expect(tropGrande({ ...vendeur, typeComptes: "Group accounts" })).toMatch(/250 employees/);
+    expect(tropGrande({ ...vendeur, typeComptes: "Group accounts" })).toBeUndefined();
+    expect(tropGrande({ ...vendeur, typeComptes: "Group accounts", finances: [{ annee: 2025, effectif: 400 }] })).toMatch(/250 employees/);
     expect(tropGrande({ ...vendeur, finances: [{ annee: 2025, effectif: 900 }] })).toMatch(/250 employees/);
     expect(tropGrande(vendeur)).toBeUndefined();
   });
@@ -340,6 +342,9 @@ describe("ce que Shlomo ne traite pas", () => {
     const t = (n: string, annee: number, nom = `CO ${n} LTD`, profil: "departement" | "national" = "departement") => ({ societe: soc(n, { nom, anneeCreation: annee }), profil, metier: meme });
     const lu = ordonnerALire([t("1", 1960), t("2", 1970), t("3", 2019), t("4", 2010), t("5", 1980, "SMITH GROUP LTD"), t("6", 1950, "CO 6 LTD", "national")], 2026);
     expect(lu.map((x) => x.societe.siren)).toEqual(["5", "3", "4", "1", "2", "6"]);
+    // Vendeur de plus de cinquante personnes : les plus anciennes d'abord, les jeunes à la fin.
+    const grand = ordonnerALire([t("1", 1960), t("2", 1970), t("3", 2019), t("4", 2010), t("5", 1980, "SMITH GROUP LTD"), t("6", 1950, "CO 6 LTD", "national")], 2026, true);
+    expect(grand.map((x) => x.societe.siren)).toEqual(["5", "1", "2", "4", "3", "6"]);
   });
   it("tient pour acheteur avéré un groupe plus ancien que son rachat, pas une holding posée l'année même", () => {
     expect(acheteurAvere(soc("9", { anneeCreation: 1990 }), "2021-05-04")).toBe(true);
@@ -374,5 +379,44 @@ describe("coordonnées du décideur", () => {
     expect(lireCoordonnees({ status: "FINISHED", datas: [{ contact: { most_probable_email: "info@sigma.co.uk", most_probable_email_status: "CATCH_ALL", emails: [{ email: "j.smith@sigma.co.uk", status: "HIGH_PROBABILITY" }] } }] }).coordonnees.courriel).toBe("j.smith@sigma.co.uk");
     expect(lireCoordonnees({ status: "FINISHED", datas: [{ contact: { most_probable_email: "x@sigma.co.uk", most_probable_email_status: "INVALID" } }] }).coordonnees.courriel).toBeUndefined();
     expect(lireCoordonnees({ status: "IN_PROGRESS" })).toEqual({ fini: false, coordonnees: { courriel: undefined, telephone: undefined } });
+  });
+});
+
+describe("essais du 7 décembre 2026 sur trois secteurs", () => {
+  it("ne dit pas « de votre taille » d'une société plus petite par ses comptes", () => {
+    // Glentons (84 salariés) : un repreneur qui dépose des comptes de petite société était dit « Similar in size to you ».
+    const petit = noter({ ...vendeur, finances: [{ annee: 2025, actifNet: 800_000, effectif: 84 }] }, soc("7", { trancheEffectif: "2", effectif: "Up to 50 employees" }), "departement", undefined, 2026);
+    expect(petit.raisons.join(" ")).not.toMatch(/Similar in size/);
+    expect(petit.reserves).toContain("Smaller than you, by the accounts it files");
+  });
+  it("écarte un repreneur dont les dépôts sont en retard au registre", () => {
+    expect(retenable(vendeur, soc("10"))).toBe(true);
+    expect(retenable(vendeur, soc("11", { depotsEnRetard: true }))).toBe(false);
+  });
+  it("ne calcule pas une croissance à partir d'une société dormante", () => {
+    // Trotters : £99 d'actif net en 2024 (dormante), £290k en 2025, affiché « net assets up 292378% ».
+    const reveil = noter(vendeur, soc("8", { finances: [{ annee: 2024, actifNet: 99 }, { annee: 2025, actifNet: 290_000, tresorerie: 180_000 }] }), "departement", undefined, 2026);
+    expect(reveil.raisons.join(" ")).not.toMatch(/Growing/);
+    const quintuple = noter(vendeur, soc("9", { finances: [{ annee: 2024, actifNet: 20_000 }, { annee: 2025, actifNet: 200_000 }] }), "departement", undefined, 2026);
+    expect(quintuple.raisons.join(" ")).toMatch(/more than five times higher than in 2024/);
+  });
+});
+
+import { estimerAvecBenefice, lireMontant, valeurComptable } from "@/lib/estimation";
+describe("valeur quand le bénéfice n'est pas publié", () => {
+  it("lit un montant tapé à la main", () => {
+    expect(lireMontant("120,000")).toBe(120_000);
+    expect(lireMontant("£120k")).toBe(120_000);
+    expect(lireMontant("1.2m")).toBe(1_200_000);
+    expect(lireMontant("12")).toBeUndefined();
+    expect(lireMontant("abc")).toBeUndefined();
+  });
+  it("calcule la fourchette à partir du bénéfice saisi, marquée comme saisie", () => {
+    const v = estimerAvecBenefice(120_000);
+    expect(v).toMatchObject({ possible: true, bas: 480_000, haut: 960_000, saisi: true });
+  });
+  it("donne la valeur comptable seulement quand l'actif net est positif", () => {
+    expect(valeurComptable([{ annee: 2026, actifNet: 852_334 }])).toEqual({ montant: 852_334, annee: 2026 });
+    expect(valeurComptable([{ annee: 2025, actifNet: -1 }])).toBeUndefined();
   });
 });

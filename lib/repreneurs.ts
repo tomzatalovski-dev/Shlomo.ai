@@ -38,6 +38,9 @@ export const livres = (n: number) => (Math.abs(n) >= 1_000_000 ? `£${(n / 1_000
 /** Au-delà, des comptes ne disent plus rien de la société d'aujourd'hui : on ne les cite pas et ils ne comptent pas. */
 export const COMPTES_RECENTS = 3;
 
+/** En dessous, l'actif net de départ est trop petit pour qu'un pourcentage d'évolution veuille dire quelque chose. */
+export const ACTIF_NET_DE_DEPART = 10_000;
+
 /**
  * Note un candidat et écrit ses raisons, à partir des seuls faits du registre.
  * Cinq critères : lien avec le métier, proximité, taille, comptes, ancienneté.
@@ -74,7 +77,9 @@ export function noter(vendeur: Societe, candidat: Societe, profil: ProfilReprene
     } else {
       // Sans effectif publié des deux côtés, on ne dit que ce que la catégorie des comptes prouve.
       const ecart = (rangDe(candidat) ?? 0) - (rangDe(vendeur) ?? 0);
-      dire(ecart >= 1 ? 2 : 1, ecart >= 1 ? "Larger than you, by the size of accounts it files" : "Similar in size to you, by the accounts it files");
+      // Une catégorie de comptes plus petite que la vôtre n'est pas « de votre taille » : elle part dans les réserves.
+      if (ecart < 0) reserves.push("Smaller than you, by the accounts it files");
+      else dire(ecart >= 1 ? 2 : 1, ecart >= 1 ? "Larger than you, by the size of accounts it files" : "Similar in size to you, by the accounts it files");
     }
   }
 
@@ -99,13 +104,16 @@ export function noter(vendeur: Societe, candidat: Societe, profil: ProfilReprene
     }
   }
   // L'évolution de l'actif net d'un exercice à l'autre : la société garde-t-elle ce qu'elle gagne ?
-  const nets = comptes.filter((f) => f.actifNet !== undefined && f.actifNet > 0);
-  if (nets.length >= 2) {
+  // Deux comptes déposés la même année (changement de date de clôture) ne disent pas une évolution : on compare à une année antérieure.
+  const positifs = comptes.filter((f) => f.actifNet !== undefined && f.actifNet > 0);
+  const nets = positifs.filter((f) => f === positifs.at(-1) || f.annee < positifs.at(-1)!.annee);
+  // Un point de départ minuscule (société dormante qui se met à travailler, « +292378 % ») ne dit pas une croissance : on ne compare qu'à partir de £10k.
+  if (nets.length >= 2 && nets[0].actifNet! >= ACTIF_NET_DE_DEPART) {
     const evolution = nets.at(-1)!.actifNet! / nets[0].actifNet! - 1;
     if (evolution >= 0.1) {
       score += 5;
       comptesPts += 5;
-      dire(6, `Growing: net assets up ${Math.round(evolution * 100)}% since ${nets[0].annee}`);
+      dire(6, evolution >= 4 ? `Growing: net assets more than five times higher than in ${nets[0].annee}` : `Growing: net assets up ${Math.round(evolution * 100)}% since ${nets[0].annee}`);
     } else if (evolution <= -0.1) {
       score -= 5;
       comptesPts -= 5;
@@ -196,7 +204,9 @@ export function retenable(vendeur: Societe, candidat: Societe): boolean {
     !candidat.horsParcours &&
     rangDe(candidat) !== 0 &&
     !memeGroupe(vendeur, candidat) &&
-    !candidat.refuseProspection
+    !candidat.refuseProspection &&
+    // Comptes ou déclaration en retard au registre (NetMonkeys : rien déposé depuis 2022) : une société qui ne tient pas ses dépôts ne rachète pas.
+    !candidat.depotsEnRetard
   );
 }
 
@@ -307,6 +317,9 @@ export function reveler(repreneurs: Repreneur[]): RepreneurRevele[] {
 
 /** Le registre accepte 600 appels par cinq minutes. Une recherche s'en autorise au plus une centaine. */
 const PROFILS_MAX = 45;
+/** Seconde vague, seulement si la première a laissé trop peu de candidats possibles (Glentons, 84 salariés : 3 repreneurs). */
+const PROFILS_SUPPLEMENT = 45;
+const CANDIDATS_VISES = 10;
 const FICHES_MAX = 12;
 /** Une société de moins de trois ans n'a pas encore montré qu'elle peut en reprendre une autre. */
 const AGE_MINIMAL = 3;
@@ -380,8 +393,15 @@ export async function trouverRepreneurs(
   if (tentes > 0 && reussis === 0) throw derniereErreur instanceof RegistreIndisponible ? derniereErreur : new RegistreIndisponible(derniereErreur instanceof Error ? derniereErreur.message : "registre");
 
   const ordre: ProfilRepreneur[] = ["departement", "region", "national"];
-  const aLire = ordonnerALire(trouvees, annee).slice(0, PROFILS_MAX);
-  const profils = await parGroupes(aLire, 8, async (t) => ({ ...t, societe: (await chercherProfil(t.societe.siren).catch(() => null)) ?? t.societe }));
+  // Un vendeur de plus de cinquante personnes ne sera repris que par une société établie : les plus anciennes sont lues d'abord.
+  const ordonnees = ordonnerALire(trouvees, annee, (rangDe(vendeur) ?? 0) >= 3);
+  const lireProfils = (liste: typeof trouvees) => parGroupes(liste, 8, async (t) => ({ ...t, societe: (await chercherProfil(t.societe.siren).catch(() => null)) ?? t.societe }));
+  let profils = await lireProfils(ordonnees.slice(0, PROFILS_MAX));
+  // La plupart des sociétés du métier sont plus petites que le vendeur : si la première vague en laisse trop peu, on lit la suivante.
+  const possibles = profils.filter((t) => examiner(vendeur, t.societe, t.profil, t.metier).retenu).length;
+  if (possibles < CANDIDATS_VISES && ordonnees.length > PROFILS_MAX) {
+    profils = [...profils, ...(await lireProfils(ordonnees.slice(PROFILS_MAX, PROFILS_MAX + PROFILS_SUPPLEMENT)))];
+  }
 
   const lots: { profil: ProfilRepreneur; metier: Metier; societes: Societe[] }[] = [];
   for (const m of metiers) {
@@ -455,7 +475,7 @@ export function acheteurAvere(parent: Societe, le: string): boolean {
  * « Holdings » : souvent des sociétés qui en ont déjà réuni plusieurs), puis les âges en alternance (3 à 9 ans, 10 à 24 ans,
  * 25 ans et plus) : une société de huit ans en pleine croissance n'est plus systématiquement lue après une société de quarante ans.
  */
-export function ordonnerALire<T extends { societe: Societe; profil: ProfilRepreneur; metier: Metier }>(trouvees: T[], annee = new Date().getFullYear()): T[] {
+export function ordonnerALire<T extends { societe: Societe; profil: ProfilRepreneur; metier: Metier }>(trouvees: T[], annee = new Date().getFullYear(), anciennesDAbord = false): T[] {
   const ordre: ProfilRepreneur[] = ["departement", "region", "national"];
   const groupes = new Map<string, T[]>();
   for (const t of trouvees) {
@@ -469,7 +489,8 @@ export function ordonnerALire<T extends { societe: Societe; profil: ProfilRepren
     rendu.push(...liste.filter(nomDeGroupe));
     const age = (t: T) => (t.societe.anneeCreation === undefined ? 15 : annee - t.societe.anneeCreation);
     const tranches = [(a: number) => a < 10, (a: number) => a >= 10 && a < 25, (a: number) => a >= 25].map((dans) => liste.filter((t) => !nomDeGroupe(t) && dans(age(t))).sort((a, b) => age(b) - age(a)));
-    for (let i = 0; tranches.some((t) => i < t.length); i++) for (const t of tranches) if (t[i]) rendu.push(t[i]);
+    if (anciennesDAbord) rendu.push(...tranches[2], ...tranches[1], ...tranches[0]);
+    else for (let i = 0; tranches.some((t) => i < t.length); i++) for (const t of tranches) if (t[i]) rendu.push(t[i]);
   }
   return rendu;
 }

@@ -4,7 +4,7 @@ import { garderConcurrents, lireConcurrents, noterConsommation } from "@/lib/bas
 import { chercherConcurrents, relireConcurrents } from "@/lib/concurrents";
 import { chercherSociete, messageRegistre, RegistreIndisponible } from "@/lib/registre";
 import { libelleProfil, masquer, trouverRepreneurs } from "@/lib/repreneurs";
-import { decideurDe, nomLisible, redigerMessage, sujetPremier } from "@/lib/approche";
+import { decideurDe, interditsDuVendeur, nomLisible, phraseAnonyme, redigerMessage, sujetPremier } from "@/lib/approche";
 import { interetsPour } from "@/lib/interet";
 import { lireSite } from "@/lib/site";
 import { mesurer } from "@/lib/base";
@@ -155,7 +155,8 @@ export async function GET(requete: Request) {
           const ecrirePhrases = async (lus: Awaited<ReturnType<typeof lire>>[]) => {
             const phrases = await interetsPour(contexte, lus.map(contexteDe), [...interets.values()]);
             lus.forEach(({ rang }, i) => {
-              const texte = phrases[i];
+              // La phrase peut citer le dirigeant ou le village du vendeur (lus sur son site) : elle nourrit le message au repreneur, rien de tel n'y reste.
+              const texte = phrases[i] ? phraseAnonyme(phrases[i]!, vendeur) : null;
               if (!texte) return;
               interets.set(rang, texte);
               dire({ type: "interet", rang, texte });
@@ -204,7 +205,7 @@ export async function GET(requete: Request) {
             metierVendeur: metiers.find((m) => m.lien === "meme" && m.libelle)?.libelle,
             raisons: premier.raisons,
             interet: interets.get(1),
-            interdits: [vendeur.nom, vendeur.ville ?? ""].filter((x) => x.length >= 3),
+            interdits: interditsDuVendeur(vendeur.nom, vendeur.ville, vendeur.dirigeants),
           });
           // Ceinture et bretelles : tout mot distinctif du nom réel qui aurait glissé est remplacé.
           const generiques = /^(ltd|limited|plc|llp|group|holdings?|services?|uk|the|and|company|co)$/i;

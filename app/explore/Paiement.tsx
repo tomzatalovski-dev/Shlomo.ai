@@ -49,6 +49,8 @@ export function Paiement(p: {
   rachats: number;
   mandat: { metiers: string; site: string; taille: string };
   fermer: () => void;
+  /** À la fin de l'analyse : enregistrer le rapport à emporter, pour le dirigeant qui ne signe pas tout de suite. */
+  rapport?: () => void;
 }) {
   const [nom, setNom] = useState("");
   const [courriel, setCourriel] = useState("");
@@ -205,6 +207,7 @@ export function Paiement(p: {
             {etat === "envoi" ? "Signing…" : etat === "signe" ? "Mandate signed" : "Sign & unlock my buyers"}
           </button>
           {CLE && <p className="gris-x centre">Secured by Stripe</p>}
+          {p.rapport && etat === "saisie" && <button type="button" className="lien centre-x" onClick={p.rapport}>Not ready yet? Download your report (PDF)</button>}
         </div>
       </div>
 
