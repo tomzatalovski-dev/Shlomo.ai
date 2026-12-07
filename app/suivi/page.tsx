@@ -172,20 +172,27 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
         {autorise && enCourse.length > 0 && (
           <section className="carte-etapes">
             <h2>Where each buyer stands</h2>
-            <div className="etapes-carte">
-              {PISTE.map((nom, i) => {
-                const ici = enCourse.filter((p) => etapeDe(p) === i + 1);
-                return (
-                  <div key={nom} className={ici.length ? "etape-col pleine" : "etape-col"}>
-                    <div className="pts">
-                      {ici.map((p, k) => <a key={p.siren} href={`#r-${p.siren}`} title={nomLisible(p.nom)} aria-label={`${nomLisible(p.nom)} : ${nom}`} style={{ animationDelay: `${(i * 3 + k) * 45}ms` }} />)}
-                    </div>
-                    <b>{ici.length || "·"}</b>
-                    <span>{nom}</span>
-                  </div>
-                );
-              })}
-            </div>
+            <ol className="rail">
+              {(() => {
+                const loin = Math.max(0, ...enCourse.map((p) => etapeDe(p)));
+                return PISTE.map((nom, i) => {
+                  const ici = enCourse.filter((p) => etapeDe(p) === i + 1);
+                  const cls = [ici.length ? "pleine" : "", i + 1 <= loin ? "atteinte" : "", i + 1 < loin ? "passee" : ""].filter(Boolean).join(" ");
+                  return (
+                    <li key={nom} className={cls}>
+                      <span className="rail-noeud" aria-hidden="true">{ici.length || ""}</span>
+                      <span className="rail-nom">{nom}</span>
+                      {ici.length > 0 && (
+                        <span className="rail-qui">
+                          {ici.slice(0, 4).map((p) => <a key={p.siren} href={`#r-${p.siren}`}>{nomLisible(p.nom).replace(/\s+(Ltd|Limited|LTD|PLC|plc)\.?$/, "")}</a>)}
+                          {ici.length > 4 && <small>and {ici.length - 4} more</small>}
+                        </span>
+                      )}
+                    </li>
+                  );
+                });
+              })()}
+            </ol>
           </section>
         )}
 
