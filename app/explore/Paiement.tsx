@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ARTICLES_MANDAT } from "@/lib/mandat";
 
 /**
  * La fenêtre du mandat. Elle s'ouvre seule à la fin du travail et suit, dans l'ordre, ce que pense le dirigeant :
@@ -24,13 +25,7 @@ const CLE = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
 /** Nombre de nouveaux vendeurs que l'équipe peut réellement suivre par mois. Rien ne s'affiche s'il n'est pas réglé. */
 const PLACES = Number(process.env.NEXT_PUBLIC_PLACES_PAR_MOIS ?? "") || 0;
 
-const ARTICLES = [
-  ["Purpose", "You appoint Shlomo to find buyers for your company."],
-  ["Fee", "Nothing to pay today. 5% of the sale price, minimum £5,000, only if the sale completes with a buyer introduced by Shlomo."],
-  ["Term", "Twelve months from signature."],
-  ["Protection period", "The fee remains due for 24 months after each dated, recorded introduction."],
-  ["Confidentiality", "Buyers are approached without your name or town. You can strike off anyone before any contact."],
-];
+const ARTICLES = ARTICLES_MANDAT;
 
 function chargerStripe(): Promise<StripeJs | null> {
   if (!CLE) return Promise.resolve(null);
@@ -266,7 +261,7 @@ export function Paiement(p: {
           <div className="scelle">
             <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" /><path d="M15 27l8 8 15-17" /></svg>
             <b>Mandate signed</b>
-            <span>Your agents are getting to work.</span>
+            <span>Your agents are getting to work. Your signed mandate is in your dashboard.</span>
           </div>
         </div>
       )}

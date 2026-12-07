@@ -309,6 +309,7 @@ function Atelier() {
             <h2>{erreur ? "The work already done is kept." : "The rest happens on your dashboard."}</h2>
             <p>{erreur ? "Reload the page, or open your dashboard: nothing is lost." : "The Shlomo team reviews each message and sends it. Every message sent, every reply and every meeting is recorded there."}</p>
             <a className="bouton" href={`/suivi?d=${encodeURIComponent(jeton)}`}>Open my dashboard</a>
+            <a className="lien" href={`/suivi/mandat?d=${encodeURIComponent(jeton)}`}>See my signed mandate</a>
           </section>
         )}
 
