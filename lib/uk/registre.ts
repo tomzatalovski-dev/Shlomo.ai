@@ -138,6 +138,7 @@ export function versSociete(p: ProfilUK, plus: { officiers?: OfficierUK[]; contr
     ...(nature.horsParcours ? { horsParcours: nature.horsParcours } : {}),
     anneeCreation: p.date_of_creation ? Number(p.date_of_creation.slice(0, 4)) : undefined,
     codeActivite: p.sic_codes?.[0],
+    ...(p.sic_codes && p.sic_codes.length > 1 ? { codesActivite: p.sic_codes } : {}),
     // L'effectif exact quand les comptes le donnent, sinon la borne que fixe la catégorie des comptes.
     // « 0 employee » se lit dans les comptes d'une société où seuls les dirigeants travaillent, ou dont l'activité tourne ailleurs :
     // l'écrire ferait fuir un repreneur sur un chiffre qui ne dit pas l'activité. On garde alors la catégorie des comptes.

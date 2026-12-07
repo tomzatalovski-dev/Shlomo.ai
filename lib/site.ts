@@ -38,8 +38,10 @@ async function hotePublic(hote: string): Promise<boolean> {
  * Lit une page publique. L'adresse vient d'un inconnu : on refuse tout ce qui
  * n'est pas http(s) vers un hôte public, et on revérifie à chaque redirection.
  */
-async function lirePage(adresse: string): Promise<string | null> {
+async function lirePage(adresse: string, delai = 7000): Promise<string | null> {
   let url = new URL(adresse);
+  // Un seul délai pour toute la lecture, redirections comprises : quatre sauts ne font pas attendre quatre fois.
+  const signal = AbortSignal.timeout(delai);
   for (let saut = 0; saut < 4; saut++) {
     if (url.protocol !== "https:" && url.protocol !== "http:") return null;
     if (!(await hotePublic(url.hostname))) return null;
@@ -47,7 +49,7 @@ async function lirePage(adresse: string): Promise<string | null> {
     const rep = await fetch(url, {
       redirect: "manual",
       headers: { "user-agent": AGENT, accept: "text/html,text/plain" },
-      signal: AbortSignal.timeout(7000),
+      signal,
       cache: "no-store",
     });
     if (rep.status >= 300 && rep.status < 400) {
@@ -162,15 +164,21 @@ export function pagesLegales(html: string, domaine: string): string[] {
 /** Lit la page d'accueil et les pages légales d'un site. Renvoie null si rien n'est lisible. */
 export async function lireSite(domaine: string): Promise<LectureSite | null> {
   let racine = `https://${domaine}/`;
+  const racineWww = domaine.startsWith("www.") ? null : `https://www.${domaine}/`;
 
-  const robots = await lirePage(`${racine}robots.txt`).catch(() => null);
+  // Le robots.txt, l'accueil et l'accueil sous « www. » (certains sites ne répondent que là) sont lus en même temps :
+  // l'un après l'autre, un site muet faisait attendre le vendeur 21 secondes (kcp.co.uk, essais du 7 décembre 2026).
+  const [robots, nu, www] = await Promise.all([
+    lirePage(`${racine}robots.txt`, 4000).catch(() => null),
+    lirePage(racine).catch(() => null),
+    racineWww ? lirePage(racineWww).catch(() => null) : Promise.resolve(null),
+  ]);
   if (robots && lectureInterdite(robots)) return null;
 
-  let accueil = await lirePage(racine).catch(() => null);
-  // Certains sites ne répondent que sous « www. ».
-  if (!accueil && !domaine.startsWith("www.")) {
-    racine = `https://www.${domaine}/`;
-    accueil = await lirePage(racine).catch(() => null);
+  let accueil = nu;
+  if (!accueil && www) {
+    racine = racineWww!;
+    accueil = www;
   }
   if (!accueil) return null;
 

@@ -43,8 +43,14 @@ export function lireMetiers(parametre: string | null | undefined, codeRegistre?:
  * Réunit le code du registre et les codes proposés par l'IA.
  * Si l'IA décrit le métier par d'autres codes que celui du registre, on la suit : le code du registre est parfois administratif.
  */
-export function composerMetiers(codeRegistre: string | undefined, proposes: Metier[]): Metier[] {
-  const propres = nettoyerMetiers(proposes);
+export function composerMetiers(codeRegistre: string | undefined, proposes: Metier[], codesRegistre: string[] = []): Metier[] {
+  let propres = nettoyerMetiers(proposes);
+  // Quand l'IA reconnaît au moins un code déclaré au registre comme le métier du vendeur, ses autres « même métier » non déclarés
+  // sont des activités annexes : elles deviennent voisines (Barry Ives, transporteur : l'entretien de ses camions n'en fait pas un garage).
+  const declares = new Set([codeRegistre, ...codesRegistre].filter(Boolean));
+  if (propres.some((m) => m.lien === "meme" && declares.has(m.code))) {
+    propres = propres.map((m) => (m.lien === "meme" && !declares.has(m.code) ? { ...m, lien: "voisin" as const } : m));
+  }
   const memes = propres.filter((m) => m.lien === "meme");
   const liste = [...memes, ...propres.filter((m) => m.lien === "voisin")];
   if (codeRegistre && CODE.test(codeRegistre) && memes.length === 0 && !liste.some((m) => m.code === codeRegistre)) {

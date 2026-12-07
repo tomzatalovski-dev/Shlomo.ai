@@ -31,6 +31,8 @@ export type Societe = {
   horsParcours?: string;
   anneeCreation?: number;
   codeActivite?: string;
+  /** Royaume-Uni : tous les codes SIC déclarés, quand il y en a plusieurs (le premier est codeActivite). */
+  codesActivite?: string[];
   effectif?: string;
   anneeEffectif?: number;
   ville?: string;
