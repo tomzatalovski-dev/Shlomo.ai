@@ -1052,18 +1052,12 @@ ul.sortis li span { text-decoration: line-through; }
 
 .voile-x { position: fixed; inset: 0; background: rgba(19, 28, 51, 0.28); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 20; display: grid; place-items: center; padding: 20px; overflow-y: auto; animation: monte 0.3s ease both; }
 /* La fenêtre du mandat : une seule feuille blanche, deux colonnes. À gauche ce qui l'attend, à droite ce qu'on lui demande. */
-.fenetre-m { position: relative; width: 100%; max-width: 980px; background: var(--carte); border-radius: 22px; box-shadow: 0 24px 80px rgba(19, 28, 51, 0.18); display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+.fenetre-m { position: relative; width: 100%; max-width: 920px; background: var(--carte); border-radius: 22px; box-shadow: 0 24px 80px rgba(19, 28, 51, 0.18); display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
 .fermer-m { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 20px; border: 0; background: none; color: var(--gris); font-size: 24px; line-height: 1; cursor: pointer; z-index: 1; }
 .fermer-m:hover { background: var(--voile); color: var(--encre); }
-.mandat-gauche { padding: 36px 36px 32px; display: flex; flex-direction: column; gap: 24px; border-right: 1px solid var(--trait); }
-.mandat-droite { padding: 36px 36px 28px; display: flex; flex-direction: column; gap: 16px; }
-.fait-m { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--gris); }
-.fait-m li { position: relative; padding-left: 28px; min-height: 20px; }
-.fait-m li::before { content: ""; position: absolute; left: 0; top: 2px; width: 18px; height: 18px; border-radius: 9px; border: 1.5px solid var(--contour); box-sizing: border-box; }
-.fait-m li.ok::after { content: ""; position: absolute; left: 6px; top: 6px; width: 6px; height: 9px; border: solid var(--encre); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
-.fait-m li.ok::before { border-color: var(--encre); }
-.fait-m li.ici { color: var(--encre); font-weight: 600; }
-.fait-m li.ici::before { border-color: var(--encre); border-style: dashed; }
+.mandat-gauche { padding: 40px 36px 32px; display: flex; flex-direction: column; gap: 28px; justify-content: center; border-right: 1px solid var(--trait); }
+.mandat-droite { padding: 40px 36px 28px; display: flex; flex-direction: column; gap: 16px; }
+.etape-m { margin: 0 0 10px; font-size: 13px; color: var(--gris); }
 .titre-m { margin: 0; font-size: 34px; line-height: 1.12; letter-spacing: -0.03em; font-weight: 700; }
 .sous-m { margin: 8px 0 0; font-size: 16px; color: var(--texte); line-height: 1.5; }
 .apercu-m { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -1073,20 +1067,15 @@ ul.sortis li span { text-decoration: line-through; }
 .apercu-m-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .apercu-m-texte b { font-size: 16px; font-weight: 600; width: fit-content; }
 .apercu-m-texte small { font-size: 13px; color: var(--gris); line-height: 1.45; }
-.apercu-m-texte small .net-m { font-size: 13px; font-weight: 500; color: var(--texte); }
-.apercu-m-texte small .flou { filter: blur(3.5px); }
 .score-m { flex: none; font-size: 18px; font-weight: 600; }
 .score-m small { font-size: 12px; color: var(--gris); font-weight: 400; }
 .apercu-m li.reste-m { display: block; font-size: 14px; color: var(--gris); padding: 10px 0 0; }
-.apercu-m li.reste-m + li.reste-m { border-top: 0; padding-top: 2px; }
-.apercu-m li.reste-tel { display: none; }
 .pied-m { display: none; }
-.garanties-m { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.garanties-m li { position: relative; padding-left: 28px; display: flex; flex-direction: column; gap: 1px; }
-.garanties-m li::before { content: ""; position: absolute; left: 0; top: 3px; width: 18px; height: 18px; border-radius: 9px; border: 1.5px solid var(--encre); box-sizing: border-box; }
-.garanties-m li::after { content: ""; position: absolute; left: 6px; top: 7px; width: 6px; height: 9px; border: solid var(--encre); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
-.garanties-m b { font-size: 16px; font-weight: 600; }
-.garanties-m small { font-size: 13px; color: var(--gris); line-height: 1.45; }
+.garanties-m { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: var(--texte); }
+.garanties-m li { position: relative; padding-left: 28px; }
+.garanties-m li::before { content: ""; position: absolute; left: 0; top: 2px; width: 18px; height: 18px; border-radius: 9px; border: 1.5px solid var(--encre); box-sizing: border-box; }
+.garanties-m li::after { content: ""; position: absolute; left: 6px; top: 6px; width: 6px; height: 9px; border: solid var(--encre); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.garanties-m b { font-weight: 600; color: var(--encre); }
 .mandat-droite .bouton { width: 100%; min-height: 56px; font-size: 17px; }
 .mandat-droite .case { font-size: 14px; line-height: 1.5; color: var(--texte); }
 .mandat-droite .case .lien { font-size: inherit; min-height: 0; }
@@ -1107,11 +1096,7 @@ ul.sortis li span { text-decoration: line-through; }
   .fenetre-m { grid-template-columns: 1fr; border-radius: 22px 22px 0 0; max-height: 100dvh; overflow-y: auto; }
   .mandat-gauche { padding: 28px 22px 20px; gap: 18px; border-right: 0; border-bottom: 1px solid var(--trait); }
   .mandat-droite { padding: 22px 22px 28px; }
-  .fait-m { display: none; }
   .titre-m { font-size: 28px; padding-right: 36px; }
-  .apercu-m li:nth-child(3) { display: none; }
-  .apercu-m li.reste-tel { display: block; }
-  .apercu-m li.reste-ordi { display: none; }
   .mandat-droite .signer-m { display: none; }
   .pied-m { display: block; grid-column: 1 / -1; position: sticky; bottom: 0; padding: 12px 22px calc(12px + env(safe-area-inset-bottom)); background: var(--carte); border-top: 1px solid var(--trait); }
   .pied-m .bouton { width: 100%; min-height: 54px; }

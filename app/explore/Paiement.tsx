@@ -125,7 +125,6 @@ export function Paiement(p: {
   const pret = !manque.nom && !manque.courriel && !manque.accord && !manque.carte && etat === "saisie";
   const societe = p.societe.nom.replace(/\.+$/, "");
   const n = p.acheteurs;
-  const reste = Math.max(0, n - p.apercu.length);
 
   async function signer() {
     // Le bouton reste actif : un bouton grisé sans raison fait renoncer. On dit plutôt ce qui manque, à l'endroit où ça manque.
@@ -176,12 +175,7 @@ export function Paiement(p: {
 
   const libelle = etat === "envoi" ? "Checking and signing…" : etat === "signe" ? "Mandate signed" : `Sign & see my ${n} buyer${n > 1 ? "s" : ""}`;
 
-  const fait = [
-    "Your company analysed",
-    `${n} buyer${n > 1 ? "s" : ""} found and ranked`,
-    ...(p.decideurs > 0 ? [`${p.decideurs} decision maker${p.decideurs > 1 ? "s" : ""} identified`] : []),
-    ...(p.approche ? ["First approach written"] : []),
-  ];
+  const etapes = 2 + (p.decideurs > 0 ? 1 : 0) + (p.approche ? 1 : 0);
 
   return (
     <div className="voile-x" role="dialog" aria-modal="true" aria-labelledby="mandat-titre">
@@ -190,50 +184,33 @@ export function Paiement(p: {
 
         {/* 1. Ce qui l'attend : le travail est fait, il ne manque que lui. */}
         <section className="mandat-gauche">
-          <ol className="fait-m" aria-label="Progress">
-            {fait.map((t) => <li key={t} className="ok">{t}</li>)}
-            <li className="ici">Your signature</li>
-          </ol>
-
           <div>
+            <p className="etape-m">{etapes} steps done · only your signature left</p>
             <h2 id="mandat-titre" className="titre-m">Your {n} buyer{n > 1 ? "s are" : " is"} ready.</h2>
-            <p className="sous-m">Sign once and see who {n > 1 ? "they are" : "it is"}, with the person who decides at each.</p>
+            <p className="sous-m">Sign to see who {n > 1 ? "they are" : "it is"}.</p>
           </div>
 
           <ul className="apercu-m">
-            {p.apercu.map((a) => (
+            {p.apercu.slice(0, 2).map((a) => (
               <li key={a.rang}>
                 <span className="rang-m">{a.rang}</span>
                 <span className="apercu-m-texte">
                   <b className="flou" aria-hidden="true">Buyer Company Ltd</b>
-                  <small><b className="net-m">{a.titre}</b>{a.detail ? ` · ${a.detail}` : ""}</small>
-                  {a.decideur && <small>Decides: <span className="flou" aria-hidden="true">Firstname Lastname</span> · {a.decideur}</small>}
+                  <small>{a.titre}</small>
                 </span>
                 <span className="score-m">{a.score}<small>/100</small></span>
               </li>
             ))}
-            {reste > 0 && <li className="reste-m reste-ordi">+ {reste} more buyer{reste > 1 ? "s" : ""} on your list</li>}
-            {/* Sur téléphone, seuls les deux premiers s'affichent : le compte suit. */}
-            {p.apercu.length === 3 && <li className="reste-m reste-tel">+ {n - 2} more buyer{n - 2 > 1 ? "s" : ""} on your list</li>}
-            {p.rachats > 0 && <li className="reste-m">{p.rachats === 1 ? "One of your buyers has" : `${p.rachats} of your buyers have`} already bought a company</li>}
+            {n > 2 && <li className="reste-m">+ {n - 2} more buyer{n - 2 > 1 ? "s" : ""}</li>}
           </ul>
         </section>
 
-        {/* 2. Ses trois peurs, puis 3. ce qu'on lui demande. */}
+        {/* 2. Ses trois peurs, en une ligne chacune, puis 3. ce qu'on lui demande. */}
         <section className="mandat-droite">
           <ul className="garanties-m">
-            <li>
-              <b>£0 today. 5% only if you sell.</b>
-              <small>Minimum £5,000, due only if the sale completes with a buyer Shlomo introduced. Many brokers charge a fee upfront.</small>
-            </li>
-            <li>
-              <b>Your name stays hidden.</b>
-              <small>Buyers see an anonymous profile, never your name or town, until you say yes to them.</small>
-            </li>
-            <li>
-              <b>Nothing happens without your yes.</b>
-              <small>You approve each buyer and each message. You can withdraw your file at any time.</small>
-            </li>
+            <li><b>£0 today.</b> 5% only if you sell (min. £5,000).</li>
+            <li><b>Your name stays hidden</b> from buyers.</li>
+            <li><b>Nothing is sent</b> without your yes.</li>
           </ul>
 
           <label className={`champ-x${essai && manque.nom ? " manque" : ""}`}><span>Your full name</span>
@@ -242,7 +219,7 @@ export function Paiement(p: {
           </label>
           <label className={`champ-x${essai && manque.courriel ? " manque" : ""}`}><span>Email</span>
             <input data-champ="email" type="email" autoComplete="email" placeholder="you@yourcompany.co.uk" value={courriel} onChange={(e) => setCourriel(e.target.value)} disabled={etat !== "saisie"} aria-invalid={essai && manque.courriel} />
-            {essai && manque.courriel ? <em>Enter an email address: your private link goes there.</em> : <small>Your private dashboard link is sent here.</small>}
+            {essai && manque.courriel && <em>Enter an email address: your private link goes there.</em>}
           </label>
 
           {CLE && (
@@ -257,7 +234,7 @@ export function Paiement(p: {
 
           <label className={`case${essai && manque.accord ? " manque" : ""}`}>
             <input data-champ="accord" type="checkbox" checked={accord} onChange={(e) => setAccord(e.target.checked)} disabled={etat !== "saisie"} />
-            <span>I am a director of {societe} and I accept the <button type="button" className="lien" onClick={() => setClauses((c) => !c)} aria-expanded={clauses}>mandate</button>: Shlomo approaches buyers for us, without naming the company.</span>
+            <span>I am a director of {societe} and I accept the <button type="button" className="lien" onClick={() => setClauses((c) => !c)} aria-expanded={clauses}>mandate</button>.</span>
           </label>
           {clauses && (
             <ol className="clauses-x">
@@ -271,7 +248,7 @@ export function Paiement(p: {
           <button type="button" className="bouton large signer-m" disabled={etat !== "saisie"} onClick={signer}>{libelle}</button>
           <p className="registre-m">
             <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>
-            <span>Only a director listed at Companies House can sign for {societe}. Your name is checked against the register before anything starts.</span>
+            <span>Your name is checked at Companies House: only a director can sign.</span>
           </p>
           {PLACES > 0 && <p className="gris-x centre">Shlomo takes on {PLACES} new sellers a month so that every file gets full attention.</p>}
           {CLE && <p className="gris-x centre">Card secured by Stripe</p>}
