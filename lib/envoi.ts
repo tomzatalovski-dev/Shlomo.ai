@@ -31,14 +31,14 @@ const STOP = "To stop receiving messages from us, simply reply \"stop\".";
  * pour ce repreneur à la place du lien vers la présentation commune. Sa signature et sa mention légale sont gardées telles quelles ;
  * on n'ajoute que ce qui manque : dire qu'une IA l'a préparé, et comment ne plus être contacté.
  */
-export function composerPremier(message: string, lien: string): { sujet: string; texte: string } {
+export function composerPremier(message: string, lien: string, sujet = "A business for sale in your trade"): { sujet: string; texte: string } {
   const sans = message.replace(/\n?[^\n]*https?:\/\/\S+\/fiche\?f=\S+[^\n]*/g, "").trim();
   const page = `The page written for you, with no commitment: ${lien}`;
   const signature = sans.match(/\n(?:The Shlomo team|L'équipe Shlomo|L'assistant de Shlomo)[^\n]*/);
   let texte = signature?.index !== undefined ? `${sans.slice(0, signature.index).trimEnd()}\n\n${page}\n\n${sans.slice(signature.index).trim()}` : `${sans}\n\n${page}\n\nThe Shlomo team`;
   if (!/artificial intelligence|intelligence artificielle/i.test(texte) && !/\bAI (?:assistant|system|model)\b/.test(texte)) texte += `\n\n${RELU}`;
   if (!/\bstop\b/i.test(texte)) texte += `\n\n${STOP}`;
-  return { sujet: "A business for sale in your trade", texte: texte.replace(/\n{3,}/g, "\n\n") };
+  return { sujet, texte: texte.replace(/\n{3,}/g, "\n\n") };
 }
 
 const jour = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London" });

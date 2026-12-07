@@ -7,12 +7,14 @@ import { chercherParNom, chercherSociete, compterMetier, messageRegistre, Regist
 import { lireSite } from "@/lib/site";
 import { argumentsDuRegistre, composerArguments } from "@/lib/arguments";
 import { iaActive, lireNom, resumer } from "@/lib/ia";
-import { choisirSociete, nomsCandidats } from "@/lib/identite";
+import { choisirSociete, nomsCandidats, rangerParRessemblance, ressemblance } from "@/lib/identite";
 import { composerMetiers } from "@/lib/metiers";
 import { mesurer } from "@/lib/base";
 import { messagePlafond, plafondAtteint } from "@/lib/limite";
 import { enqueter, siteConfirme } from "@/lib/enquete";
-import { retrouverParLeWeb } from "@/lib/retrouver";
+import { retrouverParLeWeb, retrouverParNom } from "@/lib/retrouver";
+import { messageEtranger, messagePaysEtranger, paysDuDomaine } from "@/lib/exploitant";
+import { normaliser } from "@/lib/identite";
 import { lireEvenementsUK } from "@/lib/uk/registre";
 import type { Evenement, LectureSite, Societe } from "@/lib/types";
 
@@ -64,6 +66,33 @@ export async function GET(requete: Request) {
         let siren = saisie.type === "siren" ? saisie.siren : undefined;
         let site: LectureSite | null = null;
 
+        if (saisie.type === "nom") {
+          // Le vendeur a tapé le nom de sa société : on la cherche au registre, et il choisit la sienne. Un seul nom exact suffit.
+          dire({ type: "encours", texte: `Looking for “${saisie.nom}” on the register` });
+          const trouvees = await chercherParNom(saisie.nom, undefined, 5);
+          const exactes = trouvees.filter((s) => normaliser(s.nom) === normaliser(saisie.nom));
+          if (exactes.length === 1) {
+            siren = exactes[0].siren;
+          } else {
+            // Les homonymes au hasard (« PRECISION BIM TALENT » pour « whiton precison ») sont écartés ; les plus ressemblants passent devant.
+            const ordre = rangerParRessemblance(saisie.nom, [...exactes, ...trouvees.filter((s) => !exactes.includes(s))]);
+            // Rien d'approchant : faute de frappe ou nom commercial. Le web dit souvent quelle société le vendeur veut dire ; il la confirme.
+            if (!exactes.length && (!ordre.length || ressemblance(saisie.nom, ordre[0].nom) < 0.8) && iaActive()) {
+              dire({ type: "encours", texte: "Checking the spelling against the web" });
+              const parLeWeb = await retrouverParNom(saisie.nom).catch(() => undefined);
+              if (parLeWeb && !ordre.some((s) => s.siren === parLeWeb.siren)) ordre.unshift(parLeWeb);
+            }
+            dire({
+              type: "besoin_siren",
+              message: ordre.length
+                ? "Which one is your company? If it isn't listed, type its exact name or its company number."
+                : `I can't find an active UK company called “${saisie.nom}”. Check the spelling, or type your company number. Sole traders and partnerships aren't on the register: Shlomo works with limited companies.`,
+              propositions: ordre.slice(0, 5).map((p) => ({ siren: p.siren, nom: p.nom, ville: p.ville, codePostal: p.codePostal })),
+            });
+            return;
+          }
+        }
+
         if (saisie.type === "site") {
           dire({ type: "encours", texte: `Reading ${saisie.domaine}` });
           site = await lireSite(saisie.domaine);
@@ -78,7 +107,7 @@ export async function GET(requete: Request) {
             }
             dire({
               type: "besoin_siren",
-              message: trouvee ? "I can't read this website. Is this your company? If not, enter your company number." : "I can't read this website. Give me your company number to carry on.",
+              message: trouvee ? "I can't read this website. Is this your company? If not, type your company name or number." : "I can't read this website. Type your company name or number to carry on.",
               propositions: trouvee ? [{ siren: trouvee.siren, nom: trouvee.nom, ville: trouvee.ville, codePostal: trouvee.codePostal }] : [],
             });
             return;
@@ -92,6 +121,9 @@ export async function GET(requete: Request) {
             dire({ type: "encours", texte: "Looking for your company on the register, by name" });
             const nomLu = iaActive() ? await lireNom(site.texte).catch(() => undefined) : undefined;
             const fiches: { candidat: string; societes: Societe[]; lu?: boolean }[] = [];
+            // Le nom légal britannique écrit dans les pages légales (« Martin Joinery Ltd ») est cherché tel quel : c'est le plus sûr.
+            const legauxUK = (site.exploitants ?? []).filter((e) => !e.etranger).map((e) => e.nom).filter((n) => normaliser(n) !== normaliser(nomLu?.nom ?? ""));
+            for (const nom of legauxUK.slice(0, 2)) fiches.push({ candidat: nom, lu: true, societes: await chercherParNom(nom).catch(() => []) });
             // D'abord dans la zone postale lue sur le site, puis dans tout le pays.
             if (nomLu?.codePostal) fiches.push({ candidat: nomLu.nom, lu: true, societes: await chercherParNom(nomLu.nom, nomLu.codePostal).catch(() => []) });
             for (const candidat of nomsCandidats(site.domaine, site.titre, nomLu?.nom)) {
@@ -106,12 +138,21 @@ export async function GET(requete: Request) {
               if (parLeWeb.sure) sure = parLeWeb.sure;
               else if (parLeWeb.proposition) propositions = [parLeWeb.proposition, ...propositions.filter((p) => p.siren !== parLeWeb.proposition!.siren)].slice(0, 3);
             }
+            // Le site dit lui-même qu'il est exploité par une société étrangère, et aucune société britannique ne lui correspond : on le dit.
+            const etranger = !sure && !propositions.length && !legauxUK.length ? (site.exploitants ?? []).find((e) => e.etranger) : undefined;
+            if (etranger) dire({ type: "journal", texte: `Run by ${etranger.nom}, not a UK company`, etat: "alerte" });
+            // Ni nom légal ni société britannique, mais un domaine national étranger (« doctolib.fr ») : on le dit au lieu de demander un numéro.
+            const paysSite = !sure && !propositions.length && !legauxUK.length && !etranger ? paysDuDomaine(site.domaine) : undefined;
             if (!sure) {
               dire({
                 type: "besoin_siren",
-                message: propositions.length
-                  ? "Your website doesn't show a company number. Is it one of these companies? If not, enter your company number."
-                  : "Your website doesn't show a company number and I can't find your company by name. Enter your company number.",
+                message: etranger
+                  ? messageEtranger(site.domaine, etranger)
+                  : paysSite
+                  ? messagePaysEtranger(site.domaine, paysSite)
+                  : propositions.length
+                  ? "Your website doesn't show a company number. Is it one of these companies? If not, type your company name or number."
+                  : "Your website doesn't show a company number and I couldn't match it to a company on the register. Type your company name or number: I'll look it up. Sole traders and partnerships aren't on the register: Shlomo works with limited companies.",
                 propositions: propositions.map((p) => ({ siren: p.siren, nom: p.nom, ville: p.ville, codePostal: p.codePostal })),
               });
               return;
@@ -124,7 +165,7 @@ export async function GET(requete: Request) {
         }
 
         // Le SIREN a été saisi après coup : on relit le site donné au départ pour rédiger la fiche.
-        if (saisie.type === "siren" && siteDonne) {
+        if (saisie.type !== "site" && siteDonne) {
           const rappel = analyserSaisie(siteDonne);
           if (rappel.type === "site") {
             dire({ type: "encours", texte: `Reading ${rappel.domaine}` });
@@ -141,7 +182,8 @@ export async function GET(requete: Request) {
         dire({ type: "encours", texte: "Querying Companies House" });
         const societe = await chercherSociete(siren!);
         if (!societe) {
-          dire({ type: "erreur", message: `Companies House has no company with the number ${siren}.` });
+          // Un chiffre de travers est vite arrivé : on redonne le champ, plutôt qu'une impasse avec « Try again ».
+          dire({ type: "besoin_siren", message: `Companies House has no company with the number ${siren}. Check it on your certificate of incorporation, or type your company name instead.`, propositions: [] });
           return;
         }
         dire({ type: "journal", texte: `Company found: ${societe.nom}`, etat: "ok" });
