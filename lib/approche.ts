@@ -114,13 +114,15 @@ export function tailleLisible(effectif?: string | null): string | null {
 
 /** Le métier en minuscules, sans code ni parenthèse : « Electrical installation (SIC 43210) » devient « electrical installation ». */
 export function metierLisible(metier?: string | null): string | null {
-  let m = (metier ?? "").replace(/\([^)]*\)/g, " ").replace(/\bn\.e\.c\.?/gi, "").replace(/\s+/g, " ").trim().replace(/^other\s+/i, "");
+  // « Manufacture of bread; manufacture of fresh pastry goods and cakes » : la première moitié suffit, et se lit.
+  let m = (metier ?? "").split(";")[0].replace(/\([^)]*\)/g, " ").replace(/\bn\.e\.c\.?/gi, "").replace(/\s+/g, " ").trim().replace(/^other\s+/i, "");
   // Les libellés du registre se lisent mal après « a … business » : « Manufacture of condiments » devient « condiments manufacturing ».
   m = m
     .replace(/^(?:manufacture|production) of (.+)$/i, "$1 manufacturing")
     .replace(/^processing and preserving of (.+)$/i, "$1 processing")
     .replace(/^wholesale of (.+)$/i, "$1 wholesale")
-    .replace(/^retail sale of (.+?)(?: in specialised stores)?$/i, "$1 retail");
+    .replace(/^retail sale of (.+?)(?: in specialised stores)?$/i, "$1 retail")
+    .replace(/\s+(?:activities|services? activities)$/i, "");
   if (m.length < 3 || m.length > 70) return null;
   return /^[A-Z]{2,}\b/.test(m) ? m : m[0].toLowerCase() + m.slice(1);
 }
@@ -169,6 +171,41 @@ export function messageModele(f: FaitsApproche): string {
     "If you would like the anonymous profile of the business, simply reply \"yes\". There is no commitment, and the name is shared once a confidentiality agreement is signed.",
     "The Shlomo team",
   ].join("\n\n");
+}
+
+/**
+ * Ce qu'un message à un repreneur ne doit jamais contenir : le nom et la ville du vendeur, et le nom de ses dirigeants
+ * (« Keith Hawker's decades of expertise » désigne la société aussi sûrement que son nom).
+ */
+export function interditsDuVendeur(nom: string, ville: string | undefined | null, dirigeants: { nom: string }[] = []): string[] {
+  // Nom complet et « prénom nom » : le nom de famille seul serait trop large (« Baker » bloquerait tout message à une boulangerie).
+  const personnes = dirigeants.flatMap((d) => {
+    const mots = d.nom.split(/\s+/).filter(Boolean);
+    return mots.length > 2 ? [d.nom, `${mots[0]} ${mots.at(-1)}`] : [d.nom];
+  });
+  return [nom, ville ?? "", ...personnes].filter((x) => x.trim().length >= 3);
+}
+
+/** Retire d'une phrase les noms des dirigeants du vendeur : « Keith Hawker's expertise » devient « your director's expertise ». */
+export function sansDirigeants(texte: string, dirigeants: { nom: string }[] = []): string {
+  const echap = (m: string) => m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let t = texte;
+  for (const d of dirigeants) {
+    const mots = d.nom.split(/\s+/).filter((m) => m.length >= 2);
+    if (!mots.length) continue;
+    const famille = mots.at(-1)!;
+    // Le nom complet, avec ou sans deuxième prénom (« Keith John Hawker », « Keith Hawker »), sans tenir compte des majuscules ;
+    // puis le nom de famille seul, avec sa majuscule seulement : « Baker » est un nom, « baker » un métier.
+    const formes: [string, string][] = [[mots.map(echap).join("\\s+"), "gi"]];
+    if (mots.length > 2) formes.push([`${echap(mots[0])}\\s+${echap(famille)}`, "gi"]);
+    if (famille.length >= 4) formes.push([echap(famille[0].toUpperCase() + famille.slice(1).toLowerCase()), "g"]);
+    for (const [f, drapeaux] of formes) {
+      t = t
+        .replace(new RegExp(`(?:\\b(?:Mr|Mrs|Ms|Dr)\\.?\\s+)?\\b${f}['’]s\\b`, drapeaux), "your director's")
+        .replace(new RegExp(`(?:\\b(?:Mr|Mrs|Ms|Dr)\\.?\\s+)?\\b${f}\\b`, drapeaux), "your director");
+    }
+  }
+  return t;
 }
 
 /** Vrai si le texte cite le vendeur. Un tel message ne part jamais. */

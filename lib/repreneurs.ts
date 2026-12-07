@@ -38,6 +38,9 @@ export const livres = (n: number) => (Math.abs(n) >= 1_000_000 ? `£${(n / 1_000
 /** Au-delà, des comptes ne disent plus rien de la société d'aujourd'hui : on ne les cite pas et ils ne comptent pas. */
 export const COMPTES_RECENTS = 3;
 
+/** En dessous, l'actif net de départ est trop petit pour qu'un pourcentage d'évolution veuille dire quelque chose. */
+export const ACTIF_NET_DE_DEPART = 10_000;
+
 /**
  * Note un candidat et écrit ses raisons, à partir des seuls faits du registre.
  * Cinq critères : lien avec le métier, proximité, taille, comptes, ancienneté.
@@ -74,7 +77,9 @@ export function noter(vendeur: Societe, candidat: Societe, profil: ProfilReprene
     } else {
       // Sans effectif publié des deux côtés, on ne dit que ce que la catégorie des comptes prouve.
       const ecart = (rangDe(candidat) ?? 0) - (rangDe(vendeur) ?? 0);
-      dire(ecart >= 1 ? 2 : 1, ecart >= 1 ? "Larger than you, by the size of accounts it files" : "Similar in size to you, by the accounts it files");
+      // Une catégorie de comptes plus petite que la vôtre n'est pas « de votre taille » : elle part dans les réserves.
+      if (ecart < 0) reserves.push("Smaller than you, by the accounts it files");
+      else dire(ecart >= 1 ? 2 : 1, ecart >= 1 ? "Larger than you, by the size of accounts it files" : "Similar in size to you, by the accounts it files");
     }
   }
 
@@ -102,12 +107,13 @@ export function noter(vendeur: Societe, candidat: Societe, profil: ProfilReprene
   // Deux comptes déposés la même année (changement de date de clôture) ne disent pas une évolution : on compare à une année antérieure.
   const positifs = comptes.filter((f) => f.actifNet !== undefined && f.actifNet > 0);
   const nets = positifs.filter((f) => f === positifs.at(-1) || f.annee < positifs.at(-1)!.annee);
-  if (nets.length >= 2) {
+  // Un point de départ minuscule (société dormante qui se met à travailler, « +292378 % ») ne dit pas une croissance : on ne compare qu'à partir de £10k.
+  if (nets.length >= 2 && nets[0].actifNet! >= ACTIF_NET_DE_DEPART) {
     const evolution = nets.at(-1)!.actifNet! / nets[0].actifNet! - 1;
     if (evolution >= 0.1) {
       score += 5;
       comptesPts += 5;
-      dire(6, `Growing: net assets up ${Math.round(evolution * 100)}% since ${nets[0].annee}`);
+      dire(6, evolution >= 4 ? `Growing: net assets more than five times higher than in ${nets[0].annee}` : `Growing: net assets up ${Math.round(evolution * 100)}% since ${nets[0].annee}`);
     } else if (evolution <= -0.1) {
       score -= 5;
       comptesPts -= 5;

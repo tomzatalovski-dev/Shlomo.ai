@@ -319,11 +319,13 @@ describe("du site à la société", () => {
 describe("ce que Shlomo ne traite pas", () => {
   it("ne prend pas des comptes complets pour une grande société", () => {
     expect(tailleSelonComptes("full")?.rang).toBe(3);
-    expect(tailleSelonComptes("group")?.rang).toBe(4);
+    // Des comptes de groupe ne font pas une grande société : un transporteur familial de 73 personnes en dépose (Bulman's, Penrith).
+    expect(tailleSelonComptes("group")?.rang).toBe(3);
   });
-  it("renvoie les sociétés cotées et les groupes vers une banque d'affaires", () => {
+  it("renvoie les sociétés cotées et les grands groupes vers une banque d'affaires", () => {
     expect(tropGrande({ ...vendeur, formeJuridique: "Public limited company" })).toMatch(/investment bank/);
-    expect(tropGrande({ ...vendeur, typeComptes: "Group accounts" })).toMatch(/250 employees/);
+    expect(tropGrande({ ...vendeur, typeComptes: "Group accounts" })).toBeUndefined();
+    expect(tropGrande({ ...vendeur, typeComptes: "Group accounts", finances: [{ annee: 2025, effectif: 400 }] })).toMatch(/250 employees/);
     expect(tropGrande({ ...vendeur, finances: [{ annee: 2025, effectif: 900 }] })).toMatch(/250 employees/);
     expect(tropGrande(vendeur)).toBeUndefined();
   });
@@ -374,5 +376,21 @@ describe("coordonnées du décideur", () => {
     expect(lireCoordonnees({ status: "FINISHED", datas: [{ contact: { most_probable_email: "info@sigma.co.uk", most_probable_email_status: "CATCH_ALL", emails: [{ email: "j.smith@sigma.co.uk", status: "HIGH_PROBABILITY" }] } }] }).coordonnees.courriel).toBe("j.smith@sigma.co.uk");
     expect(lireCoordonnees({ status: "FINISHED", datas: [{ contact: { most_probable_email: "x@sigma.co.uk", most_probable_email_status: "INVALID" } }] }).coordonnees.courriel).toBeUndefined();
     expect(lireCoordonnees({ status: "IN_PROGRESS" })).toEqual({ fini: false, coordonnees: { courriel: undefined, telephone: undefined } });
+  });
+});
+
+describe("essais du 7 décembre 2026 sur trois secteurs", () => {
+  it("ne dit pas « de votre taille » d'une société plus petite par ses comptes", () => {
+    // Glentons (84 salariés) : un repreneur qui dépose des comptes de petite société était dit « Similar in size to you ».
+    const petit = noter({ ...vendeur, finances: [{ annee: 2025, actifNet: 800_000, effectif: 84 }] }, soc("7", { trancheEffectif: "2", effectif: "Up to 50 employees" }), "departement", undefined, 2026);
+    expect(petit.raisons.join(" ")).not.toMatch(/Similar in size/);
+    expect(petit.reserves).toContain("Smaller than you, by the accounts it files");
+  });
+  it("ne calcule pas une croissance à partir d'une société dormante", () => {
+    // Trotters : £99 d'actif net en 2024 (dormante), £290k en 2025, affiché « net assets up 292378% ».
+    const reveil = noter(vendeur, soc("8", { finances: [{ annee: 2024, actifNet: 99 }, { annee: 2025, actifNet: 290_000, tresorerie: 180_000 }] }), "departement", undefined, 2026);
+    expect(reveil.raisons.join(" ")).not.toMatch(/Growing/);
+    const quintuple = noter(vendeur, soc("9", { finances: [{ annee: 2024, actifNet: 20_000 }, { annee: 2025, actifNet: 200_000 }] }), "departement", undefined, 2026);
+    expect(quintuple.raisons.join(" ")).toMatch(/more than five times higher than in 2024/);
   });
 });
