@@ -17,10 +17,10 @@ export default function Accueil() {
 
       <main className="hero">
         <h1>
-          Your three best buyers. <span>Identified in minutes.</span>
+          Selling your business <span>has never been this simple.</span>
         </h1>
         <p className="sous">
-          Enter your website or your company number. Shlomo understands your business and finds who has a real reason to buy it, in front of you.
+          Enter your website or your company number. Shlomo finds the companies with a real reason to buy yours, in minutes, and does the legwork for you.
         </p>
 
         <Recherche />
