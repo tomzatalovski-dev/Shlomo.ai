@@ -1,3 +1,6 @@
 {
-  "crons": [{ "path": "/api/orchestre", "schedule": "0 7 * * *" }]
+  "crons": [
+    { "path": "/api/plancher", "schedule": "30 6 * * *" },
+    { "path": "/api/orchestre", "schedule": "0 7 * * *" }
+  ]
 }

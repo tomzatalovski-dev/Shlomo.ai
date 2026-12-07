@@ -607,3 +607,14 @@ export async function lireCourtiers(code: string): Promise<CourtierInteresse[] |
   if (!jetonValide(code)) return null;
   return appeler<CourtierInteresse[] | null>("lire_courtiers", { p_code: code });
 }
+
+/** Méthode Shlomo, plancher de pistes : les dossiers dont l'approche est autorisée, avec tout ce qui a déjà été présenté. Clé du serveur. */
+export async function lireACompleter(cle: string): Promise<import("./plancher").DossierACompleter[] | null> {
+  return appeler<import("./plancher").DossierACompleter[] | null>("lire_a_completer", { p_cle: cle });
+}
+
+/** Ajoute des repreneurs trouvés par la recherche continue, avec une ligne au fil du vendeur. Rend le nombre ajouté. */
+export async function ajouterRepreneurs(cle: string, dossier: string, repreneurs: unknown[], texte: string): Promise<number | null> {
+  if (!jetonValide(dossier)) return null;
+  return appeler<number | null>("ajouter_repreneurs", { p_cle: cle, p_dossier: dossier, p_repreneurs: repreneurs, p_texte: texte });
+}

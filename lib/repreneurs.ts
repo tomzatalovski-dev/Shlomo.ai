@@ -351,6 +351,8 @@ export async function trouverRepreneurs(
   /** Concurrents directs déjà trouvés ailleurs (recherche web), attendus avant le classement. */
   directs: Promise<Societe[]> = Promise.resolve([]),
   annee = new Date().getFullYear(),
+  /** Sociétés déjà présentées à ce vendeur (recherche continue après le mandat) : jamais proposées une seconde fois. */
+  exclus: ReadonlySet<string> = new Set(),
 ): Promise<{ repreneurs: Repreneur[]; examinees: number }> {
   if (metiers.length === 0) return { repreneurs: [], examinees: 0 };
 
@@ -361,7 +363,7 @@ export async function trouverRepreneurs(
     if (total) metier(total);
   } catch {}
 
-  const vues = new Set<string>([vendeur.siren]);
+  const vues = new Set<string>([vendeur.siren, ...exclus]);
   let examinees = 0;
   let tentes = 0;
   let reussis = 0;
@@ -414,7 +416,7 @@ export async function trouverRepreneurs(
   }
 
   // Les concurrents directs : placés en tête des lots, pour qu'un doublon trouvé aussi par son code garde cette qualité.
-  const concurrents = (await directs.catch(() => [])).filter((s) => retenable(vendeur, s));
+  const concurrents = (await directs.catch(() => [])).filter((s) => retenable(vendeur, s) && !exclus.has(s.siren));
   const meme: Metier = { ...(metiers.find((m) => m.lien === "meme") ?? metiers[0]), lien: "meme" };
   for (const profil of ordre) {
     const societes = concurrents.filter((s) => situer(vendeur, s) === profil);
@@ -436,7 +438,7 @@ export async function trouverRepreneurs(
   // Il prend la place de sa filiale : c'est lui qui décide du prochain rachat.
   const acheteurs = new Map<string, number>();
   const filiales = new Set<string>();
-  const parents = [...fiches.values()].filter((f) => f.rachetee?.numero && f.rachetee.numero !== vendeur.siren && !memeGroupe(vendeur, f));
+  const parents = [...fiches.values()].filter((f) => f.rachetee?.numero && f.rachetee.numero !== vendeur.siren && !exclus.has(f.rachetee.numero) && !memeGroupe(vendeur, f));
   const parNumero = new Map<string, Societe>();
   for (const f of parents) if (!parNumero.has(f.rachetee!.numero!) && parNumero.size < ACHETEURS_MAX) parNumero.set(f.rachetee!.numero!, f);
   const lus = await parGroupes([...parNumero.keys()], 4, (n) => chercherSociete(n).catch(() => null));

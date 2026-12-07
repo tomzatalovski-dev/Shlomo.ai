@@ -77,6 +77,9 @@ export async function POST(requete: Request) {
         chiffreAffaires: vendeur.finances.at(-1)?.chiffreAffaires,
         resultatPositif: vendeur.finances.at(-1)?.resultat === undefined ? undefined : vendeur.finances.at(-1)!.resultat! > 0,
         activite: metiers.find((m) => m.lien === "meme" && m.libelle)?.libelle,
+        // Gardés pour la recherche continue (plancher de pistes) : les mêmes activités et la même taille qu'à la signature.
+        metiers,
+        taille: vendeur.effectifRetenu,
         site,
         raison,
         // Empreinte de carte Stripe, sans prélèvement.

@@ -227,6 +227,32 @@ describe("trouverRepreneurs, registre simulé", () => {
     expect(repreneurs.some((r) => r.societe.siren === "11111111")).toBe(false);
   });
 
+  it("recherche continue : ne propose jamais une société déjà présentée, ni son groupe", async () => {
+    vi.stubEnv("COMPANIES_HOUSE_API_KEY", "cle-de-test");
+    const lus: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (adresse: string | URL) => {
+      const u = new URL(String(adresse));
+      const json = (corps: unknown, statut = 200) => new Response(JSON.stringify(corps), { status: statut, headers: { "content-type": "application/json" } });
+      if (u.pathname === "/advanced-search/companies") {
+        if (u.searchParams.get("size") === "1") return json({ hits: 328 });
+        return json({ hits: 2, items: [trouvee("11111111", "LS2 7EW"), trouvee("33333333", "B1 1AA")] });
+      }
+      if (u.pathname === "/company/33333333/persons-with-significant-control") {
+        return json({ items: [{ kind: "corporate-entity-person-with-significant-control", name: "NORTHERN BUILD GROUP LIMITED", notified_on: "2021-05-04", natures_of_control: ["ownership-of-shares-75-to-100-percent"], identification: { registration_number: "06123456" } }] });
+      }
+      const m = u.pathname.match(/^\/company\/(\d{8})(\/.*)?$/);
+      if (m && !m[2]) lus.push(m[1]);
+      if (m && !m[2]) return types[m[1]] ? json(profil(m[1], ...types[m[1]])) : json({}, 404);
+      if (m) return json({ items: [] });
+      return json({}, 404);
+    }));
+    const { repreneurs } = await trouverRepreneurs(vendeur, undefined, undefined, undefined, undefined, 2026, new Set(["11111111", "06123456"]));
+    expect(repreneurs.map((r) => r.societe.siren)).toEqual(["33333333"]);
+    // Une société déjà présentée n'est même plus lue au registre.
+    expect(lus).not.toContain("11111111");
+    expect(lus).not.toContain("06123456");
+  });
+
   it("le dit quand la clé du registre manque, au lieu de rendre une liste vide", async () => {
     vi.stubEnv("COMPANIES_HOUSE_API_KEY", "");
     await expect(trouverRepreneurs(vendeur)).rejects.toBeDefined();
