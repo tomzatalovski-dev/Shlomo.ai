@@ -478,7 +478,8 @@ function Explore() {
                   <article key={s.libelle} className="carte-x apparait">
                     <b className="titre-x">{s.libelle}</b>
                     <div className="mesure-x">
-                      <span><b><Compteur valeur={s.vus} /></b> companies examined · <b>{s.retenus}</b> compatible</span>
+                      {/* Chiffres fixes : un compteur animé repartait de 0 à chaque réouverture et affichait « 0 examined · 4 compatible ». */}
+                      <span><b>{s.vus}</b> companies examined · <b>{s.retenus}</b> compatible</span>
                       <span>{part}% of the search</span>
                     </div>
                     <div className="barre-x"><i style={{ width: `${Math.max(4, part)}%` }} /></div>
