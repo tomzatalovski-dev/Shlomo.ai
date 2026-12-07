@@ -90,3 +90,7 @@ export async function chercherCoordonnees(personne: string, societe: string, sit
   }
   return {};
 }
+
+/** Une personne, pas une société : on ne cherche pas l'adresse d'une holding. */
+export const estUnePersonne = (nom: string) => !/\b(limited|ltd|plc|llp|holdings?|group|company|compagny|sas|sarl|b\.?v\.?|gmbh|inc|trust|partners)\b/i.test(nom) && nom.trim().split(/\s+/).length >= 2;
+
