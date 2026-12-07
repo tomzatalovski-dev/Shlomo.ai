@@ -9,6 +9,7 @@ import { direVille } from "@/lib/lieu";
 import { Compteur, attendre, euros, useFile } from "@/app/composants/scene";
 import { Paiement } from "./Paiement";
 import { Garder } from "@/app/composants/Garder";
+import { BoutonRapport, Rapport, imprimerRapport } from "./Rapport";
 import { MULTIPLE_BAS, MULTIPLE_HAUT, estimer } from "@/lib/estimation";
 
 /**
@@ -442,6 +443,7 @@ function Explore() {
         <aside className="moteur-x" aria-label="What Shlomo is doing">
           <Journal actif={actif} fige={Boolean(arret)} lignes={lignes} resumes={resumes} />
           {fini && <p className="moteur-x-fin">All of this was done in {duree(secondes)}, from the Companies House register, filed accounts and the companies&apos; own websites.</p>}
+          {fini && societe && liste && n > 0 && <BoutonRapport nom={societe.nom} discret />}
         </aside>
 
         <main className="explore-colonne">
@@ -608,6 +610,15 @@ function Explore() {
 
           {erreur && <div className="carte-x"><p className="texte-x">{erreur}</p><div className="actions"><button className="lien" type="button" onClick={() => window.location.reload()}>Try again</button><a className="lien" href="/">Back to the home page</a></div></div>}
           {liste && n > 0 && societe && fini && (
+            <div className="carte-x apparait rapport-offre">
+              <div>
+                <b>Keep this analysis</b>
+                <p className="gris-x">A clean report of your company{valeur?.possible ? ", what it could be worth" : ""} and your ranked buyers, to keep or show your partner. Buyers&apos; names stay confidential.</p>
+              </div>
+              <BoutonRapport nom={societe.nom} />
+            </div>
+          )}
+          {liste && n > 0 && societe && fini && (
             <div className="carte-x apparait">
               <Garder siren={societe.siren} invite="Not ready to sell yet? Leave your email: we keep your file, and nothing is sent to any buyer." />
             </div>
@@ -630,6 +641,28 @@ function Explore() {
           rachats={Object.values(indices).filter((g) => g.includes("rachat") && !g.includes("alerte")).length}
           mandat={{ metiers: JSON.stringify(metier?.liste.map(({ code, libelle, lien }) => ({ code, libelle, lien })) ?? []), site: site?.domaine ?? "", taille: annonce ? String(annonce) : "" }}
           fermer={() => setPaiement(false)}
+          rapport={fini ? () => imprimerRapport(societe.nom) : undefined}
+        />
+      )}
+
+      {fini && societe && !societe.horsParcours && liste && n > 0 && (
+        <Rapport
+          societe={societe}
+          annonce={annonce}
+          description={description}
+          resume={resume}
+          valeur={valeur}
+          metiers={metier?.liste ?? []}
+          totalMarche={totalMarche}
+          segments={segments}
+          totalMetier={totalMetier}
+          liste={liste}
+          examinees={examinees}
+          bilans={bilans}
+          indices={indices}
+          interets={interets}
+          decideurs={decideurs}
+          secondes={secondes}
         />
       )}
     </div>
