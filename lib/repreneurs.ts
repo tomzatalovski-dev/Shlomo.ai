@@ -99,7 +99,9 @@ export function noter(vendeur: Societe, candidat: Societe, profil: ProfilReprene
     }
   }
   // L'évolution de l'actif net d'un exercice à l'autre : la société garde-t-elle ce qu'elle gagne ?
-  const nets = comptes.filter((f) => f.actifNet !== undefined && f.actifNet > 0);
+  // Deux comptes déposés la même année (changement de date de clôture) ne disent pas une évolution : on compare à une année antérieure.
+  const positifs = comptes.filter((f) => f.actifNet !== undefined && f.actifNet > 0);
+  const nets = positifs.filter((f) => f === positifs.at(-1) || f.annee < positifs.at(-1)!.annee);
   if (nets.length >= 2) {
     const evolution = nets.at(-1)!.actifNet! / nets[0].actifNet! - 1;
     if (evolution >= 0.1) {
