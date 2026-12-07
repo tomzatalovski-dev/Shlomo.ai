@@ -261,7 +261,11 @@ export function classer(vendeur: Societe, lots: { profil: ProfilRepreneur; metie
   // À note égale : le plus gros actif net publié, puis la plus grande taille.
   const net = (r: Repreneur) => r.societe.finances.at(-1)?.actifNet ?? 0;
   const taille = (r: Repreneur) => rangDe(r.societe) ?? 0;
-  return distinguer(retenus.sort((a, b) => b.score - a.score || net(b) - net(a) || taille(b) - taille(a)).slice(0, maximum));
+  const tries = retenus.sort((a, b) => b.score - a.score || net(b) - net(a) || taille(b) - taille(a));
+  // Une filiale et sa maison mère sont un seul repreneur : on garde le mieux classé, pour ne pas écrire deux fois au même groupe.
+  const unParGroupe: Repreneur[] = [];
+  for (const r of tries) if (!unParGroupe.some((g) => memeGroupe(g.societe, r.societe))) unParGroupe.push(r);
+  return distinguer(unParGroupe.slice(0, maximum));
 }
 
 /** Retire tout ce qui permettrait d'identifier le repreneur avant la signature du mandat. */

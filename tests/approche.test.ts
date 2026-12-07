@@ -120,3 +120,14 @@ describe("point de vue de la phrase de gain", () => {
     expect(consigne).toMatch(/You would gain its meat boxes/);
   });
 });
+
+describe("sens du message", () => {
+  it("refuse l'affaire à vendre qui gagnerait ce que possède le destinataire", async () => {
+    const { sensInverse, messageModele: modele } = await import("@/lib/approche");
+    expect(sensInverse("The business would gain your trade channel to chefs, caterers and retailers.")).toBe(true);
+    expect(sensInverse("It would gain your online shop.")).toBe(true);
+    expect(sensInverse("You would gain its trade channel to chefs and caterers.")).toBe(false);
+    expect(sensInverse("It would gain you a foothold in Cornwall.")).toBe(false);
+    expect(sensInverse(modele({ repreneur: "MALDON LTD", profil: "Same trade, your area", effectifVendeur: "49 employees", metierVendeur: "Salt extraction", raisons: [], interdits: [] }))).toBe(false);
+  });
+});

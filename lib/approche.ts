@@ -220,8 +220,14 @@ const faitsPour = (f: FaitsApproche) => ({
   faits_publics_sur_le_destinataire: (f.signaux ?? []).slice(0, 2),
 });
 
+/**
+ * Le sens inversé : l'affaire à vendre qui « gagnerait » ce que le destinataire possède (vu le 3 déc. sur Maldon :
+ * « The business would gain your trade channel… »). C'est le destinataire qui gagne, jamais l'inverse.
+ */
+export const sensInverse = (texte: string) => /\b(?:the business|this business|the company|the client|it|they) (?:would|could|will) (?:gain|get|acquire|benefit from) your\b/i.test(texte);
+
 const acceptable = (texte: string | null, f: FaitsApproche): texte is string =>
-  Boolean(texte) && texte!.length >= 80 && texte!.length <= 1500 && !citeLeVendeur(texte!, f.interdits);
+  Boolean(texte) && texte!.length >= 80 && texte!.length <= 1500 && !citeLeVendeur(texte!, f.interdits) && !sensInverse(texte!);
 
 /** Rédige le message d'approche. L'IA écrit ; le modèle fixe prend le relais si elle est absente, en panne, ou si elle cite le vendeur. */
 export async function redigerMessage(f: FaitsApproche): Promise<string> {
