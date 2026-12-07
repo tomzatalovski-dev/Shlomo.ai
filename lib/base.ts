@@ -13,11 +13,23 @@ const CLE_PUBLIQUE = process.env.SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_b1b
  * peut retirer aux visiteurs anonymes le droit d'appeler ses fonctions (migration 20261207_verrouiller_fonctions.sql).
  * Sans elle, le site continue avec la clé publique.
  */
-const CLE = process.env.SUPABASE_SECRET_KEY || CLE_PUBLIQUE;
+const SECRETE = (process.env.SUPABASE_SECRET_KEY ?? "").trim();
+const CLE = SECRETE || CLE_PUBLIQUE;
+
+/** Quelle clé le serveur utilise, sans jamais la montrer : « secrète », « publique » ou « inattendue » (une autre clé collée par erreur). */
+export function sorteDeCleBase(): "secrète" | "publique" | "inattendue" {
+  if (!SECRETE) return "publique";
+  return SECRETE.startsWith("sb_secret_") ? "secrète" : "inattendue";
+}
+let annoncee = false;
 
 export class BaseIndisponible extends Error {}
 
 async function appeler<T>(fonction: string, arguments_: Record<string, unknown>, delai = 10_000): Promise<T> {
+  if (!annoncee) {
+    annoncee = true;
+    console.info(`Base : clé ${sorteDeCleBase()}`);
+  }
   let rep: Response;
   try {
     rep = await fetch(`${URL_BASE}/rest/v1/rpc/${fonction}`, {

@@ -1,4 +1,4 @@
-import { cleServeurValide, lireConsommations, lirePoste } from "@/lib/base";
+import { cleServeurValide, lireConsommations, lirePoste, sorteDeCleBase } from "@/lib/base";
 import { cout, PRIX } from "@/lib/compteur";
 import { courrielActif } from "@/lib/courriel";
 import { registreActif } from "@/lib/registre";
@@ -24,6 +24,7 @@ export async function GET(requete: Request) {
     prix: PRIX,
     ia: iaActive(),
     courriel: courrielActif(),
+    cle_base: sorteDeCleBase(),
     cle_serveur: !cle ? "absente" : (await cleServeurValide(cle)) ? "bonne" : "fausse",
     registre_uk: registreActif(),
     coordonnees: coordonneesActives(),
