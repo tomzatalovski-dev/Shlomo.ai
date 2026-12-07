@@ -561,3 +561,35 @@ export async function noterCoordonneesCherchees(cle: string, dossier: string, si
   if (!jetonValide(dossier) || !SIREN.test(siren)) return false;
   return (await appeler<boolean>("noter_coordonnees_cherchees", { p_cle: cle, p_dossier: dossier, p_siren: siren, p_courriel: c?.courriel ?? null, p_telephone: c?.telephone ?? null })) ?? false;
 }
+
+/** Ce qu'un repreneur qui a dit « pas celle-ci » rachèterait. Appelée depuis sa page, avec le jeton de son lien. */
+export async function noterCriteresAcheteur(jeton: string, c: { metiers: string; zones: string; taille: string; note: string }): Promise<boolean> {
+  if (!jetonValide(jeton)) return false;
+  return appeler<boolean>("noter_criteres_acheteur", { p_jeton: jeton, p_metiers: c.metiers, p_zones: c.zones, p_taille: c.taille, p_note: c.note });
+}
+
+export type CritereAcheteur = { id: number; siren: string | null; nom: string | null; metiers: string; zones: string | null; taille: string | null; note: string | null; cree_le: string };
+
+export async function lireCriteresAcheteurs(code: string): Promise<CritereAcheteur[] | null> {
+  if (!jetonValide(code)) return null;
+  return appeler<CritereAcheteur[] | null>("lire_criteres_acheteurs", { p_code: code });
+}
+
+export type StatutTransmission = "transmis" | "accepte" | "refuse" | "conclu" | "abandonne";
+export type Transmission = { id: number; courtier: string; courriel: string | null; part: number | null; accord_vendeur_le: string; transmis_le: string; statut: StatutTransmission; statut_le: string; note: string | null };
+
+/** Passage de main d'un dossier à un courtier qui conclut. Refusé sans la date de l'accord écrit du dirigeant. */
+export async function transmettreCourtier(code: string, dossier: string, t: { courtier: string; courriel: string; part: number | null; accordVendeur: string; note: string }): Promise<number | null> {
+  if (!jetonValide(code) || !jetonValide(dossier) || !/^\d{4}-\d{2}-\d{2}$/.test(t.accordVendeur)) return null;
+  return appeler<number | null>("transmettre_courtier", { p_code: code, p_dossier: dossier, p_courtier: t.courtier, p_courriel: t.courriel, p_part: t.part, p_accord_vendeur: t.accordVendeur, p_note: t.note });
+}
+
+export async function changerStatutTransmission(code: string, id: number, statut: StatutTransmission): Promise<boolean> {
+  if (!jetonValide(code) || !Number.isInteger(id)) return false;
+  return appeler<boolean>("changer_statut_transmission", { p_code: code, p_id: id, p_statut: statut });
+}
+
+export async function lireTransmissions(code: string, dossier: string | null): Promise<Transmission[] | null> {
+  if (!jetonValide(code) || (dossier !== null && !jetonValide(dossier))) return null;
+  return appeler<Transmission[] | null>("lire_transmissions", { p_code: code, p_dossier: dossier });
+}

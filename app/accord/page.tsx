@@ -3,6 +3,7 @@ import { lireAccord, lireBriefingRepreneur } from "@/lib/base";
 import { REGIONS } from "@/lib/fiche";
 import { REGIONS_UK } from "@/lib/uk/lieux";
 import Signer from "./Signer";
+import PasCelleCi from "./PasCelleCi";
 import { Creneau, DeposerOffre } from "./Suite";
 import { dateHeureUK as date, direCreneau, livres, poids } from "@/lib/creneaux";
 
@@ -151,6 +152,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
                   <Signer jeton={jeton} decideur={a.decideur ?? ""} />
                 )}
               </article>
+              {!a.accord && !a.cedant && <PasCelleCi jeton={jeton} />}
             </>
           )}
         </main>
