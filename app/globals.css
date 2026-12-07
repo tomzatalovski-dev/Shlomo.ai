@@ -1228,7 +1228,7 @@ a.lead:hover { border-color: var(--encre); }
 .rail li.passee::after { background: var(--encre); }
 .rail-noeud { position: relative; z-index: 1; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--fond, #fff); border: 2px solid var(--trait); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--encre); }
 .rail li.atteinte .rail-noeud { border-color: var(--encre); }
-.rail li.pleine .rail-noeud { background: var(--encre); border-color: var(--encre); color: #fff; }
+.rail li.pleine .rail-noeud { border-color: var(--encre); color: var(--encre); }
 .rail-nom { font-size: 14px; color: var(--gris); line-height: 1.3; }
 .rail li.pleine .rail-nom { color: var(--encre); font-weight: 600; }
 .rail-qui { display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.3; }
