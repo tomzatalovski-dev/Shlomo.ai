@@ -13,3 +13,13 @@ describe("journal du dossier en anglais", () => {
     expect(enAnglais("Something new")).toBe("Something new");
   });
 });
+
+describe("adresse des décideurs", () => {
+  it("ne cherche l'adresse que d'une personne", async () => {
+    const { estUnePersonne } = await import("@/lib/coordonnees");
+    expect(estUnePersonne("Eva Louise Agnew")).toBe(true);
+    expect(estUnePersonne("AB HOLDING COMPAGNY")).toBe(false);
+    expect(estUnePersonne("SYOR HOLDING LTD (LONDON N° 13902103)")).toBe(false);
+    expect(estUnePersonne("Madonna")).toBe(false);
+  });
+});

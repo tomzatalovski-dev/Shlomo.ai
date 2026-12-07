@@ -548,3 +548,15 @@ export async function trierReponse(code: string, reponse: number, dossier: strin
   if (dossier !== null && (!jetonValide(dossier) || !siren || !SIREN.test(siren))) return false;
   return appeler<boolean>("trier_reponse", { p_code: code, p_reponse: reponse, p_dossier: dossier, p_siren: siren });
 }
+
+/** Les décideurs dont l'adresse reste à chercher (une seule tentative chacun), lus avec la clé du serveur. */
+export type CoordonneesACherche = { dossier: string; siren: string; nom: string; decideur: string; site?: string | null };
+export async function coordonneesAChercher(cle: string, max = 6): Promise<CoordonneesACherche[]> {
+  return (await appeler<CoordonneesACherche[] | null>("coordonnees_a_chercher", { p_cle: cle, p_max: max })) ?? [];
+}
+
+/** Note le résultat d'une recherche d'adresse : trouvée, ou « introuvable » pour ne pas la refaire. */
+export async function noterCoordonneesCherchees(cle: string, dossier: string, siren: string, c: { courriel?: string; telephone?: string } | null): Promise<boolean> {
+  if (!jetonValide(dossier) || !SIREN.test(siren)) return false;
+  return (await appeler<boolean>("noter_coordonnees_cherchees", { p_cle: cle, p_dossier: dossier, p_siren: siren, p_courriel: c?.courriel ?? null, p_telephone: c?.telephone ?? null })) ?? false;
+}

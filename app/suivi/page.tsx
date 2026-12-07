@@ -188,7 +188,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
               <details key={p.siren} id={`r-${p.siren}`} className="repreneur-piste" open={etape >= 3 && enCourse.filter((x) => etapeDe(x) >= 3).length === 1}>
                 <summary>
                   <span className="rang">{String(p.rang).padStart(2, "0")}</span>
-                  <span className="qui"><b>{nomLisible(p.nom)}</b><small>{[direVille(p.ville ?? undefined), p.effectif].filter(Boolean).join(" · ")}</small></span>
+                  <span className="qui"><b>{nomLisible(p.nom)}</b><small>{[direVille(p.ville ?? undefined), p.effectif && !/^0 employees?$/.test(p.effectif) ? p.effectif : null].filter(Boolean).join(" · ")}</small></span>
                   <span className="piste" role="img" aria-label={etape ? `Step ${etape} of 6: ${PISTE[etape - 1]}` : "Message in preparation"}>
                     {PISTE.map((nom, i) => <i key={nom} className={i < etape - 1 ? "fait" : i === etape - 1 ? "ici" : ""} />)}
                   </span>
@@ -311,7 +311,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
           </ol>
           {suivi.evenements.length > 6 && (
             <details className="pli">
-              <summary>{suivi.evenements.length - 6} earlier lines</summary>
+              <summary>{suivi.evenements.length - 6} earlier line{suivi.evenements.length - 6 > 1 ? "s" : ""}</summary>
               <ol>{suivi.evenements.slice(6).map((e, i) => <li key={i}><time>{heure(e.cree_le)}</time><span>{enAnglais(e.texte)}</span></li>)}</ol>
             </details>
           )}
