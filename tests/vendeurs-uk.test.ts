@@ -70,3 +70,25 @@ describe("vendeurs probables au Royaume-Uni", () => {
     expect(t).not.toMatch(/\bage\b|retire|retirement|hurry|limited time|only \d+ places/i);
   });
 });
+
+describe("propriétaires d'un vendeur probable", () => {
+  it("ne prend pas une erreur du registre pour « aucun propriétaire »", async () => {
+    const { lireControle } = await import("@/lib/uk/vendeurs");
+    const avant = { cle: process.env.COMPANIES_HOUSE_API_KEY, fetch: globalThis.fetch };
+    process.env.COMPANIES_HOUSE_API_KEY = "essai";
+    let appels = 0;
+    globalThis.fetch = (async () => { appels++; return new Response("trop", { status: 429 }); }) as typeof fetch;
+    try {
+      expect(await lireControle("01234567", 0)).toBe("illisible");
+      expect(appels).toBe(2);
+      globalThis.fetch = (async () => new Response("", { status: 404 })) as typeof fetch;
+      expect(await lireControle("01234567", 0)).toEqual([]);
+      const filiale = [{ kind: "corporate-entity-person-with-significant-control", name: "A And G Structures Limited", natures_of_control: ["ownership-of-shares-75-to-100-percent"] }];
+      globalThis.fetch = (async () => Response.json({ items: filiale })) as typeof fetch;
+      expect(await lireControle("00450550", 0)).toEqual(filiale);
+    } finally {
+      process.env.COMPANIES_HOUSE_API_KEY = avant.cle;
+      globalThis.fetch = avant.fetch;
+    }
+  });
+});
