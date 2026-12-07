@@ -9,6 +9,7 @@ import { ETAPES } from "@/lib/negociation/poste";
 import Demande, { Essai, Purge, Qualite } from "./Demande";
 import { chercherSociete } from "@/lib/registre";
 import { indicesDeQualite } from "@/lib/qualite";
+import { memeSignataireAilleurs, VERDICTS } from "@/lib/securite";
 import Fil from "./Fil";
 
 export const dynamic = "force-dynamic";
@@ -72,6 +73,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
     const registre = await chercherSociete(d.siren).catch(() => null);
     const indices = indicesDeQualite(d.signataire ?? "", d.courriel, d.fiche?.site, registre?.dirigeants ?? []);
     const qualite = d.qualite ?? "a_verifier";
+    const controle = d.fiche?.securite ?? null;
+    const ailleurs = memeSignataireAilleurs(d.signataire ?? "", d.siren, (liste ?? []).filter((x) => !x.essai));
     const envois = (await lireEnvois(code, choisi).catch(() => null)) ?? {};
     // Ce que le chef d'orchestre demande aujourd'hui pour ce dossier.
     const tous = process.env.CLE_SERVEUR ? await lireOrchestre(process.env.CLE_SERVEUR).catch(() => null) : null;
@@ -88,6 +91,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
           <div className="actions">
             <a className="lien" href={`/suivi?d=${d.jeton}`} target="_blank" rel="noreferrer">Suivi vu par le vendeur</a>
             <a className="lien" href={`/fiche?f=${d.jeton_fiche}`} target="_blank" rel="noreferrer">Présentation anonyme</a>
+            <a className="lien" href={`/poste/preuves?c=${code}&d=${d.id}`} target="_blank" rel="noreferrer">Dossier de transmission (preuves)</a>
             <Essai code={code} dossier={d.id} essai={essai} />
           </div>
         </div>
@@ -97,11 +101,22 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
             <b>{qualite === "validee" ? "Signataire vérifié : les envois sont ouverts." : qualite === "refusee" ? "Signataire refusé : aucun envoi n'est possible." : "Signataire à vérifier : les envois sont verrouillés."}</b>{" "}
             Mandat signé par {d.signataire ?? "un signataire inconnu"}{d.courriel ? `, ${d.courriel}` : ", sans adresse"}.
           </p>
-          <ul className="faits">
-            <li>{indices.nom ? `Son nom correspond à ${indices.dirigeant}${indices.fonction ? `, ${indices.fonction}` : ""}, inscrit au registre.` : registre ? `Son nom ne correspond à aucun dirigeant inscrit : ${registre.dirigeants.filter((x) => !x.societe).map((x) => x.nom).join(", ") || "aucune personne physique au registre"}.` : "Le registre ne répond pas : indice indisponible."}</li>
-            <li>{indices.adresse ? "Son adresse est au nom de domaine du site de la société." : d.fiche?.site ? `Son adresse n'est pas au nom de domaine du site (${d.fiche.site}).` : "Aucun site connu pour comparer son adresse."}</li>
-          </ul>
-          <p className="source">Ces deux indices ne prouvent rien : le nom d'un dirigeant est public. Vérifiez par un appel au numéro de la société, ou par un Kbis déposé dans le dossier, avant de valider.</p>
+          {controle ? (
+            <>
+              <p className="source">Contrôle de sécurité du {quand(controle.fait_le)}, à la signature · verdict : {VERDICTS[controle.verdict]} · source {controle.source}</p>
+              <ul className="faits">
+                {controle.points.map((x) => <li key={x.code} className={x.niveau}>{x.texte}</li>)}
+                {ailleurs.length > 0 && <li className="alerte">Le même nom a signé pour d'autres sociétés : {ailleurs.join(", ")}.</li>}
+              </ul>
+            </>
+          ) : (
+            <ul className="faits">
+              <li>{indices.nom ? `Son nom correspond à ${indices.dirigeant}${indices.fonction ? `, ${indices.fonction}` : ""}, inscrit au registre.` : registre ? `Son nom ne correspond à aucun dirigeant inscrit : ${registre.dirigeants.filter((x) => !x.societe).map((x) => x.nom).join(", ") || "aucune personne physique au registre"}.` : "Le registre ne répond pas : indice indisponible."}</li>
+              <li>{indices.adresse ? "Son adresse est au nom de domaine du site de la société." : d.fiche?.site ? `Son adresse n'est pas au nom de domaine du site (${d.fiche.site}).` : "Aucun site connu pour comparer son adresse."}</li>
+              {ailleurs.length > 0 && <li className="alerte">Le même nom a signé pour d'autres sociétés : {ailleurs.join(", ")}.</li>}
+            </ul>
+          )}
+          <p className="source">Le contrôle prouve que le nom tapé est celui d'un dirigeant ou d'un propriétaire au registre, pas que la personne derrière l'écran est bien elle : le nom d'un dirigeant est public. Avant de valider, appelez le numéro de la société, ou faites confirmer par courrier à l'adresse du siège.</p>
           <Qualite code={code} dossier={d.id} etat={qualite} />
         </div>
 

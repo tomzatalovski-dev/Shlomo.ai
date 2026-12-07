@@ -37,7 +37,16 @@ export type ProfilUK = {
   registered_office_address?: Adresse; accounts?: { last_accounts?: { type?: string; made_up_to?: string }; overdue?: boolean }; has_insolvency_history?: boolean; has_charges?: boolean;
   confirmation_statement?: { overdue?: boolean };
 };
-export type OfficierUK = { name: string; officer_role?: string; occupation?: string; appointed_on?: string; resigned_on?: string; date_of_birth?: { month?: number; year?: number } };
+/** `identity_verification_details` : présent quand Companies House a enregistré la vérification d'identité de la personne (loi ECCTA, depuis nov. 2025). */
+export type VerificationUK = { identity_verified_on?: string; appointment_verification_start_on?: string; appointment_verification_end_on?: string };
+export type OfficierUK = { name: string; officer_role?: string; occupation?: string; appointed_on?: string; resigned_on?: string; date_of_birth?: { month?: number; year?: number }; identity_verification_details?: VerificationUK };
+
+/** Date de la vérification d'identité enregistrée au registre, si elle est en cours de validité. */
+export function identiteVerifiee(v: VerificationUK | undefined, aujourdhui = new Date().toISOString().slice(0, 10)): string | undefined {
+  if (!v) return undefined;
+  if (v.appointment_verification_end_on && v.appointment_verification_end_on <= aujourdhui) return undefined;
+  return v.identity_verified_on ?? v.appointment_verification_start_on ?? undefined;
+}
 export type ControleUK = { kind?: string; name?: string; notified_on?: string; ceased_on?: string; natures_of_control?: string[]; identification?: { registration_number?: string } };
 export type DepotUK = { category?: string; type?: string; date?: string; description?: string; description_values?: Record<string, string>; links?: { document_metadata?: string } };
 
@@ -62,6 +71,7 @@ export function dirigeantsUK(officiers: OfficierUK[]): Dirigeant[] {
       ...(o.date_of_birth?.year ? { anneeNaissance: o.date_of_birth.year } : {}),
       ...(o.occupation ? { occupation: o.occupation } : {}),
       ...(o.appointed_on ? { depuis: o.appointed_on } : {}),
+      ...(identiteVerifiee(o.identity_verification_details) ? { identiteVerifiee: identiteVerifiee(o.identity_verification_details) } : {}),
     }));
 }
 
@@ -121,6 +131,9 @@ export function versSociete(p: ProfilUK, plus: { officiers?: OfficierUK[]; contr
     siren: p.company_number,
     nom: p.company_name,
     active: p.company_status === "active",
+    ...(p.company_status ? { statutRegistre: p.company_status } : {}),
+    ...(p.has_insolvency_history ? { procedures: true } : {}),
+    ...(p.accounts?.overdue || p.confirmation_statement?.overdue ? { depotsEnRetard: true } : {}),
     formeJuridique: nature.libelle,
     ...(nature.horsParcours ? { horsParcours: nature.horsParcours } : {}),
     anneeCreation: p.date_of_creation ? Number(p.date_of_creation.slice(0, 4)) : undefined,
