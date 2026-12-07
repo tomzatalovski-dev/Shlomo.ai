@@ -978,13 +978,14 @@ ul.sortis li span { text-decoration: line-through; }
 .profil-x .barre-x { margin-top: 0; }
 .profil-x .gris-x b { color: var(--encre); font-weight: 500; }
 .question-x { border-color: var(--encre); }
+.decideur-x { font-size: 13px !important; color: var(--gris); border-top: 1px dashed var(--trait); padding-top: 8px; }
+.decideur-x > span:first-child { color: var(--encre); font-weight: 500; }
 
 @media (max-width: 960px) {
   .explore-grille { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 16px 20px 150px; }
   .moteur-x { display: none; }
   .direct-x { padding: 12px 20px; gap: 8px; flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
   .direct-x-tete b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .direct-x-nom { display: none; }
   .direct-x-temps { margin-left: auto; }
   .direct-x-ligne { display: block; min-width: 0; }
   .direct-x-tete { width: 100%; }
@@ -996,6 +997,7 @@ ul.sortis li span { text-decoration: line-through; }
   .carte-x { padding: 18px; }
   .liste-repreneurs { padding: 4px 18px; }
 }
+@media (max-width: 520px) { .collant-x-suite { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .direct-x-point, .journal-marque i, .journal-lignes li, .journal-lignes li::before, .squelette-x i { animation: none; }
   .journal-lignes li.courant { animation: none; background: none; color: var(--encre); }
@@ -1012,7 +1014,8 @@ ul.sortis li span { text-decoration: line-through; }
 .etiquette { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gris); display: block; }
 .bloc-x { display: flex; flex-direction: column; gap: 8px; }
 .coches { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
-.coches li::before { content: "✓"; margin-right: 10px; color: var(--encre); font-size: 12px; }
+.coches li { position: relative; padding-left: 22px; }
+.coches li::before { content: "✓"; position: absolute; left: 0; color: var(--encre); font-size: 12px; }
 .gros-x { margin: 0; font-size: 15px; color: var(--gris); }
 .gros-x b { font-size: 30px; color: var(--encre); letter-spacing: -0.02em; font-weight: 600; margin-right: 6px; font-variant-numeric: tabular-nums; }
 .liste-x { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

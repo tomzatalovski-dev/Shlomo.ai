@@ -376,6 +376,7 @@ function Explore() {
   const secondes = useChrono(Boolean(arret) || fini);
   const enCours = (lignes[Math.min(actif, 6)] ?? []).filter((l) => !l.fait).at(-1) ?? (lignes[Math.min(actif, 6)] ?? []).at(-1);
   const examinesAffiches = examinees || vusTotal;
+  const marcheAffiche = activites > 0 ? totalMarche : 0;
   const resumes = [
     societe ? `${societe.nom} · Company no. ${societe.siren}` : undefined,
     totalMarche ? `${nombre(totalMarche)} active companies in your trades` : metier?.liste.length ? `${metier.liste.length} trade${metier.liste.length > 1 ? "s" : ""} searched` : undefined,
@@ -384,12 +385,11 @@ function Explore() {
     nbDecideurs ? `${nbDecideurs} decision maker${nbDecideurs > 1 ? "s" : ""} identified` : undefined,
     apercu ? "First approach written, waiting for your say-so" : undefined,
   ];
-  // Le nom de la société est déjà dans l'en-tête : sur téléphone, le bandeau le cache pour rester sur une ligne.
-  const nom = societe?.nom ? <span className="direct-x-nom"> {fini ? "for" : "on"} {societe.nom}</span> : null;
-  const statut = arret ? <>Stopped</>
-    : fini ? <>Done in {duree(secondes)} · {n} buyer{n > 1 ? "s" : ""} found{nom}</>
-    : attendReponse ? <>Shlomo needs one answer from you</>
-    : <>Shlomo is working{nom}</>;
+  // Le nom de la société est déjà dans l'en-tête : le bandeau parle au dirigeant.
+  const statut = arret ? "Stopped"
+    : fini ? `Done in ${duree(secondes)} · ${n} buyer${n > 1 ? "s" : ""} found`
+    : attendReponse ? "Shlomo needs one answer from you"
+    : "Shlomo is working for you";
 
   // La page suit le travail : chaque nouveau résultat vient sous les yeux, sauf si la personne fait défiler elle-même.
   const sections = useRef<Record<number, HTMLElement | null>>({});
@@ -405,7 +405,7 @@ function Explore() {
       window.removeEventListener("keydown", geste);
     };
   }, []);
-  const derniere = apercu ? 6 : nbDecideurs ? 5 : liste ? 4 : segments.length ? 3 : activites > 0 ? 2 : societe ? 1 : 0;
+  const derniere = apercu ? 6 : liste ? 4 : segments.length ? 3 : activites > 0 ? 2 : societe ? 1 : 0;
   useEffect(() => {
     if (derniere < 2 || Date.now() - touche.current < 6000) return;
     const el = sections.current[derniere];
@@ -431,10 +431,10 @@ function Explore() {
         </div>
         {!fini && !arret && enCours && <p className="direct-x-ligne"><span className="direct-x-etape">{Math.min(actif, 6)}/6</span> {enCours.texte}{enCours.fait ? "" : "…"}</p>}
         <dl className="compteurs-x">
-          <div className={totalMarche ? "plein" : ""}><dt>Companies in your market</dt><dd>{totalMarche ? <Compteur valeur={totalMarche} format={nombre} /> : "—"}</dd></div>
-          <div className={examinesAffiches ? "plein" : ""}><dt>Examined one by one</dt><dd>{examinesAffiches ? <Compteur valeur={examinesAffiches} format={nombre} /> : "—"}</dd></div>
-          <div className={visibles ? "plein" : ""}><dt>Buyers ranked</dt><dd>{visibles || "—"}</dd></div>
-          <div className={nbDecideurs ? "plein" : ""}><dt>Decision makers found</dt><dd>{nbDecideurs || "—"}</dd></div>
+          <div className={marcheAffiche ? "plein" : ""}><dt>Companies in your market</dt><dd><Compteur valeur={marcheAffiche} format={nombre} /></dd></div>
+          <div className={examinesAffiches ? "plein" : ""}><dt>Examined one by one</dt><dd><Compteur valeur={examinesAffiches} format={nombre} /></dd></div>
+          <div className={visibles ? "plein" : ""}><dt>Buyers ranked</dt><dd>{visibles}</dd></div>
+          <div className={nbDecideurs ? "plein" : ""}><dt>Decision makers found</dt><dd>{nbDecideurs}</dd></div>
         </dl>
       </div>
 
@@ -583,6 +583,7 @@ function Explore() {
                       {bilans[r.rang]?.lignes.length ? <p className="gris-x">{bilans[r.rang].annee} balance sheet: {bilans[r.rang].lignes.join(" · ")}</p> : null}
                       {indices[r.rang]?.map((g) => <p key={g} className={`indice-x ${g}`}>{INDICE[g]}</p>)}
                       {interets[r.rang] && <p className="gris-x"><i>What it would gain:</i> {interets[r.rang]}</p>}
+                      {decideurs[r.rang] && <p className="decideur-x apparait"><span>Person who decides</span> <span className="flou">Firstname Lastname</span> · {decideurs[r.rang]} · Companies House</p>}
                       <div className="puces-x">{[r.profil, r.effectif].filter(Boolean).map((x) => <span key={x}>{x}</span>)}</div>
                     </div>
                   ))}
@@ -591,19 +592,7 @@ function Explore() {
             </Section>
           )}
 
-          {/* 5. Les décideurs */}
-          {nbDecideurs > 0 && (
-            <Section titre="The person who decides, at each buyer" cible={cible(5)}>
-              <div className="carte-x">
-                {Object.entries(decideurs).map(([rang, qualite]) => (
-                  <div key={rang} className="ligne-x apparait">
-                    <span><b><span className="flou">Firstname Lastname</span></b><small>{qualite} · buyer {rang}</small></span>
-                    <span className="pastille">Companies House</span>
-                  </div>
-                ))}
-              </div>
-            </Section>
-          )}
+          {/* 5. Les décideurs s'affichent dans la carte de chaque repreneur, là où le dirigeant les cherche. */}
 
           {/* 6. L'approche */}
           {apercu && (
@@ -628,7 +617,7 @@ function Explore() {
 
       {liste && n > 0 && (
         <div className="collant-x">
-          <button type="button" className="bouton" onClick={() => setPaiement(true)}>Unlock my {n} buyer{n > 1 ? "s" : ""} · free until the sale</button>
+          <button type="button" className="bouton" onClick={() => setPaiement(true)}>Unlock my {n} buyer{n > 1 ? "s" : ""}<span className="collant-x-suite"> · free until the sale</span></button>
         </div>
       )}
 
