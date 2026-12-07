@@ -49,7 +49,9 @@ export function composerMetiers(codeRegistre: string | undefined, proposes: Meti
   // sont des activités annexes : elles deviennent voisines (Barry Ives, transporteur : l'entretien de ses camions n'en fait pas un garage).
   const declares = new Set([codeRegistre, ...codesRegistre].filter(Boolean));
   if (propres.some((m) => m.lien === "meme" && declares.has(m.code))) {
-    propres = propres.map((m) => (m.lien === "meme" && !declares.has(m.code) ? { ...m, lien: "voisin" as const } : m));
+    // Et l'inverse : un code que la société déclare elle-même au registre est son métier, même si l'IA l'a dit voisin
+    // (Glentons déclare 10710 et 47240 ; l'IA a classé un jour 47240 en voisin et 10720, non déclaré, en même métier).
+    propres = propres.map((m) => (declares.has(m.code) ? { ...m, lien: "meme" as const } : m.lien === "meme" ? { ...m, lien: "voisin" as const } : m));
   }
   const memes = propres.filter((m) => m.lien === "meme");
   const liste = [...memes, ...propres.filter((m) => m.lien === "voisin")];
