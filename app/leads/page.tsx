@@ -1,117 +1,135 @@
 import type { Metadata } from "next";
 import { lireCentre } from "@/lib/base";
-import { COLONNES, aFaire, colonneRepreneur, colonneVendeur, direClassement, direEtape, parColonne, trier, type Derniere, type LeadRepreneur, type LeadVendeur } from "@/lib/centre";
+import { affaires, colonneRepreneur, direClassement, ETAPES_AFFAIRE, leadReel, nomCourt, type Affaire } from "@/lib/centre";
+import { envoiReel } from "@/lib/envoi";
+import { nomLisible as lisible } from "@/lib/lieu";
 import { AjouterVendeur, EtapeVendeur, Ranger } from "./Gestes";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Centre de commande — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
+const nomLisible = (nom: string) => nomCourt(nom, lisible);
 const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" });
 
-function Reponse({ d }: { d: Derniere }) {
-  if (!d) return null;
-  return <small className="lead-reponse">{direClassement(d.classement)} le {jour(d.le)}{d.resume ? ` : « ${d.resume} »` : ""}</small>;
-}
-
-function CarteRepreneur({ l, code }: { l: LeadRepreneur; code: string }) {
-  const geste = aFaire(l);
-  // L'étape n'est redite que si elle précise la colonne (« Relancé », « Rendez-vous »…).
-  const titre = COLONNES.find((c) => c.cle === colonneRepreneur(l))?.titre;
-  const etape = direEtape(l);
+/** Une affaire : un vendeur, et où elle en est. Le nom d'abord, puis les faits, puis le geste. */
+function CarteAffaire({ a, code }: { a: Affaire; code: string }) {
+  const lien = a.dossier ? (a.etape === "interesse" ? `/poste/preuves?c=${code}&d=${a.dossier}` : `/poste?c=${code}&d=${a.dossier}`) : `/explore?q=${a.numero}`;
   return (
-    <a className="lead" href={`/poste?c=${code}&d=${l.dossier}`}>
-      <b>{l.nom}</b>
-      <small>pour {l.dossier_nom}{l.essai ? " · essai" : ""}</small>
-      {etape !== titre && <small>{etape}</small>}
-      <Reponse d={l.derniere} />
-      {geste && <span className="lead-geste">{geste}</span>}
-    </a>
-  );
-}
-
-function CarteVendeur({ v, code }: { v: LeadVendeur; code: string }) {
-  return (
-    <div className="lead">
-      <b>{v.nom}</b>
-      <small>{v.numero} · <a href={`/explore?q=${v.numero}`} target="_blank" rel="noreferrer">son rapport</a></small>
-      <EtapeVendeur code={code} numero={v.numero} statut={v.statut} />
-      <Reponse d={v.derniere} />
-      {v.statut === "a_repondu" && <span className="lead-geste">Lire sa réponse</span>}
-    </div>
-  );
-}
-
-function Tableau<T>({ colonnes, carte }: { colonnes: Record<string, T[]>; carte: (x: T) => React.ReactNode }) {
-  return (
-    <div className="tablo">
-      {COLONNES.map((c) => (
-        <section key={c.cle} className="tablo-col">
-          <h2>{c.titre} <span>{colonnes[c.cle].length}</span></h2>
-          <p className="source">{c.aide}</p>
-          {colonnes[c.cle].map(carte)}
-        </section>
-      ))}
+    <div className={a.bloque ? "cc3-carte" : "cc3-carte vive"}>
+      <a className="cc3-titre" href={lien} target={a.dossier ? undefined : "_blank"} rel="noreferrer">{nomLisible(a.nom)}</a>
+      <p className="cc3-faits">{a.faits}{a.essai ? " · essai" : ""}</p>
+      {a.reponse && <p className="cc3-citation">{direClassement(a.reponse.classement)} le {jour(a.reponse.le)}{a.reponse.resume ? ` : « ${a.reponse.resume} »` : ""}</p>}
+      <div className="cc3-bas">
+        {a.action && <p className={a.bloque ? "cc3-action bloque" : "cc3-action"}>{a.bloque ? a.action : `→ ${a.action}`}</p>}
+        {/* L'étape d'un vendeur se change à la main (lettre partie, réponse reçue au courrier). */}
+        {a.numero && a.statutVendeur && <div className="cc3-etape" title="Changer l'étape"><EtapeVendeur code={code} numero={a.numero} statut={a.statutVendeur} /></div>}
+      </div>
     </div>
   );
 }
 
 /** Centre de commande des fondateurs : tous les leads sur un écran. L'adresse contient le code de pilotage : ne la partagez pas. */
-export default async function Page({ searchParams }: { searchParams: Promise<{ c?: string; v?: string }> }) {
-  const { c: code = "", v } = await searchParams;
-  const vendeurs = v === "1";
+export default async function Page({ searchParams }: { searchParams: Promise<{ c?: string; tout?: string }> }) {
+  const { c: code = "", tout } = await searchParams;
+  const avecEssais = tout === "1";
+  const lien = (p: { tout?: boolean }) => `/leads?c=${code}${p.tout ? "&tout=1" : ""}`;
   const centre = await lireCentre(code).catch(() => null);
-  const cadre = (contenu: React.ReactNode) => (
-    <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
-      <div className="corps seul banc commande"><main className="resultat">{contenu}</main></div>
+  const cadre = (contenu: React.ReactNode, nav?: React.ReactNode) => (
+    <div className="cc3">
+      <header className="cc3-haut"><a className="cc3-logo" href="/">Shlomo.ai</a>{nav}</header>
+      <main className="cc3-corps">{contenu}</main>
     </div>
   );
-  if (!centre) return cadre(<><h1>Accès refusé.</h1><p className="sous">Cette page demande le code de pilotage.</p></>);
+  if (!centre) return cadre(<><h1>Accès refusé.</h1><p className="cc3-ligne">Cette page demande le code de pilotage.</p></>);
 
   const branche = Boolean(process.env.RECEPTION_DOMAINE && process.env.RESEND_WEBHOOK_SECRET);
-  const repreneurs = parColonne(centre.repreneurs, colonneRepreneur);
-  for (const k of Object.keys(repreneurs) as (keyof typeof repreneurs)[]) repreneurs[k] = trier(repreneurs[k], (l) => aFaire(l) !== null);
-  const parVendeur = parColonne(centre.vendeurs, (x) => colonneVendeur(x.statut));
-  for (const k of Object.keys(parVendeur) as (keyof typeof parVendeur)[]) parVendeur[k] = trier(parVendeur[k], (x) => x.statut === "a_repondu");
-  const choix = centre.repreneurs.filter((l) => colonneRepreneur(l) !== "termine").map((l) => ({ valeur: `${l.dossier}:${l.siren}`, nom: `${l.nom} (pour ${l.dossier_nom})` }));
+  const envoiOuvert = envoiReel();
+  const vue3 = affaires(centre, { avecEssais, envoiOuvert, nom: nomLisible });
+  const choix = [...centre.repreneurs].sort((x, y) => Number(leadReel(y)) - Number(leadReel(x))).filter((l) => colonneRepreneur(l) !== "termine").map((l) => ({ valeur: `${l.dossier}:${l.siren}`, nom: `${nomLisible(l.nom)} (pour ${nomLisible(l.dossier_nom)})` }));
+  const s = centre.semaine;
+  const gestes = [...Map.groupBy(vue3.aujourdhui, (a) => a.action ?? "").entries()];
+  const nbAffaires = Object.values(vue3.colonnes).reduce((n, x) => n + x.length, 0);
 
-  return cadre(
-    <>
-      <div>
-        <h1>Centre de commande.</h1>
-        <p className="sous">
-          Cette semaine : {centre.semaine.recues} réponse{centre.semaine.recues > 1 ? "s" : ""} reçue{centre.semaine.recues > 1 ? "s" : ""}, dont <b>{centre.semaine.positives} positive{centre.semaine.positives > 1 ? "s" : ""}</b>
-          {centre.semaine.positives_essai > 0 ? ` (et ${centre.semaine.positives_essai} en essai)` : ""}.
-          {branche ? " Chaque réponse est lue et rangée seule." : " La lecture automatique des réponses n'est pas encore branchée : les étapes avancent quand vous collez une réponse dans le poste."}
-        </p>
-        <div className="actions">
-          <a className={vendeurs ? "lien" : "lien actif"} href={`/leads?c=${code}`}>Repreneurs ({centre.repreneurs.length})</a>
-          <a className={vendeurs ? "lien actif" : "lien"} href={`/leads?c=${code}&v=1`}>Vendeurs ({centre.vendeurs.length})</a>
-          <a className="lien discret" href={`/poste?c=${code}`}>Poste de négociation</a>
-        </div>
-      </div>
+  const nav = (
+    <nav className="cc3-nav">
+      <a href={`/poste?c=${code}`}>Poste de négociation</a>
+    </nav>
+  );
 
+  // Ce qu'on cherche en ouvrant la page : quoi faire aujourd'hui. En premier, en phrases courtes, chaque ligne cliquable.
+  const aujourdhui = (
+    <section className="cc3-jour">
+      <h2>Aujourd'hui</h2>
       {centre.orphelines.length > 0 && (
-        <div className="carte decider">
-          <p className="message"><b>{centre.orphelines.length} réponse{centre.orphelines.length > 1 ? "s" : ""} à ranger.</b> L'expéditeur n'a pas été reconnu : dites de qui il s'agit.</p>
+        <div className="cc3-orphelines">
+          <p><b>{centre.orphelines.length} réponse{centre.orphelines.length > 1 ? "s" : ""} d'un expéditeur inconnu</b> : dites de qui il s'agit.</p>
           {centre.orphelines.map((o) => (
-            <div key={o.id} className="orpheline">
-              <span><b>{o.de}</b><small>{jour(o.le)} · {direClassement(o.classement)}{o.resume ? ` : « ${o.resume} »` : o.sujet ? ` · ${o.sujet}` : ""}</small></span>
-              <span><Ranger code={code} reponse={o.id} choix={choix} /></span>
+            <div key={o.id} className="cc3-orpheline">
+              <span><b>{o.de}</b> · {jour(o.le)} · {direClassement(o.classement)}{o.resume ? ` : « ${o.resume} »` : ""}</span>
+              <Ranger code={code} reponse={o.id} choix={choix} />
             </div>
           ))}
         </div>
       )}
+      {gestes.length > 0 ? (
+        <ol>
+          {gestes.slice(0, 6).map(([action, liste]) => {
+            const ou = (a: Affaire) => (a.dossier ? `/poste?c=${code}&d=${a.dossier}` : `/explore?q=${a.numero}`);
+            // Un même geste pour plusieurs affaires tient sur une ligne : on nomme les affaires.
+            return liste.length === 1 ? (
+              <li key={action}><a href={ou(liste[0])}><span>{action}</span><small>{nomLisible(liste[0].nom)}{liste[0].essai ? " · essai" : ""}</small></a></li>
+            ) : (
+              <li key={action} className="groupe">
+                <div><span>{action}</span><small>{liste.length} affaires : {liste.map((a, i) => <span key={a.cle}>{i ? ", " : ""}<a href={ou(a)}>{nomLisible(a.nom)}</a></span>)}</small></div>
+              </li>
+            );
+          })}
+        </ol>
+      ) : centre.orphelines.length === 0 && <p className="cc3-ligne">Rien à faire de votre côté. Les cartes en gris attendent quelque chose qui ne dépend pas de vous.</p>}
+      {gestes.length > 6 && <p className="cc3-ligne">Et {gestes.length - 6} autres gestes, dans les colonnes ci-dessous.</p>}
+    </section>
+  );
 
-      {vendeurs ? (
-        <>
-          <AjouterVendeur code={code} />
-          <Tableau colonnes={parVendeur} carte={(x: LeadVendeur) => <CarteVendeur key={x.numero} v={x} code={code} />} />
-        </>
-      ) : (
-        <Tableau colonnes={repreneurs} carte={(x: LeadRepreneur) => <CarteRepreneur key={`${x.dossier}-${x.siren}`} l={x} code={code} />} />
-      )}
-      {!vendeurs && <p className="source">Cliquez sur un repreneur pour ouvrir sa conversation.</p>}
+  const entete = (
+    <div className="cc3-entete">
+      <h1>Centre de commande</h1>
+      <p className="cc3-ligne">
+        {`${nbAffaires} affaire${nbAffaires > 1 ? "s" : ""} en cours`}
+        {" · "}{s.recues} réponse{s.recues > 1 ? "s" : ""} cette semaine, dont {s.positives} positive{s.positives > 1 ? "s" : ""}
+        {" · "}envoi réel {envoiOuvert ? "ouvert" : "fermé"}
+        {!branche && " · réponses à coller dans le poste"}
+      </p>
+    </div>
+  );
+
+  return cadre(
+    <>
+      {entete}
+      {aujourdhui}
+      <div className="cc3-tableau">
+        {ETAPES_AFFAIRE.map((e) => (
+          <section key={e.cle} className={vue3.colonnes[e.cle].length ? "cc3-col" : "cc3-col cc3-vide"}>
+            <h2>{e.titre} <span>{vue3.colonnes[e.cle].length}</span></h2>
+            <p className="cc3-aide">{e.aide}</p>
+            {vue3.colonnes[e.cle].slice(0, 10).map((a) => <CarteAffaire key={a.cle} a={a} code={code} />)}
+            {vue3.colonnes[e.cle].length > 10 && (
+              <details className="cc3-plus"><summary>Voir les {vue3.colonnes[e.cle].length - 10} autres</summary>
+                {vue3.colonnes[e.cle].slice(10).map((a) => <CarteAffaire key={a.cle} a={a} code={code} />)}
+              </details>
+            )}
+          </section>
+        ))}
+      </div>
+      <div className="cc3-pied">
+        <AjouterVendeur code={code} />
+        <p className="cc3-ligne">
+          {vue3.ecartees > 0 && `${vue3.ecartees} affaire${vue3.ecartees > 1 ? "s" : ""} écartée${vue3.ecartees > 1 ? "s" : ""} (pas vendeur, ou aucun repreneur restant). `}
+          {avecEssais
+            ? <a href={lien({})}>Masquer les essais</a>
+            : vue3.essaisCaches > 0 && <a href={lien({ tout: true })}>Voir aussi les dossiers d'essai</a>}
+        </p>
+      </div>
     </>,
+    nav,
   );
 }

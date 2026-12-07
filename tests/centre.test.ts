@@ -106,3 +106,66 @@ describe("colonnes du centre de commande", () => {
     expect([colonnes.en_attente.length, colonnes.a_contacter.length, colonnes.termine.length, colonnes.interesse.length]).toEqual([1, 1, 1, 0]);
   });
 });
+
+describe("vue du centre de commande", () => {
+  it("ne montre par défaut que les vrais dossiers britanniques", async () => {
+    const { leadReel, numeroBritannique } = await import("@/lib/centre");
+    expect(numeroBritannique("05169406")).toBe(true);
+    expect(numeroBritannique("SC123456")).toBe(true);
+    expect(numeroBritannique("793842634")).toBe(false);
+    expect(leadReel(lead({ siren: "05169406" }))).toBe(true);
+    expect(leadReel(lead({ siren: "05169406", essai: true }))).toBe(false);
+    expect(leadReel(lead({ siren: "793842634" }))).toBe(false);
+  });
+  it("dit ce qui bloque un repreneur prêt plutôt que « envoyer »", async () => {
+    const { prochaineAction } = await import("@/lib/centre");
+    expect(prochaineAction(lead({ statut: "identifie", a_courriel: false }), false, maintenant)).toBe("Trouver l'adresse du décideur");
+    expect(prochaineAction(lead({ statut: "identifie", a_courriel: true }), false, maintenant)).toBe("Prêt · envoi réel fermé");
+    expect(prochaineAction(lead({ statut: "identifie", a_courriel: true }), true, maintenant)).toBe("Envoyer le premier message");
+    expect(prochaineAction(lead({ statut: "identifie", a_courriel: true, essai: true }), false, maintenant)).toBe("Envoyer le premier message");
+    expect(prochaineAction(lead({ statut: "a_repondu" }), false, maintenant)).toBe("Lire sa réponse");
+  });
+  it("range par dossier, ce qui bouge en tête", async () => {
+    const { grouperParDossier, priorites } = await import("@/lib/centre");
+    const calme = [lead({ dossier: "a", nom: "A1", statut: "identifie", rang: 2 }), lead({ dossier: "a", nom: "A2", statut: "identifie", rang: 1 }), lead({ dossier: "a", nom: "A3", statut: "identifie", rang: 3 })];
+    const vivant = [lead({ dossier: "b", nom: "B1", statut: "identifie" }), lead({ dossier: "b", nom: "B2", statut: "a_repondu" })];
+    const g = grouperParDossier([...calme, ...vivant], maintenant);
+    expect(g.map((x) => x.dossier)).toEqual(["b", "a"]);
+    expect(g[0].leads.map((l) => l.nom)).toEqual(["B2", "B1"]);
+    expect(g[1].leads.map((l) => l.nom)).toEqual(["A2", "A1", "A3"]);
+    expect(priorites([...calme, ...vivant, lead({ statut: "contacte", statut_le: ilYA(6) })], [], 1, maintenant)).toEqual([
+      "1 réponse à ranger (expéditeur inconnu)", "1 réponse de repreneur à lire", "1 repreneur à relancer",
+    ]);
+  });
+  it("raccourcit les noms du registre", async () => {
+    const { nomCourt } = await import("@/lib/centre");
+    const { nomLisible } = await import("@/lib/lieu");
+    expect(nomCourt("CIRCUS (CIRCUS)", nomLisible)).toBe("Circus");
+    expect(nomCourt("(X)", nomLisible)).toBe("(X)");
+  });
+});
+
+describe("vue par affaire", () => {
+  const nom = (n: string) => n;
+  const v = (numero: string, nom: string, statut: import("@/lib/centre").StatutVendeur) => ({ numero, nom, statut, statut_le: ilYA(12), cree_le: ilYA(20), derniere: null });
+  it("range chaque vendeur et chaque dossier à son étape, avec un geste honnête", async () => {
+    const { affaires } = await import("@/lib/centre");
+    const r = affaires({
+      repreneurs: [
+        lead({ dossier: "k", dossier_nom: "KIMAI LTD", siren: "01111111", statut: "identifie", a_courriel: false }),
+        lead({ dossier: "a", dossier_nom: "ATTIO", siren: "02222222", statut: "contacte", statut_le: ilYA(6) }),
+        lead({ dossier: "a", dossier_nom: "ATTIO", siren: "03333333", statut: "interesse" }),
+        lead({ dossier: "f", dossier_nom: "VIEUX", siren: "793842634", statut: "identifie" }),
+      ],
+      vendeurs: [v("04428622", "Nova", "repere"), v("06871111", "DB", "lettre_envoyee"), v("00450550", "Thanet", "pas_vendeur"), v("01111111", "Kimai Limited", "mandat_signe"), v("05555555", "Mill", "interesse")],
+    }, { avecEssais: false, envoiOuvert: false, nom, maintenant });
+    expect(r.colonnes.approcher.map((a) => [a.nom, a.action, a.bloque])).toEqual([["DB", "Relancer (12 j sans réponse)", false], ["Nova", "Envoyer la lettre", false]]);
+    expect(r.colonnes.partant.map((a) => a.action)).toEqual(["Faire signer le mandat"]);
+    // Kimai n'apparaît qu'une fois, par son dossier.
+    expect(r.colonnes.a_presenter.map((a) => [a.nom, a.action, a.bloque])).toEqual([["KIMAI LTD", "En attente : adresses des décideurs", true]]);
+    expect(r.colonnes.interesse.map((a) => a.action)).toEqual(["Relancer GIRAUD LTD"]);
+    expect(r.ecartees).toBe(1);
+    expect(r.essaisCaches).toBe(1);
+    expect(r.aujourdhui.map((a) => a.nom)).toEqual(["ATTIO", "Mill", "Nova", "DB"]);
+  });
+});
