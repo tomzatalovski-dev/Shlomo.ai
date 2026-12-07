@@ -47,7 +47,13 @@ export function prochaineEtape(suivi: Suivi): string {
   const actifs = suivi.presentations.filter((p) => !horsCourse(p));
   if (!suivi.mandat?.autorisation_approche) return "Your engagement does not authorise any approach.";
   if (suivi.qualite === "refusee") return "We could not confirm that you are a director of this company: please write to us.";
-  if (suivi.qualite !== "validee") return "We are confirming that you are a director of this company, within 24 hours. No message goes out before that.";
+  if (suivi.qualite !== "validee") {
+    // Passé le délai promis, on ne répète pas « dans les 24 heures » : on dit que c'est en cours, et comment nous joindre.
+    const depuis = suivi.mandat?.signe_le ? Date.now() - Date.parse(suivi.mandat.signe_le) : 0;
+    return depuis > 86_400_000
+      ? "We are still confirming that you are a director of this company. No message goes out before that: reply to our email if we can help."
+      : "We are confirming that you are a director of this company, within 24 hours. No message goes out before that.";
+  }
   if (actifs.some((p) => (p.offres ?? []).some((o) => o.reponse === "acceptee"))) return "Preparing the sale with your accountant and your solicitor: heads of terms, due diligence, completion.";
   if (!suivi.fourchette && actifs.some((p) => etapeDe(p) >= 3)) return "Set your price range: buyers are about to ask for it.";
   if (actifs.some((p) => etapeDe(p) === 0)) return "Preparing the remaining messages: the right person, what we know about them, the message.";

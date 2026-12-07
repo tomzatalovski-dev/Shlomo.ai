@@ -9,7 +9,7 @@ export const MULTIPLE_BAS = 4;
 export const MULTIPLE_HAUT = 8;
 
 export type Estimation =
-  | { possible: true; bas: number; haut: number; resultatMoyen: number; annees: number[] }
+  | { possible: true; bas: number; haut: number; resultatMoyen: number; annees: number[]; saisi?: boolean }
   | { possible: false; raison: "sans_comptes" | "resultat_negatif" | "trop_grande" };
 
 /** Arrondit à deux chiffres significatifs : 437 500 devient 440 000. */
@@ -34,4 +34,28 @@ export function estimer(finances: ExerciceFinancier[]): Estimation {
   const resultatMoyen = publies.reduce((somme, f) => somme + f.resultat!, 0) / publies.length;
   if (resultatMoyen <= 0) return { possible: false, raison: "resultat_negatif" };
   return { possible: true, ...fourchette(resultatMoyen), resultatMoyen: Math.round(resultatMoyen), annees: publies.map((f) => f.annee) };
+}
+
+/**
+ * Les petites sociétés britanniques ne publient pas leur résultat : le dirigeant peut taper le sien. Même méthode, mais le chiffre
+ * vient de lui, et l'écran le dit (« saisi », jamais relu par Shlomo). Rien n'est gardé ni envoyé.
+ */
+export function estimerAvecBenefice(benefice: number): Estimation {
+  if (!(benefice > 0)) return { possible: false, raison: "resultat_negatif" };
+  return { possible: true, ...fourchette(benefice), resultatMoyen: Math.round(benefice), annees: [], saisi: true };
+}
+
+/** Lit un montant tapé à la main : « 120000 », « £120,000 », « 120k », « 1.2m ». Indéfini si ce n'est pas un montant plausible. */
+export function lireMontant(texte: string): number | undefined {
+  const t = texte.toLowerCase().replace(/[£,\s]/g, "");
+  const m = t.match(/^(\d+(?:\.\d+)?)(k|m)?$/);
+  if (!m) return undefined;
+  const n = Number(m[1]) * (m[2] === "k" ? 1_000 : m[2] === "m" ? 1_000_000 : 1);
+  return n >= 1_000 && n <= 50_000_000 ? Math.round(n) : undefined;
+}
+
+/** L'actif net du dernier exercice publié, quand il est positif : la valeur comptable, un plancher et non un prix. */
+export function valeurComptable(finances: ExerciceFinancier[]): { montant: number; annee: number } | undefined {
+  const d = finances.at(-1);
+  return d?.actifNet !== undefined && d.actifNet > 0 ? { montant: d.actifNet, annee: d.annee } : undefined;
 }

@@ -1208,3 +1208,44 @@ a.lead:hover { border-color: var(--encre); }
 
 /* Page /brokers : quatre cartes en deux rangées égales plutôt que trois et une seule. */
 @media (min-width: 720px) { .preuves.quatre { grid-template-columns: repeat(2, 1fr); } }
+/* —— Le rapport à emporter (/explore, fin de l'analyse) ——
+   Invisible à l'écran ; à l'impression (ou « Enregistrer en PDF »), il est seul sur la page. */
+.rapport-offre { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px 28px; flex-wrap: wrap; }
+.rapport-offre > div { flex: 1 1 300px; min-width: 0; }
+.rapport-offre p { margin: 4px 0 0; }
+.rapport-offre .bouton { flex: none; }
+.moteur-x .lien { align-self: flex-start; font-size: 14px; }
+.centre-x { display: block; margin: 4px auto 0; font-size: 14px; }
+.rapport { display: none; }
+@media print {
+  .page.explore > :not(.rapport) { display: none !important; }
+  .page.explore { min-height: 0; display: block; }
+  .rapport { display: block; color: #111; font-size: 10.5pt; line-height: 1.5; }
+  .rapport h1 { font-size: 22pt; letter-spacing: -0.02em; margin: 18pt 0 2pt; color: var(--encre); }
+  .rapport h2 { font-size: 13pt; margin: 0 0 6pt; padding-bottom: 4pt; border-bottom: 1px solid #ccd; color: var(--encre); }
+  .rapport h3 { font-size: 10.5pt; margin: 10pt 0 4pt; }
+  .rapport section { margin-top: 18pt; }
+  .rapport p { margin: 0 0 6pt; }
+  .rapport ul { margin: 0; padding-left: 16pt; }
+  .rapport-tete { display: flex; justify-content: space-between; align-items: baseline; font-size: 9pt; color: #555; border-bottom: 2px solid var(--encre); padding-bottom: 6pt; }
+  .rapport-logo { font-weight: 700; font-size: 14pt; color: var(--encre); letter-spacing: -0.02em; }
+  .rapport-sous { color: #555; font-size: 9.5pt; }
+  .rapport-chiffres { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; margin: 0 0 10pt; }
+  .rapport-chiffres div { border: 1px solid #ccd; border-radius: 6pt; padding: 6pt 8pt; }
+  .rapport-chiffres dt { font-size: 8.5pt; color: #555; }
+  .rapport-chiffres dd { margin: 0; font-weight: 600; font-size: 12pt; }
+  .rapport-gros { font-size: 16pt; font-weight: 700; color: var(--encre); }
+  .rapport-note { font-size: 9pt; color: #444; }
+  .rapport table { width: 100%; border-collapse: collapse; }
+  .rapport td { padding: 4pt 0; border-bottom: 1px solid #e3e5ec; vertical-align: top; }
+  .rapport td small { display: block; font-size: 8.5pt; color: #666; }
+  .rapport-nombre { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .rapport-repreneurs { list-style: none; margin: 0; padding: 0; }
+  .rapport-repreneurs li { break-inside: avoid; border: 1px solid #ccd; border-radius: 6pt; padding: 6pt 10pt; margin-bottom: 6pt; }
+  .rapport-repreneurs .rapport-note { font-size: 8.5pt; }
+  .rapport-repreneurs li p { margin: 0 0 3pt; }
+  .rapport-repreneur-tete { display: flex; justify-content: space-between; margin-bottom: 3pt; }
+  .rapport-suite { break-inside: avoid; }
+  .rapport-pied { margin-top: 20pt; padding-top: 6pt; border-top: 1px solid #ccd; font-size: 8pt; color: #666; }
+  .rapport section h2 { break-after: avoid; }
+}

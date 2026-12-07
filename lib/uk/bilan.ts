@@ -27,9 +27,11 @@ export function direBilanUK(s: Societe, annee = new Date().getFullYear()): Lectu
     if (dernier.actifNet > 0) lignes.push(`Net assets: ${environ(dernier.actifNet)}`);
     else reserves.push(`Net assets are negative: ${environ(dernier.actifNet)}`);
   }
-  if (precedent?.actifNet !== undefined && dernier.actifNet !== undefined && precedent.actifNet > 0) {
+  // Depuis moins de £10k (société dormante qui démarre), un pourcentage ne veut rien dire : « up 56988% ».
+  if (precedent?.actifNet !== undefined && dernier.actifNet !== undefined && precedent.actifNet >= 10_000) {
     const evolution = dernier.actifNet / precedent.actifNet - 1;
-    if (evolution >= 0.05) lignes.push(`Net assets up ${Math.round(evolution * 100)}% in a year`);
+    if (evolution >= 4) lignes.push("Net assets more than five times higher than a year before");
+    else if (evolution >= 0.05) lignes.push(`Net assets up ${Math.round(evolution * 100)}% in a year`);
     else if (evolution <= -0.05) reserves.push(`Net assets down ${Math.round(-evolution * 100)}% in a year`);
   }
   if (dernier.chiffreAffaires !== undefined) lignes.push(`Turnover: ${environ(dernier.chiffreAffaires)}`);
