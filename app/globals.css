@@ -1050,3 +1050,14 @@ a.lead:hover { border-color: var(--encre); }
 .orpheline b { display: block; font-weight: 600; }
 .orpheline small { display: block; color: var(--gris); font-size: 13px; margin-top: 2px; }
 .orpheline select { max-width: 100%; }
+
+/* Accueil : les questions des dirigeants, en accordéon sobre. */
+.questions { gap: 0; }
+.questions h2 { margin-bottom: 18px; }
+.questions details { border-top: 1px solid var(--trait); padding: 18px 0; }
+.questions details:last-child { border-bottom: 1px solid var(--trait); }
+.questions summary { cursor: pointer; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+.questions summary::-webkit-details-marker { display: none; }
+.questions summary::after { content: "+"; color: var(--gris); font-weight: 400; }
+.questions details[open] summary::after { content: "–"; }
+.questions details p { margin-top: 10px; font-size: 16px; }

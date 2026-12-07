@@ -8,6 +8,8 @@ import { societesQuiDirigent } from "@/lib/filiale";
 import { direVille } from "@/lib/lieu";
 import { Compteur, attendre, euros, useFile } from "@/app/composants/scene";
 import { Paiement } from "./Paiement";
+import { Garder } from "@/app/composants/Garder";
+import { MULTIPLE_BAS, MULTIPLE_HAUT, estimer } from "@/lib/estimation";
 
 /**
  * Le parcours, sur le modèle d'Explee : une seule page, six étapes qui s'enchaînent sans un clic,
@@ -346,6 +348,8 @@ function Explore() {
   });
 
   const dernier = societe?.finances.at(-1);
+  // Comme les concurrents (OffDeal, Baton), un ordre de grandeur dès la fiche : seulement quand les comptes publient un résultat.
+  const valeur = societe && !societe.horsParcours ? estimer(societe.finances) : null;
   const n = liste?.length ?? 0;
   const nbDecideurs = Object.keys(decideurs).length;
   const totalMarche = (metier?.liste ?? []).reduce((s, m) => s + (m.total ?? 0), 0);
@@ -398,6 +402,12 @@ function Explore() {
               {resume && points > 0 && (
                 <div className="bloc-x"><span className="etiquette">What will interest a buyer</span>
                   <ul className="coches">{resume.pointsForts.slice(0, points).map((p) => <li key={p} className="apparait">{p}</li>)}</ul>
+                </div>
+              )}
+              {valeur?.possible && tuiles >= 4 && (
+                <div className="bloc-x apparait"><span className="etiquette">What it could be worth</span>
+                  <p className="gros-x"><b>{euros(valeur.bas)} to {euros(valeur.haut)}</b></p>
+                  <p className="gris-x">Average profit of {euros(valeur.resultatMoyen)} in your filed accounts ({valeur.annees.join(", ")}), multiplied by {MULTIPLE_BAS} to {MULTIPLE_HAUT}. A starting point, not a valuation: cash, debt and what you pay yourself are not counted, and you set your own price.</p>
                 </div>
               )}
             </div>
@@ -537,6 +547,11 @@ function Explore() {
         </Etape>
 
         {erreur && <div className="carte-x"><p className="texte-x">{erreur}</p><div className="actions"><button className="lien" type="button" onClick={() => window.location.reload()}>Try again</button><a className="lien" href="/">Back to the home page</a></div></div>}
+        {liste && n > 0 && societe && phase === "fini" && (
+          <div className="carte-x apparait">
+            <Garder siren={societe.siren} invite="Not ready to sell yet? Leave your email: we keep your file, and nothing is sent to any buyer." />
+          </div>
+        )}
       </main>
 
       {liste && n > 0 && (
