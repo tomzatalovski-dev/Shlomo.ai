@@ -4,6 +4,7 @@ import { courrielActif, envoyer } from "@/lib/courriel";
 import { composerRelance, destination, envoiReel, equipe, habillerEssai, lienCourt, relancesAuto } from "@/lib/envoi";
 import { adresseDeReponse } from "@/lib/reponses";
 import { decider, estRelance, resumeDuJour, type AFaire } from "@/lib/orchestre";
+import { origineSure } from "@/lib/origine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,14 +40,14 @@ export async function GET(requete: Request) {
       if (!seule || !d || !p) { restantes.push(x); continue; }
       const dest = destination(d.essai, p.courriel);
       if ("refus" in dest) { restantes.push(d.essai ? x : { ...x, action: "saisir_adresse" }); continue; }
-      const m = composerRelance(x.action === "relance_1" ? 1 : 2, { decideur: p.decideur, premierLe: p.premier_le, lien: lienCourt(url.origin, p.code_court) });
+      const m = composerRelance(x.action === "relance_1" ? 1 : 2, { decideur: p.decideur, premierLe: p.premier_le, lien: lienCourt(origineSure(requete), p.code_court) });
       const part = dest.essai ? habillerEssai(m, p.nom, p.courriel) : m;
       if ((await envoyer(dest.a, part.sujet, part.texte, adresseDeReponse(p.code_court))) && (await noterEnvoi(cle, d.id, p.siren, { genre: "relance", destinataire: dest.a, essai: dest.essai, texte: m.texte }))) faites.push(x);
       else restantes.push(x);
     }
 
     // Le courriel du matin ne part que par le planificateur : un tour lancé à la main se lit à l'écran.
-    const resume = resumeDuJour(faites, restantes, `${url.origin}/poste`);
+    const resume = resumeDuJour(faites, restantes, `${origineSure(requete)}/poste`);
     const ecrit = parPlanificateur && resume && equipe() ? await envoyer(equipe(), resume.sujet, resume.texte) : false;
     return Response.json({ dossiers: dossiers.length, faites, restantes, courriel_equipe: ecrit, adresses, reglages: { courriel: courrielActif(), equipe: Boolean(equipe()), envoi_reel: envoiReel(), relances_auto: relancesAuto(), planificateur: Boolean(secret) } });
   } catch (e) {

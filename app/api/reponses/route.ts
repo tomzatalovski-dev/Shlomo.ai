@@ -5,6 +5,7 @@ import { VERSION } from "@/lib/negociation/manuel";
 import { repondre } from "@/lib/negociation/negociateur";
 import { conversation, dossierPour } from "@/lib/negociation/poste";
 import { classer, codeDeReponse, lireCourrielRecu, signatureValide, texteUtile } from "@/lib/reponses";
+import { origineSure } from "@/lib/origine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,7 +42,7 @@ export async function POST(requete: Request) {
     if (!range || "deja" in range || range.genre !== "repreneur") return Response.json({ fait: true, genre: range && "genre" in range ? range.genre : null });
 
     if (["positive", "question", "neutre", "a_verifier"].includes(classement)) {
-      const origine = new URL(requete.url).origin;
+      const origine = origineSure(requete);
       await prevenirVendeur(range.jeton_accord, origine, (n) => `${n} has replied`, (n) => `${n} has replied to our message. Shlomo is preparing the next step; the exchange is on your dashboard.`);
       // Une panne ici ne doit pas faire renvoyer le courriel : il est déjà rangé, la réponse se préparera depuis le poste.
       if (iaActive()) try {
