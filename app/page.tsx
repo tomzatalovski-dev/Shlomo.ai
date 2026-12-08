@@ -1,18 +1,43 @@
 import { Pied } from "./composants/Pied";
 import { Recherche } from "./composants/Recherche";
+
 /** Les craintes du dirigeant, auxquelles les meilleurs courtiers répondent dès l'accueil. Chaque réponse est vraie du code d'aujourd'hui. */
 const QUESTIONS: [string, string][] = [
   ["Who finds out that I'm thinking of selling?", "No one, until you decide. Buyers are approached without your name or your town. Your name is only given to a buyer who has signed a confidentiality agreement, and only if you say yes."],
   ["What if I'm not ready to sell?", "Your company profile and your list of buyers are free and commit you to nothing. Nothing is sent to anyone before you sign the mandate. You can leave your email and come back when the time is right."],
   ["What if I already have a buyer in mind?", "The fee is only due on a sale to a buyer introduced by Shlomo. A sale to someone you found yourself costs you nothing. And you can strike any company off your list before it is contacted."],
   ["How is Shlomo paid?", "5% of the sale price, with a minimum of £5,000, and only once the sale completes with a buyer Shlomo introduced. No upfront fee, no monthly retainer."],
+  ["Is it a machine talking to my buyers?", "Shlomo's software does the research and writes the messages. A person on our team reviews every message before it is sent, and nothing goes out without your agreement."],
+  ["Who is behind Shlomo?", "Shlomo is a new service, in its trial phase: we are opening it to our first owners. The mandate you sign here is being finalised with a solicitor, and we say so plainly on our About page."],
+];
+
+/** Une vraie analyse (7 déc. 2026, une société de boissons britannique), chiffres relevés sur l'écran de fin. Noms cachés. */
+const RELEVE: [string, string][] = [
+  ["8,997", "companies in its market"],
+  ["1,171", "examined one by one"],
+  ["6", "buyers ranked"],
+  ["5", "decision makers found"],
+];
+const ETAPES_RELEVE = [
+  ["Read the company", "on Companies House and its website"],
+  ["Defined 3 buyer profiles", "who would gain the most from buying it"],
+  ["Ranked 6 buyers", "each with the reason it could want this company"],
+  ["Found 5 decision makers", "the person who can say yes, at each buyer"],
+  ["Wrote the first approach", "without the owner's name, ready for review"],
 ];
 
 export default function Accueil() {
   return (
-    <div className="page">
-      <header className="haut">
-        <a className="logo" href="/">Shlomo.ai</a>
+    <div className="page accueil">
+      <header className="haut haut-accueil">
+        <a className="logo" href="/">Shlomo<span>.ai</span></a>
+        <nav aria-label="Main">
+          <a href="#how">How it works</a>
+          <a href="#trust">Why trust it</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#questions">Questions</a>
+        </nav>
+        <a className="bouton petit" href="#q">Find my buyers</a>
       </header>
 
       <main className="hero">
@@ -26,44 +51,73 @@ export default function Accueil() {
         <Recherche />
 
         <ul className="garanties">
-          <li>Free until you sign the mandate</li>
-          <li>Nothing is sent without your say-so</li>
+          <li>No sale, no fee</li>
           <li>Your name stays hidden from buyers</li>
+          <li>Nothing is sent without your yes</li>
         </ul>
       </main>
 
-      <section className="suite" aria-label="What Shlomo does next">
-        <b>What Shlomo does next, without you</b>
-        <ol className="six">
-          <li>Understands your company</li>
-          <li>Studies your market</li>
-          <li>Defines the buyer profiles</li>
-          <li>Finds the companies that could buy</li>
-          <li>Finds the right person</li>
-          <li>Prepares the approach</li>
-        </ol>
+      <section className="releve" aria-labelledby="releve-titre">
+        <div className="releve-tete">
+          <h2 id="releve-titre">What you see, a minute later</h2>
+          <p>A real analysis, run on 7 December 2026 for a UK drinks company. Names are hidden here; the figures are the ones on its screen.</p>
+        </div>
+        <div className="releve-ecran">
+          <p className="releve-fini"><i aria-hidden="true" /> Done in 1 min 14 s · 6 buyers found</p>
+          <dl className="releve-chiffres">
+            {RELEVE.map(([n, l]) => (
+              <div key={l}><dt>{l}</dt><dd>{n}</dd></div>
+            ))}
+          </dl>
+          <ol className="releve-etapes">
+            {ETAPES_RELEVE.map(([t, d]) => (
+              <li key={t}><b>{t}</b><span>{d}</span></li>
+            ))}
+          </ol>
+          <p className="releve-note">One of the top buyers had already bought a company before.</p>
+        </div>
       </section>
 
       <section className="vendre" aria-label="Why Shlomo">
-        <div className="bloc">
-          <h2>Others wait for a buyer to sign up. Shlomo goes and finds one.</h2>
-          <p>An online listing only reaches people who are already looking. Shlomo starts from your company number, searches the Companies House register of every UK company, keeps those with a specific reason to buy you, and prepares the message for the person who decides.</p>
+        <div className="bloc" id="how">
+          <h2>Three steps, and only one of them is yours to do.</h2>
+          <ol className="trois">
+            <li>
+              <b>Enter your website or company number</b>
+              <p>Free, with no account to create. Shlomo reads your company on the official register and on your website.</p>
+            </li>
+            <li>
+              <b>See who could buy your company</b>
+              <p>Companies in your trade or a related one, your size or larger, each with the reason it could want yours and the person who decides.</p>
+            </li>
+            <li>
+              <b>Say yes, and Shlomo does the rest</b>
+              <p>Once you sign the mandate, Shlomo approaches each buyer without your name, follows up, and brings you the offers. You accept or refuse each one.</p>
+            </li>
+          </ol>
         </div>
 
-        <ul className="preuves">
-          <li>
-            <b>It hunts instead of listing</b>
-            <p>No public advert. Companies in your trade or a related one, your size or larger, ranked one by one with the reason for their interest.</p>
-          </li>
-          <li>
-            <b>You stay anonymous and you decide</b>
-            <p>Your name is only given to a buyer who has signed a non-disclosure agreement, and only if you say yes. The asking price is the one you set.</p>
-          </li>
-          <li>
-            <b>Everything can be checked</b>
-            <p>Every fact shows its source, every message is reviewed before it goes, and you see who has opened your documents.</p>
-          </li>
-        </ul>
+        <div className="bloc" id="trust">
+          <h2>Everything Shlomo tells you can be checked.</h2>
+          <ul className="preuves">
+            <li>
+              <b>Real companies only</b>
+              <p>Every buyer comes from Companies House, the official register of UK companies. Every fact shows its source.</p>
+            </li>
+            <li>
+              <b>Only you can sign for your company</b>
+              <p>Before a mandate is accepted, the signer's name is checked against the directors and owners listed on the register.</p>
+            </li>
+            <li>
+              <b>Your name stays hidden</b>
+              <p>It is only given to a buyer who has signed a confidentiality agreement, and only if you say yes.</p>
+            </li>
+            <li>
+              <b>A person reviews every message</b>
+              <p>Nothing leaves without your agreement, and you see who has opened your documents.</p>
+            </li>
+          </ul>
+        </div>
 
         <div className="bloc">
           <h2>What you do, what Shlomo does</h2>
@@ -80,16 +134,26 @@ export default function Accueil() {
             <div>
               <span>Shlomo</span>
               <ul>
-                <li>Understands your company</li>
+                <li>Understands your company and its market</li>
                 <li>Finds and ranks the buyers</li>
                 <li>Identifies the person who decides and writes the approach</li>
-                <li>Handles the conversations up to the offer</li>
+                <li>Follows up and handles the conversations up to the offer</li>
               </ul>
             </div>
           </div>
         </div>
 
-        <div className="bloc questions">
+        <div className="bloc prix" id="pricing">
+          <h2>Nothing to pay before the sale.</h2>
+          <p>Your company profile and your list of buyers are free. If the sale completes with a buyer introduced by Shlomo, the fee is 5% of the price, with a minimum of £5,000. Otherwise, you owe nothing.</p>
+          <dl className="exemple-prix">
+            <div><dt>Today</dt><dd>£0</dd></div>
+            <div><dt>Your company sells for £600,000 to a buyer Shlomo found</dt><dd>£30,000</dd></div>
+            <div><dt>No sale, or a sale to a buyer you found yourself</dt><dd>£0</dd></div>
+          </dl>
+        </div>
+
+        <div className="bloc questions" id="questions">
           <h2>The questions owners ask first</h2>
           {QUESTIONS.map(([q, r]) => (
             <details key={q}>
@@ -99,14 +163,14 @@ export default function Accueil() {
           ))}
         </div>
 
-        <div className="bloc prix">
-          <h2>Nothing to pay before the sale.</h2>
-          <p>Your company profile and your list of buyers are free. If the sale completes with a buyer introduced by Shlomo, the fee is 5% of the price, with a minimum of £5,000. Otherwise, you owe nothing.</p>
+        <div className="bloc fin">
+          <h2>See who could buy your company.</h2>
+          <p>It takes a website or a company number, and about a minute. It commits you to nothing.</p>
           <a className="bouton" href="#q">Find my buyers</a>
         </div>
       </section>
 
-      <p className="pied">Shlomo is an artificial intelligence. Its figures are indicative and do not replace your accountant or a professional valuation.</p>
+      <p className="pied">Shlomo is an artificial intelligence. Its figures are indicative and do not replace your accountant or a professional valuation. The service is in a trial phase: see <a href="/a-propos">About us</a>.</p>
       <Pied />
     </div>
   );
