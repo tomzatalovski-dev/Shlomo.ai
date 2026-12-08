@@ -14,6 +14,7 @@ import { veiller } from "@/lib/veille";
 import { iaActive } from "@/lib/ia";
 import { adresseDe, messagePlafond, plafondAtteint, tropDappels } from "@/lib/limite";
 import type { EvenementAtelier, LigneAtelier } from "@/lib/types";
+import { origineSure } from "@/lib/origine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -62,7 +63,7 @@ export async function GET(requete: Request) {
         });
 
         // Chaque message se termine par le lien vers la présentation anonyme de la société.
-        const lienFiche = suivi.jeton_fiche ? `${new URL(requete.url).origin}/fiche?f=${suivi.jeton_fiche}` : null;
+        const lienFiche = suivi.jeton_fiche ? `${origineSure(requete)}/fiche?f=${suivi.jeton_fiche}` : null;
         const aFaire = suivi.presentations.filter((p) => etatDe(p) === "a_faire");
         // Les deux briefings de chaque rapprochement partent des mêmes faits : les comptes du cédant, lus une fois, et les prix de vente publiés pour son métier.
         const ficheVendeur = await chercherSociete(suivi.societe.siren).catch(() => null);

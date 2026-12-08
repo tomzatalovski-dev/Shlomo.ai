@@ -9,6 +9,7 @@ import { courrielActif, envoyer, prevenirVendeur } from "@/lib/courriel";
 import { composerPremier, composerRelance, destination, habillerEssai, lienCourt } from "@/lib/envoi";
 import { sujetPremier } from "@/lib/approche";
 import { adresseDeReponse } from "@/lib/reponses";
+import { origineSure } from "@/lib/origine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -90,7 +91,7 @@ export async function POST(requete: Request) {
       const dest = destination(liste?.find((x) => x.id === d.id)?.essai ?? false, e.courriel);
       if ("refus" in dest) return refus(dest.refus, 409);
       if (!courrielActif()) return refus("Le service d'envoi de courriels n'est pas réglé.", 503);
-      const lien = lienCourt(new URL(requete.url).origin, e.code_court);
+      const lien = lienCourt(origineSure(requete), e.code_court);
       let m: { sujet: string; texte: string };
       if (action === "envoyer") {
         if (lui.statut !== "identifie") return refus("Le premier message est déjà noté comme parti.", 409);
@@ -137,7 +138,7 @@ export async function POST(requete: Request) {
       const faits = d && dossierPour(d, siren, d.jeton_fiche ? (await lireFiche(d.jeton_fiche).catch(() => null))?.presentation : null);
       if (!d || !lui || !faits) return refus("Repreneur introuvable.", 404);
       // Le cédant apprend qu'une réponse est arrivée : c'est un fait réel, il le retrouve sur sa page.
-      if (lui.jeton_accord) await prevenirVendeur(lui.jeton_accord, new URL(requete.url).origin, (n) => `${n} has replied`, (n) => `${n} has replied to our message. Shlomo is preparing the next step; the exchange is on your dashboard.`);
+      if (lui.jeton_accord) await prevenirVendeur(lui.jeton_accord, origineSure(requete), (n) => `${n} has replied`, (n) => `${n} has replied to our message. Shlomo is preparing the next step; the exchange is on your dashboard.`);
       const r = await repondre(faits, conversation(lui));
       const fautes = [...r.fautes.map((f) => ({ ...f, arretee: false })), ...r.arretees.map((f) => ({ ...f, arretee: true }))];
       const id = await proposerReponse(code, dossier, siren, { texte: r.texte, situation: r.situation, lecture: r.lecture, version: VERSION, fautes, repli: r.repli });
