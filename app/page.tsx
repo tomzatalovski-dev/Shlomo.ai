@@ -8,7 +8,7 @@ const QUESTIONS: [string, string][] = [
   ["What if I already have a buyer in mind?", "The fee is only due on a sale to a buyer introduced by Shlomo. A sale to someone you found yourself costs you nothing. And you can strike any company off your list before it is contacted."],
   ["How is Shlomo paid?", "5% of the sale price, with a minimum of £5,000, and only once the sale completes with a buyer Shlomo introduced. No upfront fee, no monthly retainer."],
   ["Is it a machine talking to my buyers?", "Shlomo's software does the research and writes the messages. A person on our team reviews every message before it is sent, and nothing goes out without your agreement."],
-  ["Who is behind Shlomo?", "Shlomo is a new service, in its trial phase: we are opening it to our first owners. The mandate you sign here is being finalised with a solicitor, and we say so plainly on our About page."],
+  ["Who is behind Shlomo?", "Shlomo's software does the research and the writing; a person reviews its work and answers for it. The service is new and in its trial phase: we are opening it to our first owners, and our About page says plainly what is not finished yet."],
 ];
 
 /** Une vraie analyse (7 déc. 2026, une société de boissons britannique), chiffres relevés sur l'écran de fin. Noms cachés. */
@@ -59,7 +59,7 @@ export default function Accueil() {
 
       <section className="releve" aria-labelledby="releve-titre">
         <div className="releve-tete">
-          <h2 id="releve-titre">What you see, a minute later</h2>
+          <h2 id="releve-titre">What Shlomo found in 1 min 14 s</h2>
           <p>A real analysis, run on 7 December 2026 for a UK drinks company. Names are hidden here; the figures are the ones on its screen.</p>
         </div>
         <div className="releve-ecran">
@@ -80,7 +80,7 @@ export default function Accueil() {
 
       <section className="vendre" aria-label="Why Shlomo">
         <div className="bloc" id="how">
-          <h2>Three steps, and only one of them is yours to do.</h2>
+          <h2>Three steps. You decide, Shlomo does the legwork.</h2>
           <ol className="trois">
             <li>
               <b>Enter your website or company number</b>
@@ -165,7 +165,7 @@ export default function Accueil() {
 
         <div className="bloc fin">
           <h2>See who could buy your company.</h2>
-          <p>It takes a website or a company number, and about a minute. It commits you to nothing.</p>
+          <p>A website or a company number is all it takes. It is free and commits you to nothing.</p>
           <a className="bouton" href="#q">Find my buyers</a>
         </div>
       </section>

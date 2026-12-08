@@ -9,6 +9,9 @@ export const metadata: Metadata = {
 export default function Racine({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-GB">
+      <head>
+        <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      </head>
       <body>{children}</body>
     </html>
   );
