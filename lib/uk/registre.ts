@@ -23,9 +23,20 @@ export function numeroUK(saisi: string): string | null {
 
 const entete = () => ({ authorization: `Basic ${Buffer.from(`${process.env.COMPANIES_HOUSE_API_KEY}:`).toString("base64")}` });
 
-export async function lire<T>(chemin: string, delai = 8_000): Promise<T | null> {
+/** Attentes avant de relire quand le registre dit « trop d'appels » (429) : il compte 600 appels par cinq minutes, partagés par toutes les recherches. */
+export const ATTENTES_429 = [1_500, 4_000];
+
+export async function lire<T>(chemin: string, delai = 8_000, attendre: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<T | null> {
   if (!registreUKActif()) return null;
-  const rep = await fetch(chemin.startsWith("http") ? chemin : `${BASE}${chemin}`, { headers: entete(), signal: AbortSignal.timeout(delai), cache: "no-store" });
+  const url = chemin.startsWith("http") ? chemin : `${BASE}${chemin}`;
+  let rep = await fetch(url, { headers: entete(), signal: AbortSignal.timeout(delai), cache: "no-store" });
+  // Deux recherches en même temps peuvent dépasser la limite un instant : on patiente un peu au lieu d'abandonner la recherche entière.
+  for (const ms of ATTENTES_429) {
+    if (rep.status !== 429) break;
+    const demande = Number(rep.headers.get("retry-after")) * 1000;
+    await attendre(Math.min(Number.isFinite(demande) && demande > 0 ? demande : ms, 5_000));
+    rep = await fetch(url, { headers: entete(), signal: AbortSignal.timeout(delai), cache: "no-store" });
+  }
   if (rep.status === 404) return null;
   if (!rep.ok) throw new Error(`Companies House : réponse ${rep.status}`);
   return (await rep.json()) as T;
