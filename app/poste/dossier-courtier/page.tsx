@@ -4,6 +4,7 @@ import { chercherSociete } from "@/lib/registre";
 import { construirePreuves } from "@/lib/preuves";
 import { CALENDRIERS, LOCAUX, OBJETS, PIECES, RAISONS, SANS_LUI, chiffres, enUnePhrase, manques, repereValeur } from "@/lib/dossier-courtier";
 import Imprimer from "./Imprimer";
+import Pieces from "./Pieces";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Broker pack — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -101,7 +102,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
       <div className="carte">
         <p className="source">3 · Documents</p>
         <ul className="faits">{(Object.entries(PIECES) as [keyof typeof PIECES, string][]).map(([cle, texte]) => <li key={cle} className={p?.pieces.includes(cle) ? "" : "alerte"}>{p?.pieces.includes(cle) ? "Provided" : "To come"}: {texte}</li>)}</ul>
-        {documents.length > 0 && <p className="source">Files uploaded by the owner ({documents.length}): {documents.map((x) => x.nom).join(", ")}. Available on request through Shlomo.</p>}
+        {documents.length > 0 && (
+          <>
+            <p className="source">Files uploaded by the owner ({documents.length}), sent with this pack:</p>
+            <Pieces jeton={d.jeton} nom={d.nom} documents={documents} />
+          </>
+        )}
       </div>
 
       <div className="carte">
