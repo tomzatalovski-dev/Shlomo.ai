@@ -41,6 +41,8 @@ export type Societe = {
   adresse?: string;
   departement?: string;
   region?: string;
+  /** Royaume-Uni : le comté écrit dans l'adresse du siège (« Essex »), quand le registre le donne. Sert à chercher dans le comté. */
+  comte?: string;
   /** Code de tranche d'effectif de l'INSEE, par exemple "11" pour 10 à 19 salariés. */
   trancheEffectif?: string;
   entrepreneurIndividuel?: boolean;

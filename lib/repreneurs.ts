@@ -237,8 +237,20 @@ export function examiner(vendeur: Societe, s: Societe, profil: ProfilRepreneur, 
 export const RAISON_CONCURRENT = "Direct competitor: does the same work as you, according to the web";
 
 /** Un concurrent direct, trouvé sur le web, est l'acheteur le plus naturel : c'est sa première raison, et il gagne des points. */
-export function avecConcurrent(r: Repreneur, concurrent: boolean): Repreneur {
-  return concurrent ? { ...r, score: Math.min(97, r.score + 15), raisons: [RAISON_CONCURRENT, ...r.raisons], criteres: [...r.criteres, { nom: "Direct competitor", niveau: 3 }] } : r;
+export function avecConcurrent(r: Repreneur, concurrent: boolean, plusPetit = false): Repreneur {
+  // Un concurrent plus petit que le vendeur reste cité, mais il ne passe pas devant un repreneur de la bonne taille :
+  // un courtier juge d'abord si l'acheteur peut payer (Bulman's, 73 salariés : six petits concurrents en tête de liste).
+  const bonus = plusPetit ? 4 : 15;
+  return concurrent ? { ...r, score: Math.min(97, r.score + bonus), raisons: [RAISON_CONCURRENT, ...r.raisons], criteres: [...r.criteres, { nom: "Direct competitor", niveau: plusPetit ? 2 : 3 }] } : r;
+}
+
+/** Beaucoup plus petit que le vendeur : moins d'un tiers de son équipe, ou deux catégories de comptes en dessous. Il ne peut pas le reprendre. */
+export function bienTropPetite(vendeur: Societe, s: Societe): boolean {
+  const rapport = rapportDeTaille(vendeur, s);
+  if (rapport !== undefined && effectifPublie(s) !== undefined && rapport < 1 / 3) return true;
+  const v = rangDe(vendeur);
+  const c = rangDe(s);
+  return v !== undefined && c !== undefined && v - c >= 2;
 }
 
 /** La raison qui fait d'un candidat un acheteur avéré : il a déjà pris le contrôle d'une société du métier, d'après le registre. */
@@ -259,13 +271,15 @@ export function classer(vendeur: Societe, lots: { profil: ProfilRepreneur; metie
   for (const lot of lots) {
     for (const s of lot.societes) {
       if (vus.has(s.siren) || !retenable(vendeur, s)) continue;
-      const direct = concurrents.has(s.siren);
       const achete = acheteurs.get(s.siren);
+      // Un concurrent direct beaucoup plus petit ne reprendra pas le vendeur : il n'est gardé que s'il a déjà racheté dans le métier.
+      if (concurrents.has(s.siren) && !achete && bienTropPetite(vendeur, s)) continue;
+      const direct = concurrents.has(s.siren);
       const rapport = rapportDeTaille(vendeur, s);
       // Un concurrent direct ou un acheteur avéré reste, quelle que soit sa taille : il a déjà montré qu'il s'intéresse au métier.
       if (!direct && !achete && ((rapport !== undefined && rapport > RAPPORT_MAXIMAL) || tropPetite(vendeur, s) || rangDe(s) === undefined)) continue;
       vus.add(s.siren);
-      retenus.push(avecRachat(avecConcurrent(noter(vendeur, s, lot.profil, lot.metier), direct), achete));
+      retenus.push(avecRachat(avecConcurrent(noter(vendeur, s, lot.profil, lot.metier), direct, tropPetite(vendeur, s)), achete));
     }
   }
   // À note égale : le plus gros actif net publié, puis la plus grande taille.
@@ -370,13 +384,13 @@ export async function trouverRepreneurs(
   let derniereErreur: unknown;
   // Ce que la recherche du registre a rendu, rangé par proximité : la zone postale d'abord.
   const trouvees: { societe: Societe; profil: ProfilRepreneur; metier: Metier }[] = [];
-  const ville = vendeur.ville?.trim();
+  const recherches = cerclesDeRecherche(vendeur, annee);
 
   for (const m of metiers) {
-    for (const lieu of ville ? [ville, undefined] : [undefined]) {
+    for (const { lieu, maximum, creeeAvant, profil } of recherches) {
       tentes++;
       try {
-        const lu = await chercherParActiviteUK({ sic: m.code, lieu, maximum: lieu ? 150 : 300 });
+        const lu = await chercherParActiviteUK({ sic: m.code, lieu, maximum, creeeAvant });
         if (!lu) throw new Error("registre muet");
         reussis++;
         for (const s of lu.societes) {
@@ -388,7 +402,7 @@ export async function trouverRepreneurs(
         }
       } catch (e) {
         derniereErreur = e;
-        suivre({ profil: lieu ? "departement" : "national", libelle: libelleProfil(lieu ? "departement" : "national", m), metier: m, trouvees: 0, echec: true, candidats: [] });
+        suivre({ profil, libelle: libelleProfil(profil, m), metier: m, trouvees: 0, echec: true, candidats: [] });
       }
     }
   }
@@ -426,12 +440,8 @@ export async function trouverRepreneurs(
   const directsVus = new Set(concurrents.map((s) => s.siren));
 
   // Premier classement sur les profils, puis lecture de la fiche complète des meilleurs : leurs comptes départagent.
-  const premiers = classer(vendeur, lots, FICHES_MAX, directsVus);
-  const fiches = new Map<string, Societe>();
-  await parGroupes(premiers, 4, async (r) => {
-    const fiche = await chercherSociete(r.societe.siren).catch(() => null);
-    if (fiche) fiches.set(fiche.siren, fiche);
-  });
+  const candidats = classer(vendeur, lots, FICHES_PLAFOND, directsVus);
+  const { lues: premiers, fiches } = await approfondir(vendeur, lots, candidats, directsVus);
   let complets = lots.map((l) => ({ ...l, societes: l.societes.filter((s) => premiers.some((r) => r.societe.siren === s.siren)).map((s) => fiches.get(s.siren) ?? s) }));
 
   // Les acheteurs avérés : quand un candidat a été racheté par un groupe, c'est ce groupe qui a déjà acheté dans le métier.
@@ -455,6 +465,56 @@ export async function trouverRepreneurs(
   complets = complets.map((l) => ({ ...l, societes: l.societes.filter((s) => !filiales.has(s.siren)) }));
   examinees += acheteurs.size;
   return { repreneurs: classer(vendeur, complets, 10, directsVus, acheteurs), examinees };
+}
+
+/**
+ * Où chercher, du plus proche au plus loin : la ville du vendeur, son comté, puis tout le pays.
+ * Le registre rend les sociétés d'un métier dans un ordre quelconque, et la plupart sont des sociétés d'une ou deux personnes
+ * (Barry Ives, transporteur : sur 76 000 sociétés de transport routier, les premières rendues sont des chauffeurs à leur compte).
+ * Au-delà de la ville, on ne demande donc que des sociétés établies, celles qui ont une équipe et des comptes :
+ * plus de quinze ans pour un vendeur de plus de dix personnes, plus de huit ans sinon.
+ */
+export function cerclesDeRecherche(vendeur: Societe, annee = new Date().getFullYear()): { lieu?: string; maximum: number; creeeAvant?: number; profil: ProfilRepreneur }[] {
+  const ville = vendeur.ville?.trim();
+  const comte = vendeur.comte?.trim();
+  const etabli = annee - ((rangDe(vendeur) ?? 0) >= 2 ? 15 : 8);
+  return [
+    ...(ville ? [{ lieu: ville, maximum: 150, profil: "departement" as const }] : []),
+    ...(comte && comte.toLowerCase() !== ville?.toLowerCase() ? [{ lieu: comte, maximum: 150, creeeAvant: (rangDe(vendeur) ?? 0) >= 2 ? etabli : undefined, profil: "region" as const }] : []),
+    { maximum: 300, creeeAvant: etabli, profil: "national" as const },
+  ];
+}
+
+/** Fiches complètes lues d'emblée, puis par tranches, jusqu'à dix repreneurs retenus ou ce plafond (une fiche coûte cinq appels au registre). */
+const FICHES_PLAFOND = 28;
+const TRANCHE_FICHES = 8;
+
+/**
+ * Lit la fiche complète des candidats dans l'ordre du classement, jusqu'à en garder dix.
+ * Le profil seul trompe souvent : une société qui dépose des comptes « small » peut n'avoir que cinq salariés,
+ * et sa fiche l'écarte (Barry Ives : sur douze fiches lues, cinq repreneurs gardés). On lit donc la tranche suivante tant qu'il en manque.
+ */
+export async function approfondir(
+  vendeur: Societe,
+  lots: { profil: ProfilRepreneur; metier: Metier; societes: Societe[] }[],
+  candidats: Repreneur[],
+  directs: Set<string>,
+  lire: (siren: string) => Promise<Societe | null> = (n) => chercherSociete(n).catch(() => null),
+): Promise<{ lues: Repreneur[]; fiches: Map<string, Societe> }> {
+  const fiches = new Map<string, Societe>();
+  let lus = 0;
+  while (lus < candidats.length && lus < FICHES_PLAFOND) {
+    const tranche = candidats.slice(lus, Math.min(FICHES_PLAFOND, lus + (lus === 0 ? FICHES_MAX : TRANCHE_FICHES)));
+    await parGroupes(tranche, 4, async (r) => {
+      const fiche = await lire(r.societe.siren);
+      if (fiche) fiches.set(fiche.siren, fiche);
+    });
+    lus += tranche.length;
+    const lues = new Set(candidats.slice(0, lus).map((r) => r.societe.siren));
+    const gardes = classer(vendeur, lots.map((l) => ({ ...l, societes: l.societes.filter((s) => lues.has(s.siren)).map((s) => fiches.get(s.siren) ?? s) })), CANDIDATS_VISES, directs);
+    if (gardes.length >= CANDIDATS_VISES) break;
+  }
+  return { lues: candidats.slice(0, lus), fiches };
 }
 
 /** Au plus quatre groupes lus en plus : une fiche complète coûte cinq appels au registre. */
