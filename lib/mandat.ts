@@ -4,7 +4,7 @@
  */
 export const ARTICLES_MANDAT: readonly (readonly [string, string])[] = [
   ["Purpose", "You appoint Shlomo to find buyers for your company."],
-  ["Fee", "Nothing to pay Shlomo, now or at the sale. Shlomo is paid by the broker who completes your sale, out of their own fee."],
+  ["Fee", "Nothing to pay today, and no commission to Shlomo on the sale. Shlomo is paid by the broker who completes your sale, out of their own fee."],
   ["Broker", "When your file is ready, Shlomo proposes an established UK business broker. Your file goes to them only if you approve them by name, and they agree their own terms with you before any work starts."],
   ["Term", "Twelve months from signature."],
   ["Introductions", "Every buyer Shlomo introduces is recorded with its date, so the broker knows where each buyer came from."],

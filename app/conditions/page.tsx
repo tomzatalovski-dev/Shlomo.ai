@@ -12,7 +12,7 @@ export default function Page() {
       </section>
       <section>
         <h2>What is free, what is paid</h2>
-        <p>The company profile and the list of buyers are free. Nothing is due to Shlomo from the owner, before or after the sale. The sale is completed by an independent UK business broker whom the owner approves by name and with whom the owner agrees the broker's own terms; Shlomo is paid by that broker under a separate agreement.</p>
+        <p>The company profile and the list of buyers are free. No commission on the sale is due to Shlomo from the owner. The sale is completed by an independent UK business broker whom the owner approves by name and with whom the owner agrees the broker's own terms; Shlomo is paid by that broker under a separate agreement.</p>
       </section>
       <section>
         <h2>The mandate</h2>

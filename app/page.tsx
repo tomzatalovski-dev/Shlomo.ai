@@ -5,8 +5,8 @@ import { Recherche } from "./composants/Recherche";
 const QUESTIONS: [string, string][] = [
   ["Who finds out that I'm thinking of selling?", "No one, until you decide. Buyers are approached without your name or your town. Your name is only given to a buyer who has signed a confidentiality agreement, and only if you say yes."],
   ["What if I'm not ready to sell?", "Your company profile and your list of buyers are free and commit you to nothing. Nothing is sent to anyone before you sign the mandate. You can leave your email and come back when the time is right."],
-  ["What if I already have a buyer in mind?", "Shlomo costs you nothing either way. You can strike any company off your list before it is contacted, and nothing stops you selling to someone you found yourself."],
-  ["How is Shlomo paid?", "Not by you. Shlomo finds your buyers and prepares your file; an established UK broker you approve completes the sale and pays Shlomo out of their own fee. The broker agrees their terms with you before any work starts."],
+  ["What if I already have a buyer in mind?", "There is no commission to Shlomo either way. You can strike any company off your list before it is contacted, and nothing stops you selling to someone you found yourself."],
+  ["How is Shlomo paid?", "Shlomo takes no commission on your sale. It finds your buyers and prepares your file; an established UK broker you approve completes the sale and pays Shlomo out of their own fee. The broker agrees their terms with you before any work starts."],
   ["Is it a machine talking to my buyers?", "Shlomo's software does the research and writes the messages. A person on our team reviews every message before it is sent, and nothing goes out without your agreement."],
   ["Who is behind Shlomo?", "Shlomo's software does the research and the writing; a person reviews its work and answers for it. The service is new and in its trial phase: we are opening it to our first owners, and our About page says plainly what is not finished yet."],
 ];
@@ -51,7 +51,7 @@ export default function Accueil() {
         <Recherche />
 
         <ul className="garanties">
-          <li>Nothing to pay Shlomo</li>
+          <li>No commission to Shlomo</li>
           <li>Your name stays hidden from buyers</li>
           <li>Nothing is sent without your yes</li>
         </ul>
@@ -144,11 +144,11 @@ export default function Accueil() {
         </div>
 
         <div className="bloc prix" id="pricing">
-          <h2>Nothing to pay Shlomo.</h2>
+          <h2>No commission to Shlomo.</h2>
           <p>Your company profile, your list of buyers and your file are free. When you are ready, an established UK broker you approve by name completes the sale on terms you agree with them, and pays Shlomo out of their own fee.</p>
           <dl className="exemple-prix">
             <div><dt>Today</dt><dd>£0</dd></div>
-            <div><dt>Paid to Shlomo when your company sells</dt><dd>£0</dd></div>
+            <div><dt>Commission to Shlomo when your company sells</dt><dd>£0</dd></div>
             <div><dt>No sale</dt><dd>£0</dd></div>
             <div><dt>The broker who completes your sale</dt><dd>Their own fee, agreed with you first</dd></div>
           </dl>

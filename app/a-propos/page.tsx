@@ -28,7 +28,7 @@ export default function Page() {
               <p>Nothing goes to a buyer without your agreement, and every message is reviewed by a person before it is sent.</p>
               <p>Your name is only given to a buyer who has signed a non-disclosure agreement, and only if you say yes.</p>
               <p>Every fact shown links to its source and has been checked against the page it comes from. When a piece of information is not public, we say so instead of estimating it.</p>
-              <p>You pay Shlomo nothing: the broker who completes your sale pays us.</p>
+              <p>Shlomo takes no commission on your sale: the broker who completes it pays us.</p>
             </section>
             <section>
               <h2>Where we are</h2>
