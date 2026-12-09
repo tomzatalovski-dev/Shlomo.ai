@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { StatutTransmission, Transmission } from "@/lib/base";
+import type { AutorisationCourtier } from "@/lib/dossier-courtier";
 
 const STATUTS: Record<StatutTransmission, string> = { transmis: "Transmis", accepte: "Accepté par le courtier", refuse: "Refusé par le courtier", conclu: "Vente conclue", abandonne: "Abandonné" };
 const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
@@ -12,10 +13,12 @@ const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "
  * On note ici à qui le dossier a été remis, quand, avec quel accord écrit du vendeur, et où en est le courtier.
  * Rien n'est envoyé d'ici : le dossier de transmission se remet à la main.
  */
-export default function Courtier({ code, dossier, transmissions }: { code: string; dossier: string; transmissions: Transmission[] | null }) {
+export default function Courtier({ code, dossier, transmissions, autorisations }: { code: string; dossier: string; transmissions: Transmission[] | null; autorisations: AutorisationCourtier[] | null }) {
   const routeur = useRouter();
   const [ouvert, setOuvert] = useState(false);
-  const [f, setF] = useState({ courtier: "", courriel: "", part: "", accordVendeur: "", note: "" });
+  const approuve = autorisations?.find((a) => a.autorise_le);
+  const [f, setF] = useState({ courtier: approuve?.courtier ?? "", courriel: "", part: "", accordVendeur: approuve?.autorise_le?.slice(0, 10) ?? "", note: "" });
+  const [propose, setPropose] = useState("");
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState("");
   const appeler = async (corps: Record<string, unknown>) => {
@@ -49,6 +52,21 @@ export default function Courtier({ code, dossier, transmissions }: { code: strin
               </span>
             </div>
           ))}
+        </div>
+      )}
+      {autorisations !== null && (
+        <div>
+          <p className="source">Accord du vendeur, nom tapé sur sa page de suivi : rien ne se remet à un courtier sans lui.</p>
+          {autorisations.map((a) => (
+            <p key={a.id} className="source">{a.courtier} : proposé le {jour(a.propose_le)}, {a.autorise_le ? `autorisé par ${a.signataire} le ${jour(a.autorise_le)}` : a.refuse_le ? `refusé le ${jour(a.refuse_le)}` : "réponse du vendeur attendue"}.</p>
+          ))}
+          <form className="actions" onSubmit={async (e) => {
+            e.preventDefault();
+            if (await appeler({ action: "proposer_courtier", courtier: propose })) { setPropose(""); routeur.refresh(); }
+          }}>
+            <input aria-label="Courtier à proposer au vendeur" placeholder="Cabinet et personne" value={propose} minLength={2} maxLength={160} required onChange={(e) => setPropose(e.target.value)} />
+            <button type="submit" className="lien" disabled={occupe}>Proposer ce courtier au vendeur</button>
+          </form>
         </div>
       )}
       {transmissions !== null && !ouvert && <div className="actions"><button type="button" className="lien" onClick={() => setOuvert(true)}>Noter une remise à un courtier</button></div>}

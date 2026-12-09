@@ -23,6 +23,7 @@ const ACTES: Record<string, string> = {
   mandat_signe: "Mandate signed", accord_signe: "NDA signed", nom_autorisee: "Seller allowed their name to be disclosed", nom_refusee: "Seller declined to disclose their name",
   fourchette_validee: "Seller confirmed the price range", rendez_vous_choisi: "Meeting slot chosen", offre_deposee: "Offer submitted", offre_acceptee: "Offer accepted by the seller",
   offre_refusee: "Offer declined by the seller", offre_a_ameliorer: "Seller asked for an improved offer", repreneur_raye: "Seller struck a buyer off the list", repreneur_retabli: "Seller restored a buyer",
+  preparation_commencee: "Seller started the broker questionnaire", courtier_autorise: "Seller approved the broker in writing", courtier_refuse: "Seller declined the broker",
 };
 const VALIDATION = { a_verifier: "pending", validee: "confirmed", refusee: "refused" } as const;
 const VERDICT_EN = { conforme: "Passed", a_verifier: "Passed with points to check", refuse: "Refused" } as const;

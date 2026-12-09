@@ -618,3 +618,29 @@ export async function ajouterRepreneurs(cle: string, dossier: string, repreneurs
   if (!jetonValide(dossier)) return null;
   return appeler<number | null>("ajouter_repreneurs", { p_cle: cle, p_dossier: dossier, p_repreneurs: repreneurs, p_texte: texte });
 }
+
+/** Dossier courtier : réponses du dirigeant et autorisations de remise à un courtier nommé (migration du 9 déc. 2026). */
+export async function lirePreparation(jeton: string): Promise<import("./dossier-courtier").PreparationLue | null> {
+  if (!jetonValide(jeton)) return null;
+  return appeler<import("./dossier-courtier").PreparationLue | null>("lire_preparation", { p_jeton: jeton });
+}
+
+export async function lirePreparationPoste(code: string, dossier: string): Promise<import("./dossier-courtier").PreparationLue | null> {
+  if (!jetonValide(code) || !jetonValide(dossier)) return null;
+  return appeler<import("./dossier-courtier").PreparationLue | null>("lire_preparation_poste", { p_code: code, p_dossier: dossier });
+}
+
+export async function enregistrerPreparation(jeton: string, reponses: import("./dossier-courtier").Preparation): Promise<boolean> {
+  if (!jetonValide(jeton)) return false;
+  return appeler<boolean>("enregistrer_preparation", { p_jeton: jeton, p_reponses: reponses });
+}
+
+export async function proposerCourtier(code: string, dossier: string, courtier: string): Promise<number | null> {
+  if (!jetonValide(code) || !jetonValide(dossier)) return null;
+  return appeler<number | null>("proposer_courtier", { p_code: code, p_dossier: dossier, p_courtier: courtier });
+}
+
+export async function repondreCourtier(jeton: string, id: number, signataire: string, accord: boolean): Promise<boolean> {
+  if (!jetonValide(jeton) || !Number.isInteger(id)) return false;
+  return appeler<boolean>("repondre_courtier", { p_jeton: jeton, p_id: id, p_signataire: signataire, p_accord: accord });
+}
