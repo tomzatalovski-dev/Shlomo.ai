@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   return (
     <div className="page">
       <header className="haut">
-        <a className="logo" href="/">Shlomo.ai</a>
+        <a className="logo" href="/">Shlomo<span>.ai</span></a>
       </header>
       <div className="corps seul">
         <main className="resultat">

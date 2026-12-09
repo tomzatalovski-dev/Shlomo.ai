@@ -9,8 +9,8 @@ export default function Page() {
   const [erreur, setErreur] = useState("");
 
   return (
-    <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+    <div className="page blanc">
+      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>

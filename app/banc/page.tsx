@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   if (!bilan) {
     return (
       <div className="page">
-        <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+        <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
         <div className="corps seul"><main className="resultat"><h1>Accès refusé.</h1><p className="sous">Cette page demande le code de pilotage.</p></main></div>
       </div>
     );
@@ -28,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
 
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
       <div className="corps seul banc">
         <main className="resultat">
           <div>

@@ -5,8 +5,8 @@ export const metadata: Metadata = { title: "Page not found — Shlomo.ai" };
 /** Une adresse inconnue : on le dit simplement, et on ramène le visiteur au départ du parcours. */
 export default function Introuvable() {
   return (
-    <div className="page epure">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+    <div className="page epure blanc">
+      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>

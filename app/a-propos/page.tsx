@@ -5,8 +5,8 @@ export const metadata: Metadata = { title: "About us — Shlomo.ai" };
 
 export default function Page() {
   return (
-    <div className="page epure">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+    <div className="page epure blanc">
+      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>

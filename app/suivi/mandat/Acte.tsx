@@ -15,7 +15,7 @@ export function Cadre({ jeton, children }: { jeton?: string; children: React.Rea
   return (
     <div className="page epure">
       <header className="haut sans-impression">
-        <a className="logo" href="/">Shlomo.ai</a>
+        <a className="logo" href="/">Shlomo<span>.ai</span></a>
         {jeton && <a className="lien" href={`/suivi?d=${encodeURIComponent(jeton)}`}>Back to my dashboard</a>}
       </header>
       {children}

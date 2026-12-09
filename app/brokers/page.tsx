@@ -14,8 +14,8 @@ export const metadata: Metadata = {
  */
 export default function Page() {
   return (
-    <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+    <div className="page blanc">
+      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
 
       <main className="hero">
         <h1>Owners who want to sell, <span>with the file already done.</span></h1>

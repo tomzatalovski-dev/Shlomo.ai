@@ -1348,7 +1348,8 @@ a.lead:hover { border-color: var(--encre); }
 
 /* Accueil, passe « confiance » (8 déc. 2026) : fond blanc de la charte, menu, relevé d'une vraie analyse, trois étapes, preuves vérifiables. */
 .accueil { background: #fff; }
-.accueil .logo span { color: var(--gris); }
+.logo span { color: var(--gris); }
+.blanc { background: #fff; }
 .haut-accueil { justify-content: space-between; gap: 24px; padding-top: 24px; padding-bottom: 24px; position: sticky; top: 0; z-index: 5; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid transparent; }
 .haut-accueil nav { display: flex; gap: 32px; font-size: 15px; margin-left: auto; }
 .haut-accueil nav a { text-decoration: none; color: var(--gris); }
@@ -1406,3 +1407,5 @@ a.lead:hover { border-color: var(--encre); }
   .accueil .preuves li { padding: 24px; }
   .exemple-prix dt { font-size: 15px; }
 }
+.rapport-logo span { color: var(--gris); }
+.blanc .preuves li { border: 1px solid var(--trait); border-radius: 20px; }
