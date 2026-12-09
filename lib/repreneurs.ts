@@ -172,8 +172,8 @@ export function noter(vendeur: Societe, candidat: Societe, profil: ProfilReprene
 export function distinguer(repreneurs: Repreneur[]): Repreneur[] {
   const pris = new Set<string>();
   return repreneurs.map((r) => {
-    // « Direct competitor » est la raison la plus forte : elle reste en titre même si un autre la porte déjà.
-    if (/^Direct competitor/.test(r.raisons[0] ?? "")) return r;
+    // « Direct competitor » et « achète dans votre métier » sont les raisons les plus fortes : elles restent en titre même si un autre les porte déjà.
+    if (/^Direct competitor|^Buys (companies|majority)/.test(r.raisons[0] ?? "")) return r;
     const libre = r.raisons.findIndex((x) => !pris.has(x));
     const raisons = libre > 0 ? [r.raisons[libre], ...r.raisons.filter((_, i) => i !== libre)] : r.raisons;
     if (raisons[0]) pris.add(raisons[0]);
@@ -271,12 +271,16 @@ export const RAISON_ACQUEREUR = { groupe: "Buys companies in your trade in the U
  * Un acheteur actif du métier, trouvé sur le web (lib/acquereurs.ts) : c'est sa première raison après « concurrent direct ».
  * Un fonds est jugé sur ce qu'il investit, pas sur l'équipe de sa société de gestion : les réserves de taille ne le concernent pas.
  */
-export function avecAcquereur(r: Repreneur, genre?: "groupe" | "fonds"): Repreneur {
+export function avecAcquereur(r: Repreneur, genre?: "groupe" | "fonds", taille: { plusPetit?: boolean; riche?: boolean } = {}): Repreneur {
   if (!genre) return r;
+  // Un groupe plus petit que le vendeur par l'effectif : si son bilan est au moins deux fois le sien, c'est une holding qui a les moyens,
+  // la réserve d'effectif ne dit rien ; sinon il ne passe pas devant un repreneur de la bonne taille (Barry Ives : n°1 « Up to 10 employees »).
+  const petitSansMoyens = genre === "groupe" && taille.plusPetit && !taille.riche;
+  const sansReserveDeTaille = genre === "fonds" || (genre === "groupe" && taille.plusPetit && taille.riche);
   const premiere = /^Direct competitor/.test(r.raisons[0] ?? "") ? 1 : 0;
   const raisons = [...r.raisons.slice(0, premiere), RAISON_ACQUEREUR[genre], ...r.raisons.slice(premiere).filter((x) => genre === "groupe" || !/team|headcount|size|Larger than you|Similar in size/i.test(x))];
-  const reserves = genre === "fonds" ? r.reserves.filter((x) => !/^Smaller/.test(x)) : r.reserves;
-  return { ...r, societe: { ...r.societe, acquereurWeb: genre }, score: Math.min(97, r.score + (genre === "groupe" ? 12 : 10)), raisons, reserves, criteres: [...r.criteres.filter((c) => genre === "groupe" || c.nom !== "Size"), { nom: "Active buyer", niveau: 3 }] };
+  const reserves = sansReserveDeTaille ? r.reserves.filter((x) => !/^Smaller/.test(x)) : r.reserves;
+  return { ...r, societe: { ...r.societe, acquereurWeb: genre }, score: Math.min(97, r.score + (petitSansMoyens ? 4 : genre === "groupe" ? 12 : 10)), raisons, reserves, criteres: [...r.criteres.filter((c) => genre === "groupe" || c.nom !== "Size"), { nom: "Active buyer", niveau: 3 }] };
 }
 
 /** Classe les candidats de plusieurs lots, sans doublon, du meilleur au moins bon. */
@@ -287,7 +291,8 @@ export function classer(vendeur: Societe, lots: { profil: ProfilRepreneur; metie
     for (const s of lot.societes) {
       if (vus.has(s.siren) || !retenable(vendeur, s)) continue;
       const achete = acheteurs.get(s.siren);
-      const actif = acquereurs.get(s.siren);
+      // Un acheteur actif sans aucun compte déposé au Royaume-Uni n'a pas de taille lisible : on ne le propose pas.
+      const actif = rangDe(s) !== undefined ? acquereurs.get(s.siren) : undefined;
       // Un concurrent direct beaucoup plus petit ne reprendra pas le vendeur : il n'est gardé que s'il a déjà racheté dans le métier.
       if (concurrents.has(s.siren) && !achete && bienTropPetite(vendeur, s)) continue;
       const direct = concurrents.has(s.siren);
@@ -295,7 +300,9 @@ export function classer(vendeur: Societe, lots: { profil: ProfilRepreneur; metie
       // Un concurrent direct ou un acheteur avéré reste, quelle que soit sa taille : il a déjà montré qu'il s'intéresse au métier.
       if (!direct && !achete && !actif && ((rapport !== undefined && rapport > RAPPORT_MAXIMAL) || tropPetite(vendeur, s) || rangDe(s) === undefined)) continue;
       vus.add(s.siren);
-      retenus.push(avecAcquereur(avecRachat(avecConcurrent(noter(vendeur, s, lot.profil, lot.metier), direct, tropPetite(vendeur, s)), achete), actif));
+      const sienNet = vendeur.finances.at(-1)?.actifNet;
+      const riche = sienNet !== undefined && sienNet > 0 && (s.finances.at(-1)?.actifNet ?? 0) >= 2 * sienNet;
+      retenus.push(avecAcquereur(avecRachat(avecConcurrent(noter(vendeur, s, lot.profil, lot.metier), direct, tropPetite(vendeur, s)), achete), actif, { plusPetit: tropPetite(vendeur, s), riche }));
     }
   }
   // À note égale : le plus gros actif net publié, puis la plus grande taille.

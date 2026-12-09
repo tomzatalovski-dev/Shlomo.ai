@@ -65,3 +65,27 @@ describe("acheteurs actifs du métier, trouvés sur le web", () => {
     expect(JSON.stringify(masques)).not.toContain("CRUMB");
   });
 });
+
+describe("acheteurs actifs plus petits que le vendeur (essai Barry Ives, 9 déc.)", () => {
+  const ives: Societe = { ...vendeur, trancheEffectif: "2", effectif: "11 employees", finances: [{ annee: 2025, actifNet: 459_000, effectif: 11 }] };
+  const lots = (s: Societe[]) => [{ profil: "national" as const, metier: { code: "49410", libelle: "", lien: "meme" as const }, societes: s }];
+  const bonneTaille = soc("44444444", { trancheEffectif: "2", finances: [{ annee: 2025, actifNet: 900_000, effectif: 30 }] });
+  it("un groupe plus petit et sans moyens ne passe pas devant un repreneur de la bonne taille", () => {
+    const petit = soc("55555555", { finances: [{ annee: 2025, actifNet: 300_000, effectif: 6 }] });
+    const liste = classer(ives, lots([petit, bonneTaille]), 10, new Set(), new Map(), new Map([["55555555", "groupe"]]));
+    expect(liste.map((r) => r.societe.siren)).toEqual(["44444444", "55555555"]);
+    expect(liste[1].reserves).toContain("Smaller team than yours");
+  });
+  it("une holding plus petite par l'effectif mais deux fois plus riche garde son rang, sans réserve d'effectif", () => {
+    const holding = soc("66666666", { finances: [{ annee: 2025, actifNet: 2_300_000, effectif: 6 }] });
+    const liste = classer(ives, lots([holding, bonneTaille]), 10, new Set(), new Map(), new Map([["66666666", "groupe"]]));
+    expect(liste[0].societe.siren).toBe("66666666");
+    expect(liste[0].reserves.some((x) => /^Smaller/.test(x))).toBe(false);
+  });
+  it("écarte un acheteur actif sans aucun compte déposé, et garde sa raison en titre", () => {
+    const sansComptes = soc("77777777", { trancheEffectif: undefined, effectif: undefined });
+    expect(classer(ives, lots([sansComptes]), 10, new Set(), new Map(), new Map([["77777777", "groupe"]]))).toHaveLength(0);
+    const deux = classer(ives, lots([bonneTaille, soc("88888888", { trancheEffectif: "2", finances: [{ annee: 2025, actifNet: 800_000, effectif: 25 }] })]), 10, new Set(), new Map(), new Map([["44444444", "groupe"], ["88888888", "groupe"]]));
+    expect(deux.every((r) => r.raisons[0] === RAISON_ACQUEREUR.groupe)).toBe(true);
+  });
+});
