@@ -55,3 +55,20 @@ describe("mandat sans frais pour le vendeur", () => {
     expect(ARTICLES_MANDAT.map(([, t]) => t).join(" ")).not.toMatch(/5%|£5,000/);
   });
 });
+
+describe("questionnaire en conversation", () => {
+  it("passe du dossier enregistré à la conversation et retour sans rien perdre", async () => {
+    const { versConversation, depuisConversation } = await import("@/lib/dossier-courtier");
+    const annees = [2025, 2024, 2023];
+    const r = { raison: "retraite", calendrier: "12m", objet: "parts", ca2025: 900000, be2025: 100000, ca2024: 800000, be2024: -5000, retraitements: 30000, detailRetraitements: "salaire", salaries: 9, pieces: ["comptes", "bail"] };
+    const p = depuisConversation(r, annees, ["raison", "calendrier"]);
+    expect(p.annees).toEqual([
+      { annee: 2025, chiffreAffaires: 900000, benefice: 100000, retraitements: 30000, detailRetraitements: "salaire" },
+      { annee: 2024, chiffreAffaires: 800000, benefice: -5000, retraitements: 30000, detailRetraitements: "salaire" },
+    ]);
+    expect(p.vues).toEqual(["raison", "calendrier"]);
+    const retour = versConversation(p, annees);
+    expect(retour).toMatchObject({ raison: "retraite", ca2025: 900000, be2024: -5000, retraitements: 30000, salaries: 9, pieces: ["comptes", "bail"] });
+    expect(retour.ca2023).toBeUndefined();
+  });
+});
