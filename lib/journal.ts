@@ -42,6 +42,10 @@ const PHRASES: [RegExp, (...m: string[]) => string][] = [
   [/^Recherche continue : (\d+) nouveaux repreneurs ajoutés, il restait (\d+) pistes en cours$/, (n, k) => `Continuous search: ${n === "1" ? "1 new buyer" : `${n} new buyers`} added (${k === "1" ? "1 lead was" : `${k} leads were`} still active)`],
   [/^Recherche continue : aucun nouveau repreneur dans les métiers déjà explorés$/, () => "Continuous search: no new buyer found today in the trades already covered"],
   [/^Vous avez validé votre fourchette de prix$/, () => "You confirmed your price range"],
+  [/^Vous avez commencé à préparer votre dossier$/, () => "You started preparing your file for the broker"],
+  [/^Shlomo vous propose de confier la conclusion à (.+)$/, (n) => `Shlomo proposes ${n} to complete your sale`],
+  [/^Vous avez autorisé la remise de votre dossier à (.+)$/, (n) => `You approved sharing your file with ${n}`],
+  [/^Vous avez refusé la remise de votre dossier à (.+)$/, (n) => `You declined sharing your file with ${n}`],
 ];
 
 export function enAnglais(texte: string): string {
