@@ -91,8 +91,8 @@ export default function Accueil() {
               <p>Companies in your trade or a related one, your size or larger, each with the reason it could want yours and the person who decides.</p>
             </li>
             <li>
-              <b>Say yes, and Shlomo does the rest</b>
-              <p>Once you sign the mandate, Shlomo approaches each buyer without your name, follows up, and brings you the offers. You accept or refuse each one.</p>
+              <b>Say yes, and Shlomo does the legwork</b>
+              <p>Once you sign the mandate, Shlomo approaches each buyer without your name, follows up, and brings you the offers. You accept or refuse each one, and an established UK broker you approve by name takes the sale to completion.</p>
             </li>
           </ol>
         </div>
@@ -129,6 +129,7 @@ export default function Accueil() {
                 <li>Sign the mandate</li>
                 <li>Set your price and upload your documents</li>
                 <li>Say yes or no to each buyer and each offer</li>
+                <li>Approve the broker who completes the sale</li>
               </ul>
             </div>
             <div>
