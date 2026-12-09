@@ -70,6 +70,11 @@ export type Presentation = {
   revelation?: "autorisee" | "refusee" | null;
   accord?: AccordSigne | null;
   rendez_vous?: string | null;
+  /** Méthode Shlomo : raison d'un refus, date de retour prévue, date du premier contact gardée quand Shlomo y revient. */
+  raison_refus?: string | null;
+  retour_le?: string | null;
+  deja_contacte_le?: string | null;
+  statut_le?: string | null;
   offres?: Offre[];
 };
 
@@ -666,4 +671,15 @@ export async function proposerCourtier(code: string, dossier: string, courtier: 
 export async function repondreCourtier(jeton: string, id: number, signataire: string, accord: boolean): Promise<boolean> {
   if (!jetonValide(jeton) || !Number.isInteger(id)) return false;
   return appeler<boolean>("repondre_courtier", { p_jeton: jeton, p_id: id, p_signataire: signataire, p_accord: accord });
+}
+
+/** Méthode Shlomo, brique 2 : la raison d'un refus et la date de retour (« pas maintenant »). Clé du serveur. */
+export async function noterRefus(cle: string, dossier: string, siren: string, r: import("./refus").Refus): Promise<boolean> {
+  if (!jetonValide(dossier) || !SIREN.test(siren)) return false;
+  return Boolean(await appeler<boolean | null>("noter_refus", { p_cle: cle, p_dossier: dossier, p_siren: siren, p_raison: r.raison, p_retour: r.retour, p_envie: r.envie }));
+}
+
+/** Remet dans la liste « à préparer » les repreneurs dont la date de retour est venue (et les silences de plus de 90 jours, une fois). */
+export async function reveillerPistes(cle: string): Promise<{ dossier: string; siren: string; nom: string }[]> {
+  return (await appeler<{ dossier: string; siren: string; nom: string }[] | null>("reveiller_pistes", { p_cle: cle })) ?? [];
 }
