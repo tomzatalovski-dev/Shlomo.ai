@@ -42,6 +42,8 @@ export type Preparation = {
   pointsForts?: string;
   risques?: string;
   pieces: (keyof typeof PIECES)[];
+  /** Questions déjà vues par le dirigeant dans la conversation, répondues ou passées : on ne les repose pas. */
+  vues?: string[];
 };
 
 export type AutorisationCourtier = { id: number; courtier: string; propose_le: string; signataire?: string | null; autorise_le?: string | null; refuse_le?: string | null };
@@ -89,6 +91,7 @@ export function nettoyerPreparation(brut: unknown): Preparation {
     pointsForts: texte(b.pointsForts, 1500),
     risques: texte(b.risques, 1500),
     pieces: (Array.isArray(b.pieces) ? b.pieces : []).filter((p): p is keyof typeof PIECES => typeof p === "string" && p in PIECES).filter((p, i, t) => t.indexOf(p) === i),
+    vues: (Array.isArray(b.vues) ? b.vues : []).filter((v): v is string => typeof v === "string" && /^[a-zA-Z0-9_]{1,30}$/.test(v)).slice(0, 60),
   };
 }
 
@@ -142,4 +145,35 @@ export function repereValeur(p: Preparation | null, registre: ExerciceFinancier[
   }
   const e = estimer(registre);
   return e.possible ? { bas: e.bas, haut: e.haut, base: "filed" } : null;
+}
+
+/** Réponses à plat, telles que la conversation les manie : une clé par question. */
+export type ReponsesPlates = Record<string, string | number | string[] | undefined>;
+
+/** Du dossier enregistré vers la conversation. Les retraitements, demandés une fois, valent pour chaque année. */
+export function versConversation(p: Preparation | null, annees: number[]): ReponsesPlates {
+  const r: ReponsesPlates = {
+    raison: p?.raison, raisonDetail: p?.raisonDetail, calendrier: p?.calendrier, objet: p?.objet, salaries: p?.salaries, joursDirigeant: p?.joursDirigeant,
+    sansLui: p?.sansLui, plusGrosClient: p?.plusGrosClient, locaux: p?.locaux, finBail: p?.finBail, pointsForts: p?.pointsForts, risques: p?.risques,
+    pieces: p?.pieces.length ? p.pieces : undefined,
+  };
+  for (const annee of annees) {
+    const a = p?.annees.find((x) => x.annee === annee);
+    r[`ca${annee}`] = a?.chiffreAffaires;
+    r[`be${annee}`] = a?.benefice;
+  }
+  const avecRetraitement = p?.annees.find((a) => a.retraitements !== undefined);
+  r.retraitements = avecRetraitement?.retraitements;
+  r.detailRetraitements = avecRetraitement?.detailRetraitements;
+  return r;
+}
+
+/** De la conversation vers le dossier enregistré, en passant par la même validation que tout le reste. */
+export function depuisConversation(r: ReponsesPlates, annees: number[], vues: string[]): Preparation {
+  return nettoyerPreparation({
+    ...r,
+    pieces: Array.isArray(r.pieces) ? r.pieces : [],
+    annees: annees.map((annee) => ({ annee, chiffreAffaires: r[`ca${annee}`], benefice: r[`be${annee}`], retraitements: r.retraitements, detailRetraitements: r.detailRetraitements })),
+    vues,
+  });
 }
