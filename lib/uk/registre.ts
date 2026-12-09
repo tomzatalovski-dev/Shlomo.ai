@@ -119,6 +119,16 @@ export function rachatDeclare(societe: { nom: string; creation?: string }, liste
 
 export type Rachat = { par: string; numero?: string; le: string };
 
+/**
+ * Méthode Shlomo, acheteurs en série : le seul registre des contrôles d'une société (un appel), pour savoir si un groupe l'a rachetée.
+ * Sert aux sociétés du métier dont on n'a lu que le profil : souvent trop petites pour racheter, elles sont justement celles qu'on rachète.
+ */
+export async function rachatUK(s: { siren: string; nom: string; anneeCreation?: number }): Promise<Rachat | undefined> {
+  const controle = await lire<{ items?: ControleUK[] }>(`/company/${s.siren}/persons-with-significant-control?items_per_page=25`).catch(() => null);
+  // Sans la date exacte de création, on prend la fin de l'année : un changement de contrôle dans l'année de création n'est pas un rachat.
+  return controle?.items ? rachatDeclare({ nom: s.nom, creation: s.anneeCreation ? `${s.anneeCreation}-12-31` : undefined }, controle.items) : undefined;
+}
+
 /** Qui exerce aujourd'hui un contrôle déclaré : des sociétés (c'est une filiale) ou des personnes (ce sont les propriétaires). */
 export function controleUK(liste: ControleUK[]): { detenuePar: string[]; proprietaires: number; actionnaires: Actionnaire[] } {
   const actuels = liste.filter((c) => !c.ceased_on);

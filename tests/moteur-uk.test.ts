@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { argumentsDuRegistre, composerArguments } from "@/lib/arguments";
 import { societesQuiDirigent } from "@/lib/filiale";
 import { direVille, nomLisible } from "@/lib/lieu";
-import { acheteurAvere, approfondir, avecConcurrent, avecRachat, bienTropPetite, cerclesDeRecherche, classer, effectifMasque, examiner, masquer, noter, ordonnerALire, rapportDeTaille, retenable, reveler, situer, trouverRepreneurs } from "@/lib/repreneurs";
+import { acheteurAvere, acheteursEnSerie, approfondir, avecConcurrent, avecRachat, bienTropPetite, cerclesDeRecherche, classer, effectifMasque, examiner, masquer, noter, ordonnerALire, rapportDeTaille, retenable, reveler, situer, trouverRepreneurs } from "@/lib/repreneurs";
 import { analyserSaisie } from "@/lib/saisie";
 import { avecTaille, ecartNet, lireTaille, rangDe, sansDateContraire, trancheDe } from "@/lib/taille";
 import { direBilanUK, environ } from "@/lib/uk/bilan";
@@ -225,6 +225,42 @@ describe("trouverRepreneurs, registre simulé", () => {
     expect(repreneurs[0].societe.siren).toBe("06123456");
     expect(repreneurs[0].raisons[0]).toBe("Has already bought a company in your trade (2021)");
     expect(repreneurs.some((r) => r.societe.siren === "11111111")).toBe(false);
+  });
+
+  it("acheteurs en série : lit le registre des contrôles des petites sociétés du métier et fait passer devant le groupe qui en a racheté plusieurs", async () => {
+    vi.stubEnv("COMPANIES_HOUSE_API_KEY", "cle-de-test");
+    const controles: string[] = [];
+    const psc = (le: string) => ({ items: [{ kind: "corporate-entity-person-with-significant-control", name: "NORTHERN BUILD GROUP LIMITED", notified_on: le, natures_of_control: ["ownership-of-shares-75-to-100-percent"], identification: { registration_number: "06123456" } }] });
+    vi.stubGlobal("fetch", vi.fn(async (adresse: string | URL) => {
+      const u = new URL(String(adresse));
+      const json = (corps: unknown, statut = 200) => new Response(JSON.stringify(corps), { status: statut, headers: { "content-type": "application/json" } });
+      if (u.pathname === "/advanced-search/companies") {
+        if (u.searchParams.get("size") === "1") return json({ hits: 328 });
+        return json({ hits: 3, items: [trouvee("11111111", "LS2 7EW"), trouvee("22222222", "LS9 8AG"), trouvee("33333333", "B1 1AA")] });
+      }
+      if (u.pathname.endsWith("/persons-with-significant-control")) controles.push(u.pathname.split("/")[2]);
+      if (u.pathname === "/company/11111111/persons-with-significant-control") return json(psc("2021-05-04"));
+      // La micro-entreprise, trop petite pour racheter, n'a qu'un profil lu : c'est le registre des contrôles qui dit qu'elle a été rachetée.
+      if (u.pathname === "/company/22222222/persons-with-significant-control") return json(psc("2023-09-01"));
+      if (u.pathname === "/company/06123456") return json({ ...profil("06123456", "HG1 1AA", "full"), company_name: "NORTHERN BUILD GROUP LIMITED", date_of_creation: "1990-01-01", sic_codes: ["70100"] });
+      const m = u.pathname.match(/^\/company\/(\d{8})(\/.*)?$/);
+      if (m && !m[2]) return types[m[1]] ? json(profil(m[1], ...types[m[1]])) : json({}, 404);
+      if (m) return json({ items: [] });
+      return json({}, 404);
+    }));
+    const { repreneurs } = await trouverRepreneurs(vendeur, undefined, undefined, undefined, undefined, 2026);
+    expect(controles).toContain("22222222");
+    expect(repreneurs[0].societe.siren).toBe("06123456");
+    expect(repreneurs[0].raisons[0]).toBe("Has already bought a company in your trade (2023; 2 in all)");
+    expect(repreneurs.some((r) => r.societe.siren === "11111111" || r.societe.siren === "22222222")).toBe(false);
+  });
+
+  it("range les groupes acheteurs : le plus actif, puis le plus récent ; jamais le vendeur ni un groupe déjà présenté", () => {
+    const r = (numero: string, le: string) => ({ par: "G", numero, le });
+    const series = acheteursEnSerie(new Map([
+      ["A", r("G1", "2020-01-01")], ["B", r("G2", "2024-01-01")], ["C", r("G1", "2022-03-01")], ["D", r(vendeur.siren, "2023-01-01")], ["E", r("G3", "2025-01-01")],
+    ]), vendeur, new Set(["G3"]));
+    expect([...series]).toEqual([["G1", { filiales: ["C", "A"], derniere: "2022-03-01" }], ["G2", { filiales: ["B"], derniere: "2024-01-01" }]]);
   });
 
   it("recherche continue : ne propose jamais une société déjà présentée, ni son groupe", async () => {
