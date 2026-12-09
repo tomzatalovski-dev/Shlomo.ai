@@ -30,7 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
 
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           {!a ? (

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { Pied } from "../composants/Pied";
 
 export const metadata: Metadata = { title: "For the accountant of a business owner — Shlomo.ai" };
 
 /** Ce que l'expert-comptable d'un cédant doit savoir : ce que fait Shlomo, ce qui reste de son ressort, ce que son client paie. */
 export default function Page() {
   return (
-    <div className="page epure">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+    <div className="page epure blanc">
+      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>
@@ -34,17 +35,18 @@ export default function Page() {
             </section>
             <section>
               <h2>What your client pays</h2>
-              <p>Nothing before the sale. If the business is sold to a buyer introduced by Shlomo, the fee is 5% of the sale price, with a minimum of £5,000.</p>
+              <p>No commission to Shlomo. An established UK broker the owner approves completes the sale on terms agreed with the owner, and pays Shlomo out of their own fee.</p>
             </section>
             <section>
               <h2>Where we are</h2>
-              <p>The service is in a trial phase. Engagements and agreements signed on this site are not yet legally binding: the final terms are being drafted with a solicitor. No buyer is contacted on your client's behalf until that framework is in place.</p>
+              <p>The service is in a trial phase. Engagements and agreements signed on this site are not yet legally binding: the final terms are still being written. No buyer is contacted on your client's behalf until that framework is in place.</p>
             </section>
             <section>
               <h2>Who answers for it</h2>
               <p><b>Tom Zatalovski</b>, CEO.</p>
             </section>
           </article>
+          <Pied />
         </main>
       </div>
     </div>

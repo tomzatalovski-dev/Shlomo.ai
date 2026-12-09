@@ -16,8 +16,8 @@ export function Pied() {
 /** Cadre commun aux pages légales. Tant que l'avocat ne les a pas validées, elles s'affichent comme des projets. */
 export function PageLegale({ titre, chapeau, children }: { titre: string; chapeau: string; children: React.ReactNode }) {
   return (
-    <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+    <div className="page blanc">
+      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>

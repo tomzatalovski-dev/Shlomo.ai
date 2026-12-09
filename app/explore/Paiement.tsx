@@ -203,7 +203,7 @@ export function Paiement(p: {
         {/* 2. Ses trois peurs, en une ligne chacune, puis 3. ce qu'on lui demande. */}
         <section className="mandat-droite">
           <ul className="garanties-m">
-            <li><b>£0 today.</b> 5% only if you sell (min. £5,000).</li>
+            <li><b>£0 today.</b> No commission to Shlomo on the sale.</li>
             <li><b>Your name stays hidden</b> from buyers.</li>
             <li><b>Nothing is sent</b> without your yes.</li>
           </ul>
@@ -221,7 +221,7 @@ export function Paiement(p: {
             <>
               <div className="encadre-x">
                 <b>You won&apos;t be charged</b>
-                <small>Your card only confirms you are serious about selling. Shlomo&apos;s fee is due only if your sale completes.</small>
+                <small>Your card only confirms you are serious about selling. Shlomo takes no commission on your sale.</small>
               </div>
               <div className={`champ-x${essai && manque.carte ? " manque" : ""}`}><span>Card</span><div className="stripe-x" ref={zone} /></div>
             </>
@@ -229,7 +229,7 @@ export function Paiement(p: {
 
           <label className={`case${essai && manque.accord ? " manque" : ""}`}>
             <input data-champ="accord" type="checkbox" checked={accord} onChange={(e) => setAccord(e.target.checked)} disabled={etat !== "saisie"} />
-            <span>I am a director of {societe} and I accept the <button type="button" className="lien" onClick={() => setClauses((c) => !c)} aria-expanded={clauses}>mandate</button>.</span>
+            <span>I am a director or owner of {societe} and I accept the <button type="button" className="lien" onClick={() => setClauses((c) => !c)} aria-expanded={clauses}>mandate</button>.</span>
           </label>
           {clauses && (
             <ol className="clauses-x">
@@ -243,7 +243,7 @@ export function Paiement(p: {
           <button type="button" className="bouton large signer-m" disabled={etat !== "saisie"} onClick={signer}>{libelle}</button>
           <p className="registre-m">
             <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>
-            <span>Your name is checked at Companies House: only a director can sign.</span>
+            <span>Your name is checked at Companies House: only a director or a registered owner can sign.</span>
           </p>
           {PLACES > 0 && <p className="gris-x centre">Shlomo takes on {PLACES} new sellers a month so that every file gets full attention.</p>}
           {CLE && <p className="gris-x centre">Card secured by Stripe</p>}

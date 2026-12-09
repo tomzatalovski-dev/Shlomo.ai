@@ -54,7 +54,7 @@ function direActe(a: Acte): string {
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
       <div className="corps seul banc"><main className="resultat">{children}</main></div>
     </div>
   );

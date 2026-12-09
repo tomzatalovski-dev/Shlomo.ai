@@ -31,7 +31,7 @@ const VERDICT_EN = { conforme: "Passed", a_verifier: "Passed with points to chec
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a><span className="repere">Deal file</span></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a><span className="repere">Deal file</span></header>
       <div className="corps seul banc"><main className="resultat">{children}</main></div>
     </div>
   );
@@ -76,7 +76,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
         <ul className="faits">
           <li>Mandate{p.mandat.numero ? ` no. ${String(p.mandat.numero).padStart(4, "0")}` : ""}{p.mandat.version ? `, version ${p.mandat.version}` : ""}, signed electronically by {p.mandat.signataire ?? "—"} on {quand(p.mandat.signe_le)}{p.mandat.courriel ? ` (${p.mandat.courriel})` : ""}.</li>
           <li>Valid until {jour(p.mandat.echeance)}. Approach on the seller's behalf: {p.mandat.approche_autorisee ? "authorised" : "not authorised"}.</li>
-          <li>Fee: 5% of the sale price, minimum £5,000, due only on completion with a buyer introduced by Shlomo, and for 24 months after each introduction.</li>
+          <li>Fee: no commission from the owner to Shlomo (mandates signed from 9 December 2026); Shlomo is paid by the completing broker under its introducer agreement. Earlier test mandates carried a 5% fee.</li>
           <li className={p.mandat.validation_equipe === "validee" ? "" : "alerte"}>Signatory check by the Shlomo team: {VALIDATION[p.mandat.validation_equipe]}.</li>
         </ul>
       </div>
