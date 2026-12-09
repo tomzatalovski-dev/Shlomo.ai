@@ -631,6 +631,25 @@ export async function lireCourtiers(code: string): Promise<CourtierInteresse[] |
   return appeler<CourtierInteresse[] | null>("lire_courtiers", { p_code: code });
 }
 
+/** Repreneurs inscrits depuis /buy (rachats de contrôle seulement, consentement daté). Rien n'est envoyé : l'équipe les rappelle. */
+export async function inscrireRepreneur(i: import("./inscrits").Inscription, consentementTexte: string): Promise<boolean> {
+  return appeler<boolean>("inscrire_repreneur", {
+    p_nom: i.nom, p_courriel: i.courriel, p_telephone: i.telephone, p_genre: i.genre, p_societe: i.societe, p_secteurs: i.secteurs,
+    p_regions: i.regions, p_budget: i.budget, p_experience: i.experience, p_majoritaire: i.majoritaire, p_consentement: i.consentement,
+    p_consentement_texte: consentementTexte,
+  });
+}
+
+export async function lireRepreneursInscrits(code: string): Promise<import("./inscrits").InscritLu[] | null> {
+  if (!jetonValide(code)) return null;
+  return appeler<import("./inscrits").InscritLu[] | null>("lire_repreneurs_inscrits", { p_code: code });
+}
+
+export async function retirerRepreneurInscrit(code: string, id: number): Promise<boolean> {
+  if (!jetonValide(code) || !Number.isInteger(id)) return false;
+  return appeler<boolean>("retirer_repreneur_inscrit", { p_code: code, p_id: id });
+}
+
 /** Méthode Shlomo, plancher de pistes : les dossiers dont l'approche est autorisée, avec tout ce qui a déjà été présenté. Clé du serveur. */
 export async function lireACompleter(cle: string): Promise<import("./plancher").DossierACompleter[] | null> {
   return appeler<import("./plancher").DossierACompleter[] | null>("lire_a_completer", { p_cle: cle });

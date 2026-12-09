@@ -3,6 +3,7 @@ export function Pied() {
   return (
     <nav className="liens-pied" aria-label="Legal information">
       <a href="/a-propos">About us</a>
+      <a href="/buy">For buyers</a>
       <a href="/brokers">For brokers</a>
       <a href="/mentions-legales">Legal notice</a>
       <a href="/confidentialite">Privacy</a>

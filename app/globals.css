@@ -1406,3 +1406,10 @@ a.lead:hover { border-color: var(--encre); }
   .accueil .preuves li { padding: 24px; }
   .exemple-prix dt { font-size: 15px; }
 }
+
+/* /buy : listes de cases (secteurs, régions) dans le formulaire des repreneurs. */
+.choix-multiples { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 16px; }
+.choix-multiples legend { font-size: 13px; color: var(--gris); margin-bottom: 8px; padding: 0; }
+.choix-multiples .case { font-size: 14px; min-height: 36px; align-items: center; }
+.choix-multiples .case input { margin-top: 0; }
+.options .case .lien { font-size: 13px; min-height: 0; padding: 0; margin-left: 4px; }

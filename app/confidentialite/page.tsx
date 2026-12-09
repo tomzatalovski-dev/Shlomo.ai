@@ -21,6 +21,11 @@ export default function Page() {
         <p>Your contact details are never shown to the seller.</p>
       </section>
       <section>
+        <h2>If you registered as a buyer</h2>
+        <p>We process the details you gave us on our buyer page: your name, contact details, the kind of buyer you are, the sectors, regions and price you are looking at, and your background. We use them only to tell you about companies for sale that match, on the basis of the consent you gave, which we record with its date and wording.</p>
+        <p>You can withdraw your consent at any time by replying STOP or writing to [contact address]: your registration is then deleted. We never show your details to a seller without asking you first.</p>
+      </section>
+      <section>
         <h2>How long we keep data</h2>
         <p>The contact details and messages of a buyer who has not replied or did not proceed are deleted after [180 days]. Mandates, non-disclosure agreements, offers and the record of actions are kept for [period to be set with our solicitor] as evidence. The do-not-contact list is kept for as long as it is needed to respect your objection.</p>
       </section>
