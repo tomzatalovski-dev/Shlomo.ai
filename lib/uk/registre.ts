@@ -120,6 +120,13 @@ export function controleUK(liste: ControleUK[]): { detenuePar: string[]; proprie
   };
 }
 
+/** Le comté de l'adresse (« Essex », « Northumberland »), sans les noms de pays que certains sièges écrivent à sa place. */
+export function comteDe(region?: string): string | undefined {
+  const r = region?.trim();
+  if (!r || r.length < 3 || /^(england|scotland|wales|northern ireland|united kingdom|uk|great britain|gb)$/i.test(r)) return undefined;
+  return r;
+}
+
 export function versSociete(p: ProfilUK, plus: { officiers?: OfficierUK[]; controle?: ControleUK[]; finances?: ExerciceFinancier[] } = {}): Societe {
   const a = p.registered_office_address ?? {};
   const nature = natureUK(p.type, p.company_status);
@@ -149,6 +156,7 @@ export function versSociete(p: ProfilUK, plus: { officiers?: OfficierUK[]; contr
     adresse: [a.address_line_1, a.address_line_2, a.locality, a.postal_code].filter(Boolean).join(", ") || undefined,
     departement: zonePostale(a.postal_code),
     region: regionUK(a.postal_code),
+    ...(comteDe(a.region) ? { comte: comteDe(a.region) } : {}),
     trancheEffectif: taille ? String(taille.rang) : undefined,
     dirigeants: plus.officiers ? dirigeantsUK(plus.officiers) : [],
     finances: plus.finances ?? [],
@@ -194,9 +202,11 @@ export async function chercherSocieteUK(saisi: string): Promise<Societe | null> 
 export type Trouvee = { company_name: string; company_number: string; company_status?: string; company_type?: string; date_of_creation?: string; sic_codes?: string[]; registered_office_address?: Adresse };
 
 /** Les sociétés actives d'un métier, dans une ville si elle est donnée. La recherche ne dit pas la taille : elle se lit ensuite, société par société. */
-export async function chercherParActiviteUK(c: { sic: string; lieu?: string; maximum?: number; depuis?: number }): Promise<{ societes: Societe[]; total: number } | null> {
+export async function chercherParActiviteUK(c: { sic: string; lieu?: string; maximum?: number; depuis?: number; creeeAvant?: number }): Promise<{ societes: Societe[]; total: number } | null> {
   const p = new URLSearchParams({ sic_codes: c.sic, company_status: "active", company_type: "ltd", size: String(Math.min(c.maximum ?? 200, 5000)), start_index: String(c.depuis ?? 0) });
   if (c.lieu) p.set("location", c.lieu);
+  // Seulement les sociétés créées avant cette année : les plus établies, celles qui ont une équipe et des comptes.
+  if (c.creeeAvant) p.set("incorporated_to", `${c.creeeAvant - 1}-12-31`);
   const lu = await lire<{ items?: Trouvee[]; hits?: number }>(`/advanced-search/companies?${p}`, 15_000);
   if (!lu) return registreUKActif() ? { societes: [], total: 0 } : null;
   return {
