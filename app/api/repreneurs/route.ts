@@ -130,7 +130,8 @@ export async function GET(requete: Request) {
           // Deux temps : lire ce que chacun a annoncé et son site, puis écrire les phrases dans l'ordre du classement,
           // chacune sachant ce qui a déjà été dit aux autres : pas deux fois la même phrase.
           const lire = async (r: (typeof repreneurs)[number], rang: number, avecIndices: boolean) => {
-            const veille = await veiller({ nom: r.societe.nom, siren: r.societe.siren, ville: r.societe.ville });
+            // Deux recherches pour le podium, dont les faits pèsent sur la note ; une seule au-delà, qui suffit à trouver le site et l'actualité.
+            const veille = await veiller({ nom: r.societe.nom, siren: r.societe.siren, ville: r.societe.ville }, avecIndices ? 2 : 1);
             if (veille) {
               pagesLues += veille.pages.length;
               // Seul le podium voit ses indices peser sur la note : au-delà, on n'écrit que la phrase.

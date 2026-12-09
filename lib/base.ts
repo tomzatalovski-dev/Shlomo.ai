@@ -389,6 +389,29 @@ export async function noterConsommation(etape: "fiche" | "repreneurs" | "atelier
   } catch {}
 }
 
+/**
+ * Mémoire des recherches web : ce qu'une recherche a trouvé sur une société est gardé, puis relu au lieu de relancer la recherche.
+ * Une recherche coûte un centime de dollar ; une même société revient souvent (analyse, puis atelier après le mandat, puis d'autres vendeurs du même métier).
+ * Ne lève jamais d'erreur : sans base ou sans la fonction, la recherche est simplement relancée.
+ */
+export async function lireMemoWeb<T>(genre: string, cle: string, jours = 30): Promise<T | null> {
+  const serveur = process.env.CLE_SERVEUR;
+  if (!serveur) return null;
+  try {
+    return await appeler<T | null>("lire_memo_web", { p_cle_serveur: serveur, p_genre: genre, p_cle: cle, p_jours: jours }, 4_000);
+  } catch {
+    return null;
+  }
+}
+
+export async function garderMemoWeb(genre: string, cle: string, valeur: unknown): Promise<void> {
+  const serveur = process.env.CLE_SERVEUR;
+  if (!serveur) return;
+  try {
+    await appeler<boolean>("garder_memo_web", { p_cle_serveur: serveur, p_genre: genre, p_cle: cle, p_valeur: valeur }, 4_000);
+  } catch {}
+}
+
 export type Consommation = { passages: number; appels: number; entree: number; sortie: number; recherches: number; duree_s: number; duree_max_s: number };
 
 /** Moyennes par étape sur la période. Null si le code de pilotage est faux. */
