@@ -271,6 +271,34 @@ describe("trouverRepreneurs, registre simulé", () => {
     expect(recherches).toEqual(["Leeds|-", "West Yorkshire|2010-12-31", "pays|2010-12-31"]);
   });
 
+  it("lit une seconde vague de profils quand les fiches laissent moins de dix repreneurs", async () => {
+    vi.stubEnv("COMPANIES_HOUSE_API_KEY", "cle-de-test");
+    // 45 sociétés en ville, dont la fiche révèle des dépôts en retard ; 20 plus loin, saines.
+    const locales = Array.from({ length: 45 }, (_, i) => String(90000000 + i));
+    const lointaines = Array.from({ length: 20 }, (_, i) => String(91000000 + i));
+    const vues = new Map<string, number>();
+    vi.stubGlobal("fetch", vi.fn(async (adresse: string | URL) => {
+      const u = new URL(String(adresse));
+      const json = (corps: unknown, statut = 200) => new Response(JSON.stringify(corps), { status: statut, headers: { "content-type": "application/json" } });
+      if (u.pathname === "/advanced-search/companies") {
+        if (u.searchParams.get("size") === "1") return json({ hits: 328 });
+        return u.searchParams.get("location") ? json({ hits: 45, items: locales.map((n) => trouvee(n, "LS2 7EW")) }) : json({ hits: 20, items: lointaines.map((n) => trouvee(n, "B1 1AA")) });
+      }
+      const m = u.pathname.match(/^\/company\/(\d{8})(\/.*)?$/);
+      if (m && !m[2]) {
+        const fois = (vues.get(m[1]) ?? 0) + 1;
+        vues.set(m[1], fois);
+        const corps = profil(m[1], m[1].startsWith("90") ? "LS2 7EW" : "B1 1AA", "medium");
+        return json(m[1].startsWith("90") && fois > 1 ? { ...corps, accounts: { ...corps.accounts, overdue: true } } : corps);
+      }
+      if (m) return json({ items: [] });
+      return json({}, 404);
+    }));
+    const { repreneurs } = await trouverRepreneurs(vendeur, undefined, undefined, undefined, undefined, 2026);
+    expect(repreneurs).toHaveLength(10);
+    expect(repreneurs.every((r) => r.profil === "national")).toBe(true);
+  });
+
   it("le dit quand la clé du registre manque, au lieu de rendre une liste vide", async () => {
     vi.stubEnv("COMPANIES_HOUSE_API_KEY", "");
     await expect(trouverRepreneurs(vendeur)).rejects.toBeDefined();

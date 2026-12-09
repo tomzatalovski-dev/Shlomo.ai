@@ -440,8 +440,26 @@ export async function trouverRepreneurs(
   const directsVus = new Set(concurrents.map((s) => s.siren));
 
   // Premier classement sur les profils, puis lecture de la fiche complète des meilleurs : leurs comptes départagent.
-  const candidats = classer(vendeur, lots, FICHES_PLAFOND, directsVus);
-  const { lues: premiers, fiches } = await approfondir(vendeur, lots, candidats, directsVus);
+  let { lues: premiers, fiches } = await approfondir(vendeur, lots, classer(vendeur, lots, FICHES_PLAFOND, directsVus), directsVus);
+  // Toujours moins de dix après les fiches (KCP, Croydon : 45 profils lus, tous en ville, 9 repreneurs gardés) :
+  // on lit la seconde vague de profils, plus loin, puis les fiches de ses meilleurs. Les fiches déjà lues ne coûtent rien de plus.
+  const gardes = () => classer(vendeur, lots.map((l) => ({ ...l, societes: l.societes.filter((s) => premiers.some((r) => r.societe.siren === s.siren)).map((s) => fiches.get(s.siren) ?? s) })), CANDIDATS_VISES, directsVus).length;
+  if (profils.length <= PROFILS_MAX && ordonnees.length > profils.length && gardes() < CANDIDATS_VISES) {
+    const suite = await lireProfils(ordonnees.slice(profils.length, profils.length + PROFILS_SUPPLEMENT));
+    profils = [...profils, ...suite];
+    for (const m of metiers) {
+      for (const profil of ordre) {
+        const duLot = suite.filter((t) => t.profil === profil && t.metier.code === m.code);
+        if (duLot.length === 0) continue;
+        lots.push({ profil, metier: m, societes: duLot.map((t) => t.societe) });
+        suivre({ profil, libelle: libelleProfil(profil, m), metier: m, trouvees: duLot.length, candidats: duLot.map((t) => examiner(vendeur, t.societe, profil, m)) });
+      }
+    }
+    const dejaLues = fiches;
+    // Les candidats déjà lus sont classés sur leur fiche : ceux qu'elle a écartés ne reprennent pas la place des nouveaux.
+    const connus = lots.map((l) => ({ ...l, societes: l.societes.map((s) => dejaLues.get(s.siren) ?? s) }));
+    ({ lues: premiers, fiches } = await approfondir(vendeur, lots, classer(vendeur, connus, FICHES_PLAFOND + FICHES_MAX, directsVus), directsVus, (n) => (dejaLues.has(n) ? Promise.resolve(dejaLues.get(n)!) : chercherSociete(n).catch(() => null)), FICHES_PLAFOND + FICHES_MAX));
+  }
   let complets = lots.map((l) => ({ ...l, societes: l.societes.filter((s) => premiers.some((r) => r.societe.siren === s.siren)).map((s) => fiches.get(s.siren) ?? s) }));
 
   // Les acheteurs avérés : quand un candidat a été racheté par un groupe, c'est ce groupe qui a déjà acheté dans le métier.
@@ -500,11 +518,12 @@ export async function approfondir(
   candidats: Repreneur[],
   directs: Set<string>,
   lire: (siren: string) => Promise<Societe | null> = (n) => chercherSociete(n).catch(() => null),
+  plafond = FICHES_PLAFOND,
 ): Promise<{ lues: Repreneur[]; fiches: Map<string, Societe> }> {
   const fiches = new Map<string, Societe>();
   let lus = 0;
-  while (lus < candidats.length && lus < FICHES_PLAFOND) {
-    const tranche = candidats.slice(lus, Math.min(FICHES_PLAFOND, lus + (lus === 0 ? FICHES_MAX : TRANCHE_FICHES)));
+  while (lus < candidats.length && lus < plafond) {
+    const tranche = candidats.slice(lus, Math.min(plafond, lus + (lus === 0 ? FICHES_MAX : TRANCHE_FICHES)));
     await parGroupes(tranche, 4, async (r) => {
       const fiche = await lire(r.societe.siren);
       if (fiche) fiches.set(fiche.siren, fiche);
