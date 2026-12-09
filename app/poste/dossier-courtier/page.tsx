@@ -24,7 +24,7 @@ const VERDICT_EN = { conforme: "passed", a_verifier: "passed with points to chec
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a><span className="repere">Broker pack · confidential</span></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a><span className="repere">Broker pack · confidential</span></header>
       <div className="corps seul banc"><main className="resultat">{children}</main></div>
     </div>
   );

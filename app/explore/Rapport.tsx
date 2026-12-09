@@ -80,7 +80,7 @@ export function Rapport(d: DonneesRapport) {
   return (
     <article className="rapport" aria-hidden="true">
       <header className="rapport-tete">
-        <span className="rapport-logo">Shlomo.ai</span>
+        <span className="rapport-logo">Shlomo<span>.ai</span></span>
         <span>{date}</span>
       </header>
       <h1>{s.nom}</h1>

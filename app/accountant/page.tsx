@@ -5,8 +5,8 @@ export const metadata: Metadata = { title: "For the accountant of a business own
 /** Ce que l'expert-comptable d'un cédant doit savoir : ce que fait Shlomo, ce qui reste de son ressort, ce que son client paie. */
 export default function Page() {
   return (
-    <div className="page epure">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+    <div className="page epure blanc">
+      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>

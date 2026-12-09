@@ -31,7 +31,7 @@ const VERDICT_EN = { conforme: "Passed", a_verifier: "Passed with points to chec
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a><span className="repere">Deal file</span></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a><span className="repere">Deal file</span></header>
       <div className="corps seul banc"><main className="resultat">{children}</main></div>
     </div>
   );

@@ -55,7 +55,7 @@ function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page epure">
       <header className="haut">
-        <a className="logo" href="/">Shlomo.ai</a>
+        <a className="logo" href="/">Shlomo<span>.ai</span></a>
         <span className="repere">Your sale</span>
       </header>
       {children}
@@ -129,7 +129,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
   return (
     <div className="page epure">
       <header className="haut">
-        <a className="logo" href="/">Shlomo.ai</a>
+        <a className="logo" href="/">Shlomo<span>.ai</span></a>
         <span className="repere">{nomLisible(suivi.societe.nom)}</span>
       </header>
 
