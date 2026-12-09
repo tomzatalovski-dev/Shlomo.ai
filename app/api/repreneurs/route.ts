@@ -10,6 +10,7 @@ import { lireSite } from "@/lib/site";
 import { mesurer } from "@/lib/base";
 import { iaActive } from "@/lib/ia";
 import { veiller } from "@/lib/veille";
+import { sourceMemoire } from "@/lib/memoire-base";
 import { avecTaille, lireTaille } from "@/lib/taille";
 import { lireMetiers } from "@/lib/metiers";
 import { direBilanUK } from "@/lib/uk/bilan";
@@ -97,14 +98,17 @@ export async function GET(requete: Request) {
           dire({ type: "journal", texte: trouves.nommes ? `${trouves.nommes} direct competitor${trouves.nommes > 1 ? "s" : ""} spotted on the web, ${trouves.societes.length} matched on the register and able to buy you` : "No direct competitor spotted on the web", etat: trouves.societes.length ? "ok" : "alerte" });
           return trouves.societes;
         })();
-        const { repreneurs, examinees } = await trouverRepreneurs(vendeur, (p) => {
+        const { repreneurs, examinees, memoire } = await trouverRepreneurs(vendeur, (p) => {
           dire({ type: "passage", profil: p.profil, libelle: p.libelle, candidats: p.candidats, echec: p.echec });
           dire(p.echec ? { type: "journal", texte: `The register did not answer ${PASSAGE[p.profil]}: carrying on without it`, etat: "alerte" } : {
             type: "journal",
             texte: `${p.trouvees} compan${p.trouvees > 1 ? "ies" : "y"} examined ${PASSAGE[p.profil]}${p.metier?.lien === "voisin" ? `, related trade${p.metier.libelle ? ` (${p.metier.libelle})` : ""}` : ""}`,
             etat: p.trouvees ? "ok" : "alerte",
           });
-        }, (total) => dire({ type: "metier", total }), metiers, directs);
+        }, (total) => dire({ type: "metier", total }), metiers, directs, undefined, undefined, { memoire: sourceMemoire() });
+        // Ce que la mémoire de Shlomo a changé : des repreneurs déjà connus ajoutés, d'autres écartés parce qu'ils ont déjà dit non.
+        if (memoire.chauds) dire({ type: "journal", texte: `${memoire.chauds} buyer${memoire.chauds > 1 ? "s" : ""} already in touch with Shlomo and looking for a business like yours`, etat: "ok" });
+        if (memoire.ecartes) dire({ type: "journal", texte: `${memoire.ecartes} compan${memoire.ecartes > 1 ? "ies" : "y"} set aside: ${memoire.ecartes > 1 ? "they have" : "it has"} already told Shlomo this is not for ${memoire.ecartes > 1 ? "them" : "it"}`, etat: "ok" });
 
         // Seule la version masquée quitte le serveur ici : ni nom, ni SIREN, ni ville.
         // Les noms ne sont remis que par la page de suivi, après un mandat enregistré.

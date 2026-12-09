@@ -618,3 +618,71 @@ export async function ajouterRepreneurs(cle: string, dossier: string, repreneurs
   if (!jetonValide(dossier)) return null;
   return appeler<number | null>("ajouter_repreneurs", { p_cle: cle, p_dossier: dossier, p_repreneurs: repreneurs, p_texte: texte });
 }
+
+// ——— Mémoire de Shlomo (lib/memoire.ts) ———
+/** Ce que Shlomo sait de ces sociétés, d'un dossier à l'autre. Clé du serveur. Les essais ne sont lus que si `essais`. */
+export async function lireMemoire(cle: string, sirens: string[], essais: boolean): Promise<Record<string, import("./memoire").Memoire> | null> {
+  const propres = [...new Set(sirens.filter((s) => SIREN.test(s)))].slice(0, 400);
+  if (propres.length === 0) return {};
+  return appeler("lire_memoire", { p_cle: cle, p_sirens: propres, p_essais: essais }, 6_000);
+}
+
+/** Les repreneurs qui ont dit oui, ou dit ce qu'ils cherchent, sur un dossier : proposés d'office aux dossiers qui leur ressemblent. */
+export async function lireChauds(cle: string, essais: boolean): Promise<import("./memoire").Chaud[] | null> {
+  return appeler("lire_chauds", { p_cle: cle, p_essais: essais }, 6_000);
+}
+
+/** Les repreneurs réellement contactés sur des dossiers réels, et ce qu'ils sont devenus : la matière de l'apprentissage. */
+export async function lireIssues(cle: string): Promise<import("./memoire").Issue[] | null> {
+  return appeler("lire_issues", { p_cle: cle }, 6_000);
+}
+
+/** Garde la leçon d'une réponse : pourquoi non, quand revenir, ce qu'il cherche. */
+export async function retenir(cle: string, l: { siren: string; nom: string; role: "repreneur" | "vendeur"; dossier: string | null; classement: string; motif: string | null; revenirLe: string | null; cherche: string | null; resume: string }): Promise<number | null> {
+  if (!SIREN.test(l.siren) || (l.dossier !== null && !jetonValide(l.dossier))) return null;
+  return appeler("retenir", { p_cle: cle, p_siren: l.siren, p_nom: l.nom, p_role: l.role, p_dossier: l.dossier, p_classement: l.classement, p_motif: l.motif, p_revenir_le: l.revenirLe, p_cherche: l.cherche, p_resume: l.resume });
+}
+
+export type LigneMemoire = {
+  siren: string; nom: string; ville: string | null; dossiers: number; dossiers_reels: number; meilleur: string; dernier: string; oppose: boolean; essai: boolean;
+  lecon: { motif: import("./memoire").Motif | null; revenir_le: string | null; resume: string | null; le: string; essai: boolean } | null; cherche: string | null;
+};
+export type VueMemoire = {
+  repreneurs: LigneMemoire[];
+  vendeurs: { siren: string; nom: string; statut: string; le: string; essai: boolean }[];
+  courtiers: { nom: string; transmis: number; acceptes: number; conclus: number; dernier: string }[];
+};
+export type FicheMemoire = {
+  siren: string; nom: string | null; oppose: boolean;
+  passages: { dossier: string; dossier_nom: string; essai: boolean; rang: number; score: number | null; statut: string; le: string; presente_le: string; exclu: boolean; raison: string | null; reponses: { le: string; classement: string; resume: string | null }[]; envois: number }[];
+  lecons: { id: number; le: string; classement: string | null; motif: import("./memoire").Motif | null; revenir_le: string | null; cherche: string | null; resume: string | null; essai: boolean; source: string; garder_jusqu_au: string }[];
+  envies: { le: string; metiers: string; zones: string | null; taille: string | null; note: string | null }[];
+  vendeur: { dossiers: number; mandat: boolean } | null;
+};
+
+export async function lireMemoirePilotage(code: string): Promise<VueMemoire | null> {
+  if (!jetonValide(code)) return null;
+  return appeler("lire_memoire_pilotage", { p_code: code });
+}
+
+export async function lireFicheMemoire(code: string, siren: string): Promise<FicheMemoire | null> {
+  if (!jetonValide(code) || !SIREN.test(siren)) return null;
+  return appeler("lire_fiche_memoire", { p_code: code, p_siren: siren });
+}
+
+/** Un fondateur note une leçon apprise hors courriel (appel, rencontre). */
+export async function noterLecon(code: string, siren: string, l: { motif: string | null; revenirLe: string | null; cherche: string; resume: string }): Promise<number | null> {
+  if (!jetonValide(code) || !SIREN.test(siren)) return null;
+  return appeler("noter_lecon", { p_code: code, p_siren: siren, p_motif: l.motif, p_revenir_le: l.revenirLe, p_cherche: l.cherche, p_resume: l.resume });
+}
+
+/** Droit à l'effacement : tout ce que Shlomo a retenu d'une société et de son décideur. `opposer` la garde sur la liste « ne plus écrire ». */
+export async function oublierSociete(code: string, siren: string, opposer: boolean): Promise<number | null> {
+  if (!jetonValide(code) || !SIREN.test(siren)) return null;
+  return appeler("oublier_societe", { p_code: code, p_siren: siren, p_opposer: opposer });
+}
+
+/** Durée de conservation : efface les leçons arrivées à leur terme (24 mois). */
+export async function purgerMemoire(cle: string): Promise<number | null> {
+  return appeler("purger_memoire", { p_cle: cle });
+}

@@ -52,6 +52,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
 
   const nav = (
     <nav className="cc3-nav">
+      <a href={`/memoire?c=${code}`}>Mémoire</a>
       <a href={`/poste?c=${code}`}>Poste de négociation</a>
     </nav>
   );

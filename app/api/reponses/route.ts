@@ -1,4 +1,4 @@
-import { BaseIndisponible, lireDossierServeur, lireFiche, proposerReponseServeur, recevoirCourriel } from "@/lib/base";
+import { BaseIndisponible, lireDossierServeur, lireFiche, proposerReponseServeur, recevoirCourriel, retenir } from "@/lib/base";
 import { prevenirVendeur } from "@/lib/courriel";
 import { iaActive } from "@/lib/ia";
 import { VERSION } from "@/lib/negociation/manuel";
@@ -34,11 +34,18 @@ export async function POST(requete: Request) {
     // 500 : le service réessaiera plus tard.
     if (!recu) return Response.json({ erreur: "Courriel illisible pour l'instant." }, { status: 500 });
     const texte = texteUtile(recu.texte) || recu.texte.trim();
-    let { classement, resume } = await classer(texte, recu.sujet);
+    let { classement, resume, lecon } = await classer(texte, recu.sujet);
     // Un expéditeur dont le domaine échoue au contrôle d'authenticité ne fait rien avancer seul : une personne vérifie.
     if (recu.dmarc === "fail" && classement !== "absence") classement = "a_verifier";
 
     const range = await recevoirCourriel(cle, { id: recu.id, de: recu.de, sujet: recu.sujet, texte, codeCourt: codeDeReponse(recu.a), classement, resume });
+    // La mémoire de Shlomo garde la leçon de la réponse (pourquoi non, quand revenir, ce qu'il cherche), pour tous les dossiers suivants.
+    // Une panne ici ne doit pas faire renvoyer le courriel : il est déjà rangé.
+    if (range && "genre" in range && range.genre !== "inconnu" && classement !== "absence") {
+      await retenir(cle, range.genre === "repreneur"
+        ? { siren: range.siren, nom: range.nom, role: "repreneur", dossier: range.dossier, classement, motif: lecon.motif, revenirLe: lecon.revenirLe, cherche: lecon.cherche, resume }
+        : { siren: range.numero, nom: range.nom, role: "vendeur", dossier: null, classement, motif: lecon.motif, revenirLe: lecon.revenirLe, cherche: lecon.cherche, resume }).catch(() => null);
+    }
     if (!range || "deja" in range || range.genre !== "repreneur") return Response.json({ fait: true, genre: range && "genre" in range ? range.genre : null });
 
     if (["positive", "question", "neutre", "a_verifier"].includes(classement)) {

@@ -5,6 +5,7 @@ import { aCompleter, combienAjouter, dejaPresentes, direAjout, pistesVivantes, t
 import { chercherSociete, RegistreIndisponible } from "@/lib/registre";
 import { reveler, trouverRepreneurs } from "@/lib/repreneurs";
 import { avecTaille, lireTaille } from "@/lib/taille";
+import { sourceMemoire } from "@/lib/memoire-base";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,8 +52,9 @@ async function completer(cle: string, d: DossierACompleter, combien: number) {
   const metiers = gardes.length ? [...gardes.filter((m) => m.lien === "meme"), ...gardes.filter((m) => m.lien === "voisin")] : lireMetiers(null, d.codeActivite ?? vendeur.codeActivite);
   const exclus = dejaPresentes(d);
   const directs = lireConcurrents(vendeur.siren).then((liste) => relireConcurrents(liste.filter((c) => !exclus.has(c.siren)), vendeur));
-  const { repreneurs, examinees } = await trouverRepreneurs(vendeur, undefined, undefined, metiers, directs, undefined, exclus);
+  // La mémoire écarte ceux qui ont déjà dit non pour une raison qui vaut ici, et fait remonter ceux qui ont dit oui ailleurs.
+  const { repreneurs, examinees, memoire } = await trouverRepreneurs(vendeur, undefined, undefined, metiers, directs, undefined, exclus, { memoire: sourceMemoire(d.essai), dossier: d.id });
   const nouveaux = reveler(repreneurs.filter((r) => !exclus.has(r.societe.siren)).slice(0, combien));
   const ajoutes = (await ajouterRepreneurs(cle, d.id, nouveaux, direAjout(nouveaux.length, avant))) ?? 0;
-  return { dossier: d.id, nom: d.nom, essai: d.essai, avant, examinees, ajoutes };
+  return { dossier: d.id, nom: d.nom, essai: d.essai, avant, examinees, ajoutes, memoire };
 }

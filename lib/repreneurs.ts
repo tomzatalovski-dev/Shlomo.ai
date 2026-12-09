@@ -1,6 +1,7 @@
 import { chercherSociete, chercherProfil, RegistreIndisponible } from "./registre";
 import { chercherParActiviteUK, compterActiviteUK } from "./uk/registre";
 import { effectifPublie, rangDe } from "./taille";
+import { avecApprentissage, avecMemoire, chaudsPour, contexteDe, juger, type Apprentissage, type SourceMemoire, type Verdict } from "./memoire";
 import type { Critere, CandidatMasque, Metier, ProfilRepreneur, Repreneur, RepreneurMasque, RepreneurRevele, Societe } from "./types";
 
 /**
@@ -253,19 +254,34 @@ export function avecRachat(r: Repreneur, annee?: number): Repreneur {
 }
 
 /** Classe les candidats de plusieurs lots, sans doublon, du meilleur au moins bon. */
-export function classer(vendeur: Societe, lots: { profil: ProfilRepreneur; metier?: Metier; societes: Societe[] }[], maximum = 10, concurrents: Set<string> = new Set(), acheteurs: Map<string, number> = new Map()): Repreneur[] {
+export function classer(
+  vendeur: Societe,
+  lots: { profil: ProfilRepreneur; metier?: Metier; societes: Societe[] }[],
+  maximum = 10,
+  concurrents: Set<string> = new Set(),
+  acheteurs: Map<string, number> = new Map(),
+  /** Ce que la mémoire de Shlomo dit de chaque candidat (lib/memoire.ts) : écarté, ou des points et une raison. */
+  juges: ReadonlyMap<string, Verdict> = new Map(),
+  apprentissage: Apprentissage | null = null,
+): Repreneur[] {
   const vus = new Set<string>();
   const retenus: Repreneur[] = [];
   for (const lot of lots) {
     for (const s of lot.societes) {
       if (vus.has(s.siren) || !retenable(vendeur, s)) continue;
+      const verdict = juges.get(s.siren);
+      // Il a déjà répondu non pour une raison qui vaut encore ici (métier, taille, date de retour, opposition) : on ne le repropose pas.
+      if (verdict?.ecarte) continue;
       const direct = concurrents.has(s.siren);
       const achete = acheteurs.get(s.siren);
+      // Un repreneur qui a dit oui à Shlomo, ou dit chercher ce métier, est connu : sa taille ne l'écarte pas plus qu'un concurrent.
+      const connu = (verdict?.points ?? 0) >= 8;
       const rapport = rapportDeTaille(vendeur, s);
       // Un concurrent direct ou un acheteur avéré reste, quelle que soit sa taille : il a déjà montré qu'il s'intéresse au métier.
-      if (!direct && !achete && ((rapport !== undefined && rapport > RAPPORT_MAXIMAL) || tropPetite(vendeur, s) || rangDe(s) === undefined)) continue;
+      if (!direct && !achete && !connu && ((rapport !== undefined && rapport > RAPPORT_MAXIMAL) || tropPetite(vendeur, s) || rangDe(s) === undefined)) continue;
       vus.add(s.siren);
-      retenus.push(avecRachat(avecConcurrent(noter(vendeur, s, lot.profil, lot.metier), direct), achete));
+      const note = avecMemoire(avecRachat(avecConcurrent(noter(vendeur, s, lot.profil, lot.metier), direct), achete), verdict);
+      retenus.push(avecApprentissage(note, apprentissage, libelleProfil(lot.profil, lot.metier)));
     }
   }
   // À note égale : le plus gros actif net publié, puis la plus grande taille.
@@ -353,8 +369,15 @@ export async function trouverRepreneurs(
   annee = new Date().getFullYear(),
   /** Sociétés déjà présentées à ce vendeur (recherche continue après le mandat) : jamais proposées une seconde fois. */
   exclus: ReadonlySet<string> = new Set(),
-): Promise<{ repreneurs: Repreneur[]; examinees: number }> {
-  if (metiers.length === 0) return { repreneurs: [], examinees: 0 };
+  /** La mémoire de Shlomo (lib/memoire-base.ts) et le dossier pour lequel on cherche. Sans elle, la recherche classe comme avant. */
+  options: { memoire?: SourceMemoire; dossier?: string } = {},
+): Promise<{ repreneurs: Repreneur[]; examinees: number; memoire: { ecartes: number; chauds: number } }> {
+  if (metiers.length === 0) return { repreneurs: [], examinees: 0, memoire: { ecartes: 0, chauds: 0 } };
+  const { memoire } = options;
+  const contexte = contexteDe(vendeur, metiers, personnes(vendeur), options.dossier);
+  // Lus pendant le parcours du registre : les repreneurs déjà chauds chez Shlomo, et ce que les issues passées ont appris.
+  const chaudsLus = memoire ? memoire.chauds().catch(() => []) : Promise.resolve([]);
+  const apprentissageLu = memoire ? memoire.apprentissage().catch(() => null) : Promise.resolve(null);
 
   // Le nombre total de sociétés de ces activités donne l'échelle du tri. S'il manque, la recherche continue.
   try {
@@ -425,8 +448,25 @@ export async function trouverRepreneurs(
   examinees += concurrents.filter((s) => !vues.has(s.siren)).length;
   const directsVus = new Set(concurrents.map((s) => s.siren));
 
+  // Un deal en amène un autre : les repreneurs qui ont dit oui à Shlomo sur un dossier du même métier, ou dit qu'ils cherchent ce métier,
+  // sont relus au registre et mis en tête des lots, même si la recherche par code ne les a pas trouvés.
+  const chauds = chaudsPour(await chaudsLus, contexte, vendeur.siren, exclus).filter((c) => !directsVus.has(c.siren));
+  const fichesChaudes = (await parGroupes(chauds, 4, (c) => chercherSociete(c.siren).catch(() => null))).filter((s): s is Societe => Boolean(s) && retenable(vendeur, s!));
+  for (const s of fichesChaudes) lots.unshift({ profil: situer(vendeur, s), metier: meme, societes: [s] });
+  examinees += fichesChaudes.filter((s) => !vues.has(s.siren)).length;
+
+  // Ce que Shlomo sait de chaque candidat, lu en une fois.
+  const juges = new Map<string, Verdict>();
+  const juger_ = async (sirens: string[]) => {
+    if (!memoire || sirens.length === 0) return;
+    const lu = await memoire.lire(sirens).catch(() => ({}) as Record<string, never>);
+    for (const s of sirens) juges.set(s, juger(lu[s], contexte));
+  };
+  await juger_([...new Set(lots.flatMap((l) => l.societes.map((s) => s.siren)))]);
+  const apprentissage = await apprentissageLu;
+
   // Premier classement sur les profils, puis lecture de la fiche complète des meilleurs : leurs comptes départagent.
-  const premiers = classer(vendeur, lots, FICHES_MAX, directsVus);
+  const premiers = classer(vendeur, lots, FICHES_MAX, directsVus, new Map(), juges, apprentissage);
   const fiches = new Map<string, Societe>();
   await parGroupes(premiers, 4, async (r) => {
     const fiche = await chercherSociete(r.societe.siren).catch(() => null);
@@ -454,7 +494,9 @@ export async function trouverRepreneurs(
   }
   complets = complets.map((l) => ({ ...l, societes: l.societes.filter((s) => !filiales.has(s.siren)) }));
   examinees += acheteurs.size;
-  return { repreneurs: classer(vendeur, complets, 10, directsVus, acheteurs), examinees };
+  await juger_([...acheteurs.keys()].filter((s) => !juges.has(s)));
+  const ecartes = [...juges.values()].filter((v) => v.ecarte).length;
+  return { repreneurs: classer(vendeur, complets, 10, directsVus, acheteurs, juges, apprentissage), examinees, memoire: { ecartes, chauds: fichesChaudes.length } };
 }
 
 /** Au plus quatre groupes lus en plus : une fiche complète coûte cinq appels au registre. */

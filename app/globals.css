@@ -1406,3 +1406,37 @@ a.lead:hover { border-color: var(--encre); }
   .accueil .preuves li { padding: 24px; }
   .exemple-prix dt { font-size: 15px; }
 }
+
+/* Mémoire de Shlomo (/memoire) : même papier blanc et mêmes cartes que le centre de commande. */
+.mem-bloc { display: flex; flex-direction: column; gap: 12px; }
+.mem-bloc h2 { margin: 0; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--gris); }
+.mem-chiffres { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.mem-chiffres div { border: 1px solid var(--trait); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 2px; }
+.mem-chiffres b { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.mem-chiffres span { font-size: 13px; color: var(--gris); }
+.mem-recherche { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.mem-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.mem-carte { text-decoration: none; color: var(--encre); }
+.mem-carte:hover .cc3-titre { text-decoration: underline; text-underline-offset: 3px; }
+.mem-fil { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--trait); }
+.mem-fil li { display: grid; grid-template-columns: 120px 1fr; gap: 14px; padding: 10px 2px; border-bottom: 1px solid var(--trait); font-size: 14px; line-height: 1.5; }
+.mem-fil li small { color: var(--gris); font-size: 13px; }
+.mem-fil li em { color: var(--gris); font-style: normal; }
+.mem-citation { display: block; font-style: italic; color: var(--texte); font-size: 13px; }
+.mem-table { border-collapse: collapse; font-size: 14px; width: 100%; max-width: 720px; }
+.mem-table th { text-align: left; font-weight: 500; color: var(--gris); font-size: 13px; border-bottom: 1px solid var(--trait); padding: 8px 6px; }
+.mem-table td { border-bottom: 1px solid var(--trait); padding: 8px 6px; font-variant-numeric: tabular-nums; }
+.mem-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 760px; border: 1px solid var(--contour); border-radius: 12px; padding: 16px; }
+.mem-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--gris); }
+.mem-form input, .mem-form select { border: 1px solid var(--contour); border-radius: 10px; padding: 8px 12px; font-size: 14px; background: #fff; color: var(--encre); }
+.mem-boutons { display: flex; gap: 16px; align-items: center; grid-column: 1 / -1; }
+.mem-effacer { border: 1px solid var(--rouge); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; max-width: 760px; font-size: 14px; }
+.mem-effacer p { margin: 0; }
+.mem-case { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--texte); }
+.lien.mem-danger { color: var(--rouge); font-size: 14px; align-self: flex-start; }
+.bouton.mem-danger-plein { border-color: var(--rouge); color: var(--rouge); }
+@media (max-width: 760px) {
+  .mem-chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mem-form { grid-template-columns: 1fr; }
+  .mem-fil li { grid-template-columns: 1fr; gap: 2px; }
+}
