@@ -1,4 +1,5 @@
 import { rechercher } from "./ia";
+import { garderMemoWeb, lireMemoWeb } from "./base";
 import type { PageLue, Signal } from "./types";
 
 const CONSIGNE = `You are preparing the approach to a UK company that could buy another one. Search the web for what is public about it.
@@ -64,25 +65,40 @@ export function pagesLues(pages: { titre: string; url: string }[]): PageLue[] {
   return propres;
 }
 
+/** Combien de jours une veille reste bonne à relire : au-delà, la recherche est relancée. */
+export const JOURS_VEILLE = 21;
+
 /**
  * Cherche sur le web le site d'un repreneur et les faits publics qui rendent un rachat plausible.
  * Renvoie aussi ce que la recherche a réellement fait : requêtes lancées et pages reçues.
+ * Une veille de moins de trois semaines sur la même société est relue au lieu d'être refaite (même résultat, sans frais).
+ * `recherches` : nombre de recherches web permises (2 pour le podium, 1 au-delà : le site et l'actualité sortent dès la première).
+ * `suffit` : une veille gardée faite avec au moins ce nombre de recherches est relue telle quelle.
  * Renvoie null sans clé d'IA, ou si la recherche échoue : la préparation continue sans.
  */
-export async function veiller(repreneur: { nom: string; siren: string; ville?: string | null }): Promise<Veille | null> {
+export async function veiller(repreneur: { nom: string; siren: string; ville?: string | null }, recherches = 2, suffit = recherches): Promise<Veille | null> {
+  const gardee = await lireMemoWeb<Veille & { recherches?: number }>("veille", repreneur.siren, JOURS_VEILLE);
+  // Une veille faite avec moins de recherches que voulu (le podium) est refaite, plus complète.
+  if (gardee && Array.isArray(gardee.signaux) && (gardee.recherches ?? 2) >= suffit) {
+    const { recherches: _, ...veille } = gardee;
+    return veille;
+  }
   try {
-    const trace = await rechercher(CONSIGNE, `<societe>${JSON.stringify({ name: repreneur.nom, town: repreneur.ville ?? null, company_number: repreneur.siren })}</societe>`, 2);
+    const trace = await rechercher(CONSIGNE, `<societe>${JSON.stringify({ name: repreneur.nom, town: repreneur.ville ?? null, company_number: repreneur.siren })}</societe>`, recherches, "low");
     if (!trace) return null;
     const suite = { requetes: trace.requetes.map((r) => r.slice(0, 120)).slice(0, 4), pages: pagesLues(trace.pages) };
     const objet = trace.texte?.match(/\{[\s\S]*\}/);
-    if (!objet) return { signaux: [], ecartes: 0, ...suite };
-    try {
-      const propre = nettoyerVeille(JSON.parse(objet[0]));
-      const { gardes, ecartes } = verifierProvenance(propre.signaux, trace.pages);
-      return { site: propre.site, signaux: gardes, ecartes, ...suite };
-    } catch {
-      return { signaux: [], ecartes: 0, ...suite };
+    let veille: Veille = { signaux: [], ecartes: 0, ...suite };
+    if (objet) {
+      try {
+        const propre = nettoyerVeille(JSON.parse(objet[0]));
+        const { gardes, ecartes } = verifierProvenance(propre.signaux, trace.pages);
+        veille = { site: propre.site, signaux: gardes, ecartes, ...suite };
+      } catch {}
     }
+    // Seule une recherche qui a vraiment lu des pages est gardée : un échec silencieux ne doit pas bloquer trois semaines.
+    if (suite.pages.length > 0) await garderMemoWeb("veille", repreneur.siren, { ...veille, recherches });
+    return veille;
   } catch {
     return null;
   }

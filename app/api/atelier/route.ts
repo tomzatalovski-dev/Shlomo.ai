@@ -120,7 +120,8 @@ export async function GET(requete: Request) {
               let veille: Awaited<ReturnType<typeof veiller>> = null;
               if (iaActive()) {
                 dire({ type: "etape", agent, siren: p.siren, etape: "veille" });
-                veille = await veiller({ nom: p.nom, siren: p.siren, ville: p.ville });
+                // La veille faite pendant l'analyse, quelques jours plus tôt, est relue : pas de seconde recherche payée pour les mêmes faits.
+                veille = await veiller({ nom: p.nom, siren: p.siren, ville: p.ville }, 2, 1);
                 dire({ type: "signaux", agent, siren: p.siren, site: veille?.site, signaux: veille?.signaux ?? [], requetes: veille?.requetes, pages: veille?.pages, ecartes: veille?.ecartes });
               }
 
