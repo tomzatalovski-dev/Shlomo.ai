@@ -89,6 +89,8 @@ export type FaitsApproche = {
   signaux?: string[];
   /** Ce que le message ne doit jamais contenir : le nom et la ville du vendeur. */
   interdits: string[];
+  /** Méthode Shlomo : Shlomo revient vers un repreneur déjà contacté (« pas maintenant », ou silence). Le message le dit. */
+  retour?: string | null;
 };
 
 /**
@@ -165,6 +167,7 @@ export function messageModele(f: FaitsApproche): string {
   const atout = raisonsUtiles(f.raisons)[0];
   return [
     f.decideur ? `Dear ${f.decideur},` : "Hello,",
+    ...(f.retour ? ["We wrote to you about this business a while ago, and I am coming back to you now."] : []),
     `I am writing in confidence on behalf of the owner of ${quoi}, ${lieuDe(f.profil)}${taille ? `, with ${taille}` : ""}. They are considering a sale.`,
     f.interet ?? gainParDefaut(f),
     ...(atout && RAISON_RACHAT.test(atout) ? ["Companies House shows you have already taken over a company in this trade, so you will know the ground."] : []),
@@ -241,6 +244,7 @@ Plan, in this order:
 4. Only if "raison_de_lui_ecrire" is given: one short sentence saying it, addressed to the reader, deducing nothing about their intentions. If a public fact about their company is given and makes an acquisition plausible (a past acquisition, an opening), you may quote it instead, as written.
 5. The request: if they would like the anonymous profile of the business, they simply reply "yes"; no commitment; the name is shared once a confidentiality agreement is signed. Do not ask for a call.
 6. Sign "The Shlomo team".
+If "deja_contacte" is given, this is NOT a first message: right after the greeting, say in one sentence that Shlomo wrote to them about this business before, as stated there (never more), and that you are coming back to them now; then follow the plan. Never present it as a first contact.
 Answer with the message alone, with no subject line, no comment and no formatting.`;
 
 /**
@@ -271,6 +275,7 @@ const faitsPour = (f: FaitsApproche) => ({
   ce_que_le_destinataire_y_gagnerait: f.interet ?? gainParDefaut(f),
   raison_de_lui_ecrire: raisonDeLuiEcrire(f),
   faits_publics_sur_le_destinataire: (f.signaux ?? []).slice(0, 2),
+  ...(f.retour ? { deja_contacte: f.retour } : {}),
 });
 
 /**

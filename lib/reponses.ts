@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { ecrire } from "./ia";
+import { CONSIGNE_REFUS, lireRefus, type Refus } from "./refus";
 
 /**
  * Les réponses reçues par courriel : d'où elles viennent, ce qu'elles disent, et ce qu'elles font au lead.
@@ -59,24 +60,28 @@ Classify it with exactly one label:
 - "stop": they ask never to be contacted again.
 - "absence": an automatic reply (out of office, mailbox not monitored).
 - "neutre": anything else (forwarded to a colleague, acknowledgement, unclear).
-Answer only with a JSON object: {"classement": "one label", "resume": "what they say, in French, in 15 words at most"}`;
+${CONSIGNE_REFUS}
+Answer only with a JSON object: {"classement": "one label", "resume": "what they say, in French, in 15 words at most", "raison": "", "retour": "", "envie": ""}`;
 
 const LABELS: Classement[] = ["positive", "question", "neutre", "refus", "stop", "absence"];
 
 /** Classe la réponse : d'abord les règles sûres, puis l'IA. Sans IA ou en cas de doute, « à vérifier » : l'étape avance à « A répondu », pas plus. */
-export async function classer(texte: string, sujet = ""): Promise<{ classement: Classement; resume: string }> {
+export async function classer(texte: string, sujet = ""): Promise<{ classement: Classement; resume: string; refus?: Refus }> {
   const sur = classerSansIA(texte, sujet);
   if (sur) return { classement: sur, resume: sur === "stop" ? "Demande à ne plus être contacté." : "Réponse automatique d'absence." };
   const brut = await ecrire(CONSIGNE, `<sujet>${JSON.stringify(sujet.slice(0, 300))}</sujet>\n<reponse>${JSON.stringify(texte.slice(0, 4000))}</reponse>`, 200).catch(() => null);
   return lireClassement(brut);
 }
 
-export function lireClassement(brut: string | null): { classement: Classement; resume: string } {
+export function lireClassement(brut: string | null, maintenant = new Date()): { classement: Classement; resume: string; refus?: Refus } {
   const objet = brut?.match(/\{[\s\S]*\}/);
   try {
-    const lu = objet ? (JSON.parse(objet[0]) as { classement?: unknown; resume?: unknown }) : null;
+    const lu = objet ? (JSON.parse(objet[0]) as { classement?: unknown; resume?: unknown; raison?: unknown; retour?: unknown; envie?: unknown }) : null;
     const c = LABELS.find((l) => l === lu?.classement);
-    if (c) return { classement: c, resume: typeof lu?.resume === "string" ? lu.resume.slice(0, 200) : "" };
+    const resume = typeof lu?.resume === "string" ? lu.resume.slice(0, 200) : "";
+    // Un refus garde sa raison et sa date de retour : c'est ce qui permet d'y revenir au bon moment.
+    if (c === "refus") return { classement: c, resume, refus: lireRefus(lu, maintenant) };
+    if (c) return { classement: c, resume };
   } catch {}
   return { classement: "a_verifier", resume: "" };
 }

@@ -1,4 +1,5 @@
-import { ajouterRepreneurs, BaseIndisponible, cleServeurValide, lireACompleter, lireConcurrents, lirePoste } from "@/lib/base";
+import { ajouterRepreneurs, BaseIndisponible, cleServeurValide, lireACompleter, lireConcurrents, lirePoste, reveillerPistes } from "@/lib/base";
+import { ajusterRecherche } from "@/lib/refus";
 import { relireConcurrents } from "@/lib/concurrents";
 import { lireMetiers, nettoyerMetiers } from "@/lib/metiers";
 import { aCompleter, combienAjouter, dejaPresentes, direAjout, pistesVivantes, type DossierACompleter } from "@/lib/plancher";
@@ -29,12 +30,14 @@ export async function GET(requete: Request) {
   try {
     if (!parPlanificateur && !(code && (await lirePoste(code)) !== null)) return Response.json({ erreur: "Accès refusé." }, { status: 401 });
     if (!cle || !(await cleServeurValide(cle))) return Response.json({ erreur: "La clé du serveur manque ou n'est pas la bonne." }, { status: 503 });
+    // D'abord, les repreneurs dont la date de retour est venue : ils repassent dans la liste « à préparer », et comptent de nouveau comme des pistes.
+    const reveilles = await reveillerPistes(cle).catch(() => []);
     const tous = (await lireACompleter(cle)) ?? [];
     const vise = url.searchParams.get("d");
     const liste = vise ? tous.filter((d) => d.id === vise && d.qualite === "validee") : aCompleter(tous);
     const resultats = [];
     for (const d of liste.slice(0, DOSSIERS_PAR_TOUR)) resultats.push(await completer(cle, d, vise ? 5 : combienAjouter(d)));
-    return Response.json({ dossiers: tous.length, sous_le_plancher: aCompleter(tous).length, completes: resultats });
+    return Response.json({ reveilles, dossiers: tous.length, sous_le_plancher: aCompleter(tous).length, completes: resultats });
   } catch (e) {
     return Response.json({ erreur: "Le tour du plancher a échoué." }, { status: e instanceof BaseIndisponible || e instanceof RegistreIndisponible ? 503 : 500 });
   }
@@ -48,11 +51,19 @@ async function completer(cle: string, d: DossierACompleter, combien: number) {
   const vendeur = avecTaille(fiche, taille);
   // Les activités gardées à la signature ; un dossier plus ancien repart du code du registre.
   const gardes = nettoyerMetiers(d.metiers);
-  const metiers = gardes.length ? [...gardes.filter((m) => m.lien === "meme"), ...gardes.filter((m) => m.lien === "voisin")] : lireMetiers(null, d.codeActivite ?? vendeur.codeActivite);
+  // Ce que les refus ont appris : deux « pas notre métier », on quitte les métiers voisins ; deux « trop loin », on garde les plus proches d'abord.
+  const appris = ajusterRecherche(d.presentations.map((p) => p.raison));
+  const tousMetiers = gardes.length ? [...gardes.filter((m) => m.lien === "meme"), ...gardes.filter((m) => m.lien === "voisin")] : lireMetiers(null, d.codeActivite ?? vendeur.codeActivite);
+  const memes = tousMetiers.filter((m) => m.lien === "meme");
+  const metiers = appris.sansVoisins && memes.length ? memes : tousMetiers;
   const exclus = dejaPresentes(d);
   const directs = lireConcurrents(vendeur.siren).then((liste) => relireConcurrents(liste.filter((c) => !exclus.has(c.siren)), vendeur));
   const { repreneurs, examinees } = await trouverRepreneurs(vendeur, undefined, undefined, metiers, directs, undefined, exclus);
-  const nouveaux = reveler(repreneurs.filter((r) => !exclus.has(r.societe.siren)).slice(0, combien));
-  const ajoutes = (await ajouterRepreneurs(cle, d.id, nouveaux, direAjout(nouveaux.length, avant))) ?? 0;
-  return { dossier: d.id, nom: d.nom, essai: d.essai, avant, examinees, ajoutes };
+  const proximite = { departement: 0, region: 1, national: 2 } as const;
+  const candidats = repreneurs.filter((r) => !exclus.has(r.societe.siren));
+  // Tri stable : à proximité égale, l'ordre du classement est gardé.
+  const ranges = appris.procheDAbord ? [...candidats].sort((a, b) => proximite[a.profil] - proximite[b.profil]) : candidats;
+  const nouveaux = reveler(ranges.slice(0, combien));
+  const ajoutes = (await ajouterRepreneurs(cle, d.id, nouveaux, direAjout(nouveaux.length, avant, examinees))) ?? 0;
+  return { dossier: d.id, nom: d.nom, essai: d.essai, avant, examinees, ajoutes, appris };
 }

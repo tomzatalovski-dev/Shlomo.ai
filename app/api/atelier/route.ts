@@ -12,6 +12,7 @@ import { chercherCoordonnees, coordonneesActives } from "@/lib/coordonnees";
 import { fixerCoordonneesTrouvees } from "@/lib/base";
 import { veiller } from "@/lib/veille";
 import { iaActive } from "@/lib/ia";
+import { contexteDeRetour } from "@/lib/refus";
 import { adresseDe, messagePlafond, plafondAtteint, tropDappels } from "@/lib/limite";
 import type { EvenementAtelier, LigneAtelier } from "@/lib/types";
 import { origineSure } from "@/lib/origine";
@@ -144,7 +145,7 @@ export async function GET(requete: Request) {
                 ).catch(() => null)) ?? undefined;
                 if (interet) interet = phraseAnonyme(interet, { nom: suivi.societe.nom, adresse: ficheVendeur?.adresse, ville: suivi.fiche?.ville ?? undefined, dirigeants: dirigeantsVendeur }) ?? undefined;
               }
-              const { texte: redige, issue, problemes } = await redigerEtRelire({ repreneur: p.nom, decideur: decideur?.societe ? undefined : decideur?.nom, profil: p.profil, effectifVendeur: suivi.fiche?.effectif, metierVendeur: suivi.fiche?.activite, raisons: p.raisons ?? [], interet, signaux: annonces, interdits });
+              const { texte: redige, issue, problemes } = await redigerEtRelire({ repreneur: p.nom, decideur: decideur?.societe ? undefined : decideur?.nom, profil: p.profil, effectifVendeur: suivi.fiche?.effectif, metierVendeur: suivi.fiche?.activite, raisons: p.raisons ?? [], interet, signaux: annonces, interdits, retour: contexteDeRetour(p) });
               if (issue !== "modele") {
                 dire({ type: "etape", agent, siren: p.siren, etape: "relecture" });
                 dire({ type: "relecture", agent, siren: p.siren, issue, problemes });
