@@ -1414,7 +1414,7 @@ a.lead:hover { border-color: var(--encre); }
 .conv-q.alerte { color: var(--rouge); }
 .conv-r { margin: 0; align-self: flex-end; max-width: 82%; padding: 12px 16px; border-radius: 16px 16px 4px 16px; background: var(--encre); color: #fff; font-size: 15px; line-height: 1.55; white-space: pre-wrap; }
 .conv-saisie { display: flex; gap: 10px; align-items: flex-end; }
-.conv-saisie.fin { justify-content: flex-end; margin-top: 4px; }
+.conv-saisie.conv-fin { justify-content: flex-end; margin-top: 4px; }
 .conv-saisie input, .conv-saisie textarea { flex: 1; min-width: 0; border: 1px solid var(--contour); border-radius: 14px; padding: 12px 16px; font-size: 16px; background: var(--carte); resize: none; }
 .conv-saisie input:focus, .conv-saisie textarea:focus { outline: 0; border-color: var(--encre); box-shadow: 0 0 0 4px rgba(19, 28, 51, 0.08); }
 .conv-puces { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
@@ -1429,3 +1429,6 @@ a.lead:hover { border-color: var(--encre); }
 .conv-pied .lien { font-size: 12px; min-height: 0; padding: 0; }
 @keyframes conv-entree { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (max-width: 700px) { .conv-q, .conv-r, .conv-recap { max-width: 92%; } }
+.vendre .conv p.conv-q { font-size: 15px; color: var(--texte); }
+.vendre .conv p.conv-q.alerte { color: var(--rouge); }
+.vendre .conv p.conv-r { font-size: 15px; color: #fff; }

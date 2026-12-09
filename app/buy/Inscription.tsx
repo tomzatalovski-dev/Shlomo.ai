@@ -154,7 +154,7 @@ export default function Inscription() {
           );
         })}
       </div>
-      <div className="conv-saisie fin"><button className="bouton" type="button" disabled={choix.length === 0} onClick={() => valider(choix)}>{choix.length === 0 ? "Pick at least one" : `Continue with ${choix.length}`}</button></div>
+      <div className="conv-saisie conv-fin"><button className="bouton" type="button" disabled={choix.length === 0} onClick={() => valider(choix)}>{choix.length === 0 ? "Pick at least one" : `Continue with ${choix.length}`}</button></div>
     </div>
   );
 
@@ -178,7 +178,7 @@ export default function Inscription() {
       case "majoritaire": return puces([["oui", "Yes, at least 50% or control"], ["non", "No, a minority stake"]], (cle) => (cle === "oui" ? repondre({ majoritaire: true }) : setFin("minoritaire")));
       case "consentement": return puces([["oui", "I agree"], ["non", "No"]], (cle) => (cle === "oui" ? repondre({ consentement: true }) : setFin("refus")));
       case "recap": return etat === "fait" ? null : (
-        <div className="conv-saisie fin">
+        <div className="conv-saisie conv-fin">
           <button className="bouton" type="button" disabled={etat === "envoi"} onClick={envoyer}>{etat === "envoi" ? "Registering…" : "Register me"}</button>
         </div>
       );
