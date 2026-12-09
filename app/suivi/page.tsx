@@ -340,7 +340,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
             )}
           </div>
           <p className="mention">Shlomo is an artificial intelligence; a person reviews its work and answers for what it does.</p>
-          <p className="mention"><b>Nothing to pay before the sale.</b> The fee is 5% of the sale price, with a minimum of £5,000, and only if the business is sold to a buyer introduced by Shlomo.</p>
+          <p className="mention"><b>No commission to Shlomo.</b> The broker you approve completes your sale on terms you agree with them, and pays Shlomo out of their own fee.</p>
           <p className="mention">
             <a href={`mailto:?subject=${encodeURIComponent("Selling my business with Shlomo.ai")}&body=${encodeURIComponent(`Hello,\n\nI have asked Shlomo.ai to find a buyer for my business. This page explains how they work, what they do and what remains with you:\n${origine}/accountant\n\nI would value your view.\n`)}`}>Tell my accountant</a>
             {" · "}<a href="/accountant" target="_blank" rel="noreferrer">See the page written for them</a>

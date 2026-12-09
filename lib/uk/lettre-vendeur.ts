@@ -18,7 +18,7 @@ export function lettreVendeur(c: { societe: Societe; destinataire?: string; repr
     `We ran Shlomo, our search for business buyers, on ${nom}. Nobody asked us to, and it costs you nothing.`,
     `${trouve} You can see the list, and why each one might be interested, at:\n${c.lien}`,
     "The buyers' names stay hidden, and nobody hears about your company, unless you decide to go further. You may never want to sell, and that is fine: the report is yours to keep either way.",
-    "If one day you do, Shlomo writes to the buyers and follows up for you, in confidence. There is nothing to pay upfront: our fee is 5% of the sale price (minimum £5,000), and only if a sale completes.",
+    "If one day you do, Shlomo writes to the buyers and follows up for you, in confidence. There is no commission to pay Shlomo: an established broker you approve completes the sale and pays us out of their own fee.",
     `Yours sincerely,\n\n${c.contact ?? "The Shlomo team"}\nShlomo.ai`,
   ].join("\n\n");
 }

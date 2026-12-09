@@ -12,7 +12,7 @@ export default function Page() {
       </section>
       <section>
         <h2>What is free, what is paid</h2>
-        <p>The company profile and the list of buyers are free. Nothing is due before the sale. If the sale completes with a buyer introduced by Shlomo, a fee of 5% of the sale price is due, with a minimum of £5,000, on the terms of the signed mandate. [How and when the fee becomes payable, and VAT, to be specified by our solicitor.]</p>
+        <p>The company profile and the list of buyers are free. No commission on the sale is due to Shlomo from the owner. The sale is completed by an independent UK business broker whom the owner approves by name and with whom the owner agrees the broker's own terms; Shlomo is paid by that broker under a separate agreement.</p>
       </section>
       <section>
         <h2>The mandate</h2>

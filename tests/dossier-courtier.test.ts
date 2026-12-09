@@ -46,3 +46,12 @@ describe("dossier courtier", () => {
     expect(enAnglais("Shlomo vous propose de confier la conclusion à Abercorn")).toBe("Shlomo proposes Abercorn to complete your sale");
   });
 });
+
+describe("mandat sans frais pour le vendeur", () => {
+  it("montre à chacun le texte qu'il a signé", async () => {
+    const { articlesDuMandat, ARTICLES_MANDAT } = await import("@/lib/mandat");
+    expect(articlesDuMandat("2026-12-08T10:00:00Z").find(([t]) => t === "Fee")?.[1]).toContain("5%");
+    expect(articlesDuMandat("2026-12-10T10:00:00Z")).toBe(ARTICLES_MANDAT);
+    expect(ARTICLES_MANDAT.map(([, t]) => t).join(" ")).not.toMatch(/5%|£5,000/);
+  });
+});
