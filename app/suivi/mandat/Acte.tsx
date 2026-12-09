@@ -1,5 +1,5 @@
 import type { Suivi } from "@/lib/base";
-import { ARTICLES_MANDAT, CONTROLE_REGISTRE_DEPUIS, numeroMandat } from "@/lib/mandat";
+import { articlesDuMandat, CONTROLE_REGISTRE_DEPUIS, numeroMandat } from "@/lib/mandat";
 import { nomLisible } from "@/lib/lieu";
 import Imprimer from "./Imprimer";
 
@@ -64,7 +64,7 @@ export function Acte({ suivi, mandat: m, jeton }: { suivi: Suivi; mandat: NonNul
         </section>
 
         <ol className="acte-articles">
-          {ARTICLES_MANDAT.map(([titre, texte]) => (
+          {articlesDuMandat(m.signe_le).map(([titre, texte]) => (
             <li key={titre}>
               <b>{titre}</b>
               <p>{titre === "Term" ? `Twelve months, from ${jour(m.signe_le)} to ${jour(echeance)}.` : texte}</p>

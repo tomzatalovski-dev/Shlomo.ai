@@ -35,7 +35,7 @@ export default function Page() {
             </section>
             <section>
               <h2>What your client pays</h2>
-              <p>Nothing before the sale. If the business is sold to a buyer introduced by Shlomo, the fee is 5% of the sale price, with a minimum of £5,000.</p>
+              <p>Nothing to Shlomo. An established UK broker the owner approves completes the sale on terms agreed with the owner, and pays Shlomo out of their own fee.</p>
             </section>
             <section>
               <h2>Where we are</h2>

@@ -203,7 +203,7 @@ export function Paiement(p: {
         {/* 2. Ses trois peurs, en une ligne chacune, puis 3. ce qu'on lui demande. */}
         <section className="mandat-droite">
           <ul className="garanties-m">
-            <li><b>£0 today.</b> 5% only if you sell (min. £5,000).</li>
+            <li><b>£0 to Shlomo,</b> today or at the sale.</li>
             <li><b>Your name stays hidden</b> from buyers.</li>
             <li><b>Nothing is sent</b> without your yes.</li>
           </ul>
@@ -221,7 +221,7 @@ export function Paiement(p: {
             <>
               <div className="encadre-x">
                 <b>You won&apos;t be charged</b>
-                <small>Your card only confirms you are serious about selling. Shlomo&apos;s fee is due only if your sale completes.</small>
+                <small>Your card only confirms you are serious about selling. You pay Shlomo nothing, now or later.</small>
               </div>
               <div className={`champ-x${essai && manque.carte ? " manque" : ""}`}><span>Card</span><div className="stripe-x" ref={zone} /></div>
             </>
