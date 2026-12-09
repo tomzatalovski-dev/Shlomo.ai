@@ -12,8 +12,9 @@ import type { Critere, CandidatMasque, Metier, ProfilRepreneur, Repreneur, Repre
 
 const LIEU: Record<ProfilRepreneur, string> = { departement: "your area", region: "your region", national: "elsewhere in the UK" };
 
-/** Libellé d'un repreneur : son lien avec le métier du vendeur, puis sa zone. */
-export function libelleProfil(profil: ProfilRepreneur, metier?: Metier): string {
+/** Libellé d'un repreneur : son lien avec le métier du vendeur, puis sa zone. Un fonds n'a pas de métier : il est dit investisseur. */
+export function libelleProfil(profil: ProfilRepreneur, metier?: Metier, acquereur?: "groupe" | "fonds"): string {
+  if (acquereur === "fonds") return `Investor in your sector, ${LIEU[profil]}`;
   return `${metier?.lien === "voisin" ? "Related trade" : "Same trade"}, ${LIEU[profil]}`;
 }
 
@@ -264,22 +265,37 @@ export function avecRachat(r: Repreneur, annee?: number): Repreneur {
   return { ...r, score: Math.min(97, r.score + 12), raisons, criteres: [...r.criteres, { nom: "Has bought before", niveau: 3 }] };
 }
 
+export const RAISON_ACQUEREUR = { groupe: "Buys companies in your trade in the UK, according to the web", fonds: "Buys majority stakes in companies of your sector, according to the web" } as const;
+
+/**
+ * Un acheteur actif du métier, trouvé sur le web (lib/acquereurs.ts) : c'est sa première raison après « concurrent direct ».
+ * Un fonds est jugé sur ce qu'il investit, pas sur l'équipe de sa société de gestion : les réserves de taille ne le concernent pas.
+ */
+export function avecAcquereur(r: Repreneur, genre?: "groupe" | "fonds"): Repreneur {
+  if (!genre) return r;
+  const premiere = /^Direct competitor/.test(r.raisons[0] ?? "") ? 1 : 0;
+  const raisons = [...r.raisons.slice(0, premiere), RAISON_ACQUEREUR[genre], ...r.raisons.slice(premiere).filter((x) => genre === "groupe" || !/team|headcount|size|Larger than you|Similar in size/i.test(x))];
+  const reserves = genre === "fonds" ? r.reserves.filter((x) => !/^Smaller/.test(x)) : r.reserves;
+  return { ...r, societe: { ...r.societe, acquereurWeb: genre }, score: Math.min(97, r.score + (genre === "groupe" ? 12 : 10)), raisons, reserves, criteres: [...r.criteres.filter((c) => genre === "groupe" || c.nom !== "Size"), { nom: "Active buyer", niveau: 3 }] };
+}
+
 /** Classe les candidats de plusieurs lots, sans doublon, du meilleur au moins bon. */
-export function classer(vendeur: Societe, lots: { profil: ProfilRepreneur; metier?: Metier; societes: Societe[] }[], maximum = 10, concurrents: Set<string> = new Set(), acheteurs: Map<string, number> = new Map()): Repreneur[] {
+export function classer(vendeur: Societe, lots: { profil: ProfilRepreneur; metier?: Metier; societes: Societe[] }[], maximum = 10, concurrents: Set<string> = new Set(), acheteurs: Map<string, number> = new Map(), acquereurs: ReadonlyMap<string, "groupe" | "fonds"> = new Map()): Repreneur[] {
   const vus = new Set<string>();
   const retenus: Repreneur[] = [];
   for (const lot of lots) {
     for (const s of lot.societes) {
       if (vus.has(s.siren) || !retenable(vendeur, s)) continue;
       const achete = acheteurs.get(s.siren);
+      const actif = acquereurs.get(s.siren);
       // Un concurrent direct beaucoup plus petit ne reprendra pas le vendeur : il n'est gardé que s'il a déjà racheté dans le métier.
       if (concurrents.has(s.siren) && !achete && bienTropPetite(vendeur, s)) continue;
       const direct = concurrents.has(s.siren);
       const rapport = rapportDeTaille(vendeur, s);
       // Un concurrent direct ou un acheteur avéré reste, quelle que soit sa taille : il a déjà montré qu'il s'intéresse au métier.
-      if (!direct && !achete && ((rapport !== undefined && rapport > RAPPORT_MAXIMAL) || tropPetite(vendeur, s) || rangDe(s) === undefined)) continue;
+      if (!direct && !achete && !actif && ((rapport !== undefined && rapport > RAPPORT_MAXIMAL) || tropPetite(vendeur, s) || rangDe(s) === undefined)) continue;
       vus.add(s.siren);
-      retenus.push(avecRachat(avecConcurrent(noter(vendeur, s, lot.profil, lot.metier), direct, tropPetite(vendeur, s)), achete));
+      retenus.push(avecAcquereur(avecRachat(avecConcurrent(noter(vendeur, s, lot.profil, lot.metier), direct, tropPetite(vendeur, s)), achete), actif));
     }
   }
   // À note égale : le plus gros actif net publié, puis la plus grande taille.
@@ -296,7 +312,7 @@ export function classer(vendeur: Societe, lots: { profil: ProfilRepreneur; metie
 export function masquer(repreneurs: Repreneur[]): RepreneurMasque[] {
   return repreneurs.map((r, i) => ({
     rang: i + 1,
-    profil: libelleProfil(r.profil, r.metier),
+    profil: libelleProfil(r.profil, r.metier, r.societe.acquereurWeb),
     zone: ZONE[r.profil],
     // Un effectif exact désignerait la société : seul le plafond de sa catégorie sort.
     effectif: effectifMasque(r.societe),
@@ -322,7 +338,7 @@ export function reveler(repreneurs: Repreneur[]): RepreneurRevele[] {
     siren: r.societe.siren,
     ville: r.societe.ville,
     effectif: r.societe.effectif,
-    profil: libelleProfil(r.profil, r.metier),
+    profil: libelleProfil(r.profil, r.metier, r.societe.acquereurWeb),
     score: r.score,
     raisons: r.raisons,
     reserves: r.reserves,
@@ -437,13 +453,15 @@ export async function trouverRepreneurs(
     if (societes.length) lots.unshift({ profil, metier: meme, societes });
   }
   examinees += concurrents.filter((s) => !vues.has(s.siren)).length;
-  const directsVus = new Set(concurrents.map((s) => s.siren));
+  // Les acheteurs actifs trouvés sur le web arrivent avec les concurrents : ils sont classés en acheteurs, pas en concurrents.
+  const actifs = new Map(concurrents.filter((s) => s.acquereurWeb).map((s) => [s.siren, s.acquereurWeb!] as const));
+  const directsVus = new Set(concurrents.filter((s) => !s.acquereurWeb).map((s) => s.siren));
 
   // Premier classement sur les profils, puis lecture de la fiche complète des meilleurs : leurs comptes départagent.
-  let { lues: premiers, fiches } = await approfondir(vendeur, lots, classer(vendeur, lots, FICHES_PLAFOND, directsVus), directsVus);
+  let { lues: premiers, fiches } = await approfondir(vendeur, lots, classer(vendeur, lots, FICHES_PLAFOND, directsVus, undefined, actifs), directsVus, undefined, undefined, actifs);
   // Toujours moins de dix après les fiches (KCP, Croydon : 45 profils lus, tous en ville, 9 repreneurs gardés) :
   // on lit la seconde vague de profils, plus loin, puis les fiches de ses meilleurs. Les fiches déjà lues ne coûtent rien de plus.
-  const gardes = () => classer(vendeur, lots.map((l) => ({ ...l, societes: l.societes.filter((s) => premiers.some((r) => r.societe.siren === s.siren)).map((s) => fiches.get(s.siren) ?? s) })), CANDIDATS_VISES, directsVus).length;
+  const gardes = () => classer(vendeur, lots.map((l) => ({ ...l, societes: l.societes.filter((s) => premiers.some((r) => r.societe.siren === s.siren)).map((s) => fiches.get(s.siren) ?? s) })), CANDIDATS_VISES, directsVus, undefined, actifs).length;
   if (profils.length <= PROFILS_MAX && ordonnees.length > profils.length && gardes() < CANDIDATS_VISES) {
     const suite = await lireProfils(ordonnees.slice(profils.length, profils.length + PROFILS_SUPPLEMENT));
     profils = [...profils, ...suite];
@@ -458,7 +476,7 @@ export async function trouverRepreneurs(
     const dejaLues = fiches;
     // Les candidats déjà lus sont classés sur leur fiche : ceux qu'elle a écartés ne reprennent pas la place des nouveaux.
     const connus = lots.map((l) => ({ ...l, societes: l.societes.map((s) => dejaLues.get(s.siren) ?? s) }));
-    ({ lues: premiers, fiches } = await approfondir(vendeur, lots, classer(vendeur, connus, FICHES_PLAFOND + FICHES_MAX, directsVus), directsVus, (n) => (dejaLues.has(n) ? Promise.resolve(dejaLues.get(n)!) : chercherSociete(n).catch(() => null)), FICHES_PLAFOND + FICHES_MAX));
+    ({ lues: premiers, fiches } = await approfondir(vendeur, lots, classer(vendeur, connus, FICHES_PLAFOND + FICHES_MAX, directsVus, undefined, actifs), directsVus, (n) => (dejaLues.has(n) ? Promise.resolve(dejaLues.get(n)!) : chercherSociete(n).catch(() => null)), FICHES_PLAFOND + FICHES_MAX, actifs));
   }
   let complets = lots.map((l) => ({ ...l, societes: l.societes.filter((s) => premiers.some((r) => r.societe.siren === s.siren)).map((s) => fiches.get(s.siren) ?? s) }));
 
@@ -482,7 +500,7 @@ export async function trouverRepreneurs(
   }
   complets = complets.map((l) => ({ ...l, societes: l.societes.filter((s) => !filiales.has(s.siren)) }));
   examinees += acheteurs.size;
-  return { repreneurs: classer(vendeur, complets, 10, directsVus, acheteurs), examinees };
+  return { repreneurs: classer(vendeur, complets, 10, directsVus, acheteurs, actifs), examinees };
 }
 
 /**
@@ -519,6 +537,7 @@ export async function approfondir(
   directs: Set<string>,
   lire: (siren: string) => Promise<Societe | null> = (n) => chercherSociete(n).catch(() => null),
   plafond = FICHES_PLAFOND,
+  actifs: ReadonlyMap<string, "groupe" | "fonds"> = new Map(),
 ): Promise<{ lues: Repreneur[]; fiches: Map<string, Societe> }> {
   const fiches = new Map<string, Societe>();
   let lus = 0;
@@ -530,7 +549,7 @@ export async function approfondir(
     });
     lus += tranche.length;
     const lues = new Set(candidats.slice(0, lus).map((r) => r.societe.siren));
-    const gardes = classer(vendeur, lots.map((l) => ({ ...l, societes: l.societes.filter((s) => lues.has(s.siren)).map((s) => fiches.get(s.siren) ?? s) })), CANDIDATS_VISES, directs);
+    const gardes = classer(vendeur, lots.map((l) => ({ ...l, societes: l.societes.filter((s) => lues.has(s.siren)).map((s) => fiches.get(s.siren) ?? s) })), CANDIDATS_VISES, directs, undefined, actifs);
     if (gardes.length >= CANDIDATS_VISES) break;
   }
   return { lues: candidats.slice(0, lus), fiches };
