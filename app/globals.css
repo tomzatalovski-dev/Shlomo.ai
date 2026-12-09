@@ -1408,3 +1408,4 @@ a.lead:hover { border-color: var(--encre); }
   .exemple-prix dt { font-size: 15px; }
 }
 .rapport-logo span { color: var(--gris); }
+.blanc .preuves li { border: 1px solid var(--trait); border-radius: 20px; }
