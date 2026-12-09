@@ -93,9 +93,11 @@ export async function chercherConcurrents(vendeur: Societe, texteSite: string | 
 /** Relit au registre des concurrents déjà trouvés pour ce vendeur. */
 export async function relireConcurrents(liste: Concurrent[], vendeur: Societe): Promise<Societe[]> {
   const societes: Societe[] = [];
-  for (const c of liste.slice(0, 12)) {
+  for (const c of liste.slice(0, 20)) {
     const s = await chercherProfil(c.siren).catch(() => null);
-    if (s && s.siren !== vendeur.siren && s.active && !s.horsParcours && !s.refuseProspection) societes.push(s);
+    // Un acheteur actif du métier (lib/acquereurs.ts) est gardé avec sa marque : il se relit comme tel, pas comme un concurrent.
+    const genre = c.source.match(/^acquereur:(groupe|fonds) /)?.[1] as "groupe" | "fonds" | undefined;
+    if (s && s.siren !== vendeur.siren && s.active && !s.horsParcours && !s.refuseProspection) societes.push(genre ? { ...s, acquereurWeb: genre } : s);
   }
   return societes;
 }
