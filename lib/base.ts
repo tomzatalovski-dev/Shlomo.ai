@@ -95,7 +95,7 @@ export type Suivi = {
   societe: { siren: string; nom: string };
   jeton_fiche?: string;
   presentation?: string | null;
-  fiche?: { ville?: string | null; effectif?: string | null; codeActivite?: string | null; site?: string | null; activite?: string | null; anneeCreation?: number | null; region?: string | null } | null;
+  fiche?: { ville?: string | null; effectif?: string | null; codeActivite?: string | null; site?: string | null; activite?: string | null; anneeCreation?: number | null; region?: string | null; examinees?: number | null } | null;
   mandat: { signataire: string; signe_le: string; autorisation_approche: boolean; version: string; numero?: number; echeance?: string } | null;
   presentations: Presentation[];
   evenements: { texte: string; cree_le: string }[];
@@ -682,4 +682,9 @@ export async function noterRefus(cle: string, dossier: string, siren: string, r:
 /** Remet dans la liste « à préparer » les repreneurs dont la date de retour est venue (et les silences de plus de 90 jours, une fois). */
 export async function reveillerPistes(cle: string): Promise<{ dossier: string; siren: string; nom: string }[]> {
   return (await appeler<{ dossier: string; siren: string; nom: string }[] | null>("reveiller_pistes", { p_cle: cle })) ?? [];
+}
+
+/** Méthode Shlomo, brique 3 : les dossiers à qui écrire le journal de la semaine (signataire vérifié, approche autorisée). Clé du serveur. */
+export async function lireDossiersChasse(cle: string): Promise<{ jeton: string; nom: string; courriel: string | null; essai: boolean }[]> {
+  return (await appeler<{ jeton: string; nom: string; courriel: string | null; essai: boolean }[] | null>("lire_dossiers_chasse", { p_cle: cle })) ?? [];
 }

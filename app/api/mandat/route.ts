@@ -61,7 +61,7 @@ export async function POST(requete: Request) {
     const metiers = lireMetiers(typeof corps?.metiers === "string" ? corps.metiers : null, vendeur.codeActivite);
     // Les concurrents directs trouvés pendant la recherche montrée au vendeur : la liste signée est la même.
     const directs = lireConcurrents(vendeur.siren).then((liste) => relireConcurrents(liste, vendeur));
-    const { repreneurs } = await trouverRepreneurs(vendeur, undefined, undefined, metiers, directs);
+    const { repreneurs, examinees } = await trouverRepreneurs(vendeur, undefined, undefined, metiers, directs);
     if (repreneurs.length === 0) return refus("No buyer to present for now: the mandate cannot be signed.", 409);
 
     const jeton = await signerMandat({
@@ -81,6 +81,8 @@ export async function POST(requete: Request) {
         // Gardés pour la recherche continue (plancher de pistes) : les mêmes activités et la même taille qu'à la signature.
         metiers,
         taille: vendeur.effectifRetenu,
+        // Pour le journal de chasse du vendeur : combien de sociétés la recherche du mandat a examinées.
+        examinees,
         site,
         raison,
         // Empreinte de carte Stripe, sans prélèvement.

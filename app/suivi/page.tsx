@@ -19,6 +19,8 @@ import { chercherSociete } from "@/lib/registre";
 import { estimer } from "@/lib/estimation";
 import { prioriteDe } from "@/lib/priorite";
 import { enAnglais } from "@/lib/journal";
+import { journalDeChasse } from "@/lib/chasse";
+import { Chasse } from "./Chasse";
 
 export const dynamic = "force-dynamic";
 // L'adresse de cette page contient le jeton secret du dossier : ni indexation, ni fuite vers d'autres sites.
@@ -174,6 +176,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
             {offres.length > 0 && <Offres jeton={jeton} offres={offres} fourchette={suivi.fourchette ?? null} />}
           </section>
         )}
+
+        {actif && <Chasse c={journalDeChasse(suivi)} />}
 
         {autorise && enCourse.length > 0 && (
           <section className="carte-etapes">
