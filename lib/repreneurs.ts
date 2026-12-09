@@ -1,6 +1,7 @@
-import { chercherSociete, chercherProfil, RegistreIndisponible } from "./registre";
+import { chercherSociete, chercherProfil, chercherRachat, RegistreIndisponible } from "./registre";
 import { chercherParActiviteUK, compterActiviteUK } from "./uk/registre";
 import { effectifPublie, rangDe } from "./taille";
+import type { Rachat } from "./uk/registre";
 import type { Critere, CandidatMasque, Metier, ProfilRepreneur, Repreneur, RepreneurMasque, RepreneurRevele, Societe } from "./types";
 
 /**
@@ -487,28 +488,79 @@ export async function trouverRepreneurs(
   }
   let complets = lots.map((l) => ({ ...l, societes: l.societes.filter((s) => premiers.some((r) => r.societe.siren === s.siren)).map((s) => fiches.get(s.siren) ?? s) }));
 
-  // Les acheteurs avérés : quand un candidat a été racheté par un groupe, c'est ce groupe qui a déjà acheté dans le métier.
+  // Les acheteurs avérés : quand une société du métier a été rachetée par un groupe, c'est ce groupe qui a déjà acheté dans le métier.
   // Il prend la place de sa filiale : c'est lui qui décide du prochain rachat.
+  // Méthode Shlomo, acheteurs en série : on regarde aussi le registre des contrôles des sociétés dont on n'a lu que le profil
+  // (souvent trop petites pour racheter, ce sont elles qu'on rachète), et un groupe qui en a racheté plusieurs passe devant.
+  const rachats = new Map<string, Rachat>();
+  for (const f of fiches.values()) if (f.rachetee) rachats.set(f.siren, f.rachetee);
+  const aScruter = profils
+    .filter((t) => !fiches.has(t.societe.siren) && t.societe.active !== false && (t.societe.anneeCreation === undefined || annee - t.societe.anneeCreation >= 2))
+    .slice(0, CONTROLES_MAX);
+  await parGroupes(aScruter, 8, async (t) => {
+    const r = await chercherRachat(t.societe).catch(() => undefined);
+    if (r) rachats.set(t.societe.siren, r);
+  });
+  const series = acheteursEnSerie(rachats, vendeur, exclus);
   const acheteurs = new Map<string, number>();
+  const nombres = new Map<string, number>();
   const filiales = new Set<string>();
-  const parents = [...fiches.values()].filter((f) => f.rachetee?.numero && f.rachetee.numero !== vendeur.siren && !exclus.has(f.rachetee.numero) && !memeGroupe(vendeur, f));
-  const parNumero = new Map<string, Societe>();
-  for (const f of parents) if (!parNumero.has(f.rachetee!.numero!) && parNumero.size < ACHETEURS_MAX) parNumero.set(f.rachetee!.numero!, f);
+  const parNumero = new Map([...series].slice(0, ACHETEURS_MAX));
   const lus = await parGroupes([...parNumero.keys()], 4, (n) => chercherSociete(n).catch(() => null));
   for (const parent of lus) {
     if (!parent) continue;
-    const filiale = parNumero.get(parent.siren);
-    if (!filiale?.rachetee || !acheteurAvere(parent, filiale.rachetee.le)) continue;
-    const lot = complets.find((l) => l.societes.some((s) => s.siren === filiale.siren));
+    const serie = parNumero.get(parent.siren);
+    if (!serie || !acheteurAvere(parent, serie.derniere) || memeGroupe(vendeur, parent)) continue;
+    // Le métier et le lot de sa filiale la plus récente : c'est par elle qu'il entre dans le métier du vendeur.
+    const filiale = serie.filiales[0];
+    const lot = complets.find((l) => l.societes.some((x) => x.siren === filiale)) ?? (() => {
+      const t = profils.find((x) => x.societe.siren === filiale);
+      return t ? { profil: t.profil, metier: t.metier, societes: [] as Societe[] } : undefined;
+    })();
     if (!lot) continue;
-    acheteurs.set(parent.siren, Number(filiale.rachetee.le.slice(0, 4)));
-    filiales.add(filiale.siren);
+    acheteurs.set(parent.siren, Number(serie.derniere.slice(0, 4)));
+    nombres.set(parent.siren, serie.filiales.length);
+    for (const f of serie.filiales) filiales.add(f);
     complets.unshift({ profil: situer(vendeur, parent), metier: lot.metier, societes: [parent] });
   }
-  complets = complets.map((l) => ({ ...l, societes: l.societes.filter((s) => !filiales.has(s.siren)) }));
+  complets = complets.map((l) => ({ ...l, societes: l.societes.filter((x) => !filiales.has(x.siren)) }));
   examinees += acheteurs.size;
-  return { repreneurs: classer(vendeur, complets, 10, directsVus, acheteurs, actifs), examinees };
+  const classes = classer(vendeur, complets, 10, directsVus, acheteurs, actifs).map((r) => enSerie(r, nombres.get(r.societe.siren) ?? 0));
+  return { repreneurs: classes.sort((a, b) => b.score - a.score), examinees };
 }
+
+/** Au plus trente registres des contrôles lus en plus : un appel chacun, dans la limite du registre (600 par cinq minutes). */
+const CONTROLES_MAX = 30;
+
+/**
+ * Regroupe les rachats par groupe acheteur : combien de sociétés du métier il a rachetées, et la plus récente.
+ * Les plus actifs d'abord, puis les plus récents. Jamais le vendeur, ni un groupe déjà présenté.
+ */
+export function acheteursEnSerie(rachats: ReadonlyMap<string, Rachat>, vendeur: Societe, exclus: ReadonlySet<string> = new Set()): Map<string, { filiales: string[]; derniere: string }> {
+  const groupes = new Map<string, { filiales: { siren: string; le: string }[] }>();
+  for (const [siren, r] of rachats) {
+    if (!r.numero || r.numero === vendeur.siren || exclus.has(r.numero) || siren === vendeur.siren) continue;
+    const g = groupes.get(r.numero) ?? { filiales: [] };
+    g.filiales.push({ siren, le: r.le });
+    groupes.set(r.numero, g);
+  }
+  return new Map(
+    [...groupes]
+      .map(([n, g]) => {
+        const tries = g.filiales.sort((a, b) => b.le.localeCompare(a.le));
+        return [n, { filiales: tries.map((f) => f.siren), derniere: tries[0].le }] as const;
+      })
+      .sort((a, b) => b[1].filiales.length - a[1].filiales.length || b[1].derniere.localeCompare(a[1].derniere)),
+  );
+}
+
+/** Un groupe qui a racheté plusieurs sociétés du métier le dit dans sa raison, et passe devant celui qui n'en a racheté qu'une. */
+export function enSerie(r: Repreneur, nombre: number): Repreneur {
+  if (nombre < 2) return r;
+  const raisons = r.raisons.map((x) => (/^Has already bought a company in your trade \((\d{4})\)$/.test(x) ? x.replace(/\)$/, `; ${nombre} in all`) + ")" : x));
+  return { ...r, score: Math.min(97, r.score + Math.min(8, 4 * (nombre - 1))), raisons };
+}
+
 
 /**
  * Où chercher, du plus proche au plus loin : la ville du vendeur, son comté, puis tout le pays.
