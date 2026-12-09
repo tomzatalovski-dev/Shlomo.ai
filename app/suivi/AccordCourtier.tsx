@@ -34,7 +34,7 @@ export function AccordCourtier({ jeton, autorisations }: { jeton: string; autori
       {ouvertes.map((a) => (
         <div key={a.id} className="ligne" style={{ display: "block" }}>
           <p className="message">Shlomo proposes to share your file with <b>{a.courtier}</b>. The broker will then contact you and propose their own terms; nothing is agreed until you sign with them.</p>
-          <div className="champ"><label htmlFor={`c-${a.id}`}>Your full name, as on your signed engagement</label><input id={`c-${a.id}`} value={nom} maxLength={160} onChange={(e) => setNom(e.target.value)} autoComplete="name" /></div>
+          <div className="champ"><label htmlFor={`c-${a.id}`}>Your full name, as on your signed mandate</label><input id={`c-${a.id}`} value={nom} maxLength={160} onChange={(e) => setNom(e.target.value)} autoComplete="name" /></div>
           <div className="actions">
             <button type="button" className="bouton petit" disabled={occupe || nom.trim().length < 3} onClick={() => repondre(a.id, true)}>I approve {a.courtier}</button>
             <button type="button" className="lien" disabled={occupe || nom.trim().length < 3} onClick={() => repondre(a.id, false)}>No, not this broker</button>

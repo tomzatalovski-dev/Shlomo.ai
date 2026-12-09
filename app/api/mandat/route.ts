@@ -97,7 +97,7 @@ export async function POST(requete: Request) {
     // L'adresse et le courriel ne conditionnent pas la signature : en cas d'échec, le vendeur garde son lien à l'écran.
     await fixerCourriel(jeton, courriel).catch(() => false);
     const suivi = `${origineSure(requete)}/suivi?d=${jeton}`;
-    await envoyer(courriel, `Your Shlomo mandate for ${vendeur.nom}`, `Dear ${signataire},\n\nYour mandate is signed. Here is the link to your dashboard. Keep it: it is personal and opens your file.\n${suivi}\n\nYour signed mandate, to read or save as a PDF:\n${suivi.replace("/suivi?", "/suivi/mandat?")}\n\nYour name was checked against Companies House when you signed. One of our team still confirms that you are a director of the company: no message goes to a buyer before that check.`);
+    await envoyer(courriel, `Your Shlomo mandate for ${vendeur.nom}`, `Dear ${signataire},\n\nYour mandate is signed. Here is the link to your dashboard. Keep it: it is personal and opens your file.\n${suivi}\n\nYour signed mandate, to read or save as a PDF:\n${suivi.replace("/suivi?", "/suivi/mandat?")}\n\nYour name was checked against Companies House when you signed. One of our team still confirms that you are a director or owner of the company: no message goes to a buyer before that check.`);
     return Response.json({ jeton });
   } catch (e) {
     if (e instanceof RegistreIndisponible) return refus(messageRegistre(e), 503);
