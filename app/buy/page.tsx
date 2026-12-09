@@ -71,7 +71,7 @@ export default function Page() {
 
         <div className="bloc" id="register">
           <h2>Register as a buyer.</h2>
-          <p>It takes two minutes. A person reads every registration.</p>
+          <p>A few quick questions, one at a time. A person reads every registration.</p>
           <Inscription />
         </div>
       </section>
