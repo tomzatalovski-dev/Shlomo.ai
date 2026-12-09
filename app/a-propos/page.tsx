@@ -32,7 +32,7 @@ export default function Page() {
             </section>
             <section>
               <h2>Where we are</h2>
-              <p>The service is in a trial phase. Mandates and agreements signed on this site do not yet have legal effect: the final mandate is being drafted with a solicitor.</p>
+              <p>The service is in a trial phase. Mandates and agreements signed on this site do not yet have legal effect: the final mandate is still being written.</p>
             </section>
           </article>
           <Pied />

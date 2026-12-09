@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Pied } from "../composants/Pied";
 
 export const metadata: Metadata = { title: "For the accountant of a business owner — Shlomo.ai" };
 
@@ -38,13 +39,14 @@ export default function Page() {
             </section>
             <section>
               <h2>Where we are</h2>
-              <p>The service is in a trial phase. Engagements and agreements signed on this site are not yet legally binding: the final terms are being drafted with a solicitor. No buyer is contacted on your client's behalf until that framework is in place.</p>
+              <p>The service is in a trial phase. Engagements and agreements signed on this site are not yet legally binding: the final terms are still being written. No buyer is contacted on your client's behalf until that framework is in place.</p>
             </section>
             <section>
               <h2>Who answers for it</h2>
               <p><b>Tom Zatalovski</b>, CEO.</p>
             </section>
           </article>
+          <Pied />
         </main>
       </div>
     </div>
