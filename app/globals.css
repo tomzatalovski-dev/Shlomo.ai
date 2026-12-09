@@ -1429,3 +1429,22 @@ a.lead:hover { border-color: var(--encre); }
 .conv-pied .lien { font-size: 12px; min-height: 0; padding: 0; }
 @keyframes conv-entree { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (max-width: 700px) { .conv-q, .conv-r, .conv-recap { max-width: 92%; } }
+
+/* Composant commun composants/Conversation.tsx : ce qui s'ajoute aux classes de /buy ci-dessus, sans les redéfinir. */
+.conv-progres { height: 3px; background: var(--trait); border-radius: 3px; overflow: hidden; }
+.conv-progres span { display: block; height: 100%; background: var(--encre); transition: width 0.4s ease; }
+.conv-reponse { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.conv-reponse .conv-saisie { width: min(100%, 560px); }
+.conv-r-bouton { border: 0; font: inherit; text-align: left; cursor: pointer; display: flex; align-items: baseline; gap: 10px; }
+.conv-r-bouton:disabled { cursor: default; }
+.conv-changer { font-size: 12px; opacity: 0.55; text-decoration: underline; text-underline-offset: 2px; }
+.conv-r-bouton:hover .conv-changer { opacity: 0.9; }
+.conv-aide { display: block; margin-top: 6px; font-size: 13px; color: var(--gris); }
+.conv-passer { font-size: 13px; min-height: 32px; color: var(--gris); }
+.conv-frappe { display: flex; gap: 4px; padding: 16px 18px; width: fit-content; }
+.conv-frappe span { width: 6px; height: 6px; border-radius: 50%; background: var(--gris); animation: conv-point 1s infinite ease-in-out; }
+.conv-frappe span:nth-child(2) { animation-delay: 0.15s; }
+.conv-frappe span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes conv-point { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+@media (max-width: 560px) { .conv-reponse .conv-saisie { flex-direction: column; align-items: stretch; } }
+@media (prefers-reduced-motion: reduce) { .conv-frappe span { animation: none; } }

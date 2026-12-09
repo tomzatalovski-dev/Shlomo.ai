@@ -307,7 +307,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
               return (
                 <details className="reglage">
                   <summary><span>For the broker</span><b className={reste.length ? "manque" : ""}>{reste.length ? `${reste.length} to complete` : "Complete"}</b></summary>
-                  <Preparation jeton={jeton} initial={preparation.reponses} annees={[anneeCourante - 1, anneeCourante - 2, anneeCourante - 3]} />
+                  <Preparation jeton={jeton} initial={preparation.reponses} annees={[anneeCourante - 1, anneeCourante - 2, anneeCourante - 3]} documents={suivi.documents ?? []} />
                 </details>
               );
             })()}
