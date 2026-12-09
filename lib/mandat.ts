@@ -21,7 +21,7 @@ export const ARTICLES_MANDAT_5_POURCENT: readonly (readonly [string, string])[] 
 ];
 
 /** Décision d'Auriane du 9 déc. 2026 : le vendeur ne paie rien à Shlomo. Mise en ligne de ce texte. */
-export const SANS_FRAIS_DEPUIS = "2026-12-09T20:00:00Z";
+export const SANS_FRAIS_DEPUIS = "2026-12-09T18:30:00Z";
 
 /** Le texte que ce mandat-là a signé. */
 export const articlesDuMandat = (signeLe: string) => (signeLe >= SANS_FRAIS_DEPUIS ? ARTICLES_MANDAT : ARTICLES_MANDAT_5_POURCENT);
