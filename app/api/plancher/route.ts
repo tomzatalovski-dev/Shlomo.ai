@@ -6,6 +6,7 @@ import { aCompleter, combienAjouter, dejaPresentes, direAjout, pistesVivantes, t
 import { chercherSociete, RegistreIndisponible } from "@/lib/registre";
 import { reveler, trouverRepreneurs } from "@/lib/repreneurs";
 import { avecTaille, lireTaille } from "@/lib/taille";
+import { sourceMemoire } from "@/lib/memoire-base";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,12 +59,13 @@ async function completer(cle: string, d: DossierACompleter, combien: number) {
   const metiers = appris.sansVoisins && memes.length ? memes : tousMetiers;
   const exclus = dejaPresentes(d);
   const directs = lireConcurrents(vendeur.siren).then((liste) => relireConcurrents(liste.filter((c) => !exclus.has(c.siren)), vendeur));
-  const { repreneurs, examinees } = await trouverRepreneurs(vendeur, undefined, undefined, metiers, directs, undefined, exclus);
+  // La mémoire écarte ceux qui ont déjà dit non pour une raison qui vaut ici, et fait remonter ceux qui ont dit oui ailleurs.
+  const { repreneurs, examinees, memoire } = await trouverRepreneurs(vendeur, undefined, undefined, metiers, directs, undefined, exclus, { memoire: sourceMemoire(d.essai), dossier: d.id });
   const proximite = { departement: 0, region: 1, national: 2 } as const;
   const candidats = repreneurs.filter((r) => !exclus.has(r.societe.siren));
   // Tri stable : à proximité égale, l'ordre du classement est gardé.
   const ranges = appris.procheDAbord ? [...candidats].sort((a, b) => proximite[a.profil] - proximite[b.profil]) : candidats;
   const nouveaux = reveler(ranges.slice(0, combien));
   const ajoutes = (await ajouterRepreneurs(cle, d.id, nouveaux, direAjout(nouveaux.length, avant, examinees))) ?? 0;
-  return { dossier: d.id, nom: d.nom, essai: d.essai, avant, examinees, ajoutes, appris };
+  return { dossier: d.id, nom: d.nom, essai: d.essai, avant, examinees, ajoutes, appris, memoire };
 }

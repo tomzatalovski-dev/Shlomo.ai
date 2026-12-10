@@ -13,6 +13,7 @@ import { adresseDe, tropDappels } from "@/lib/limite";
 import { lireCarte, stripeActif } from "@/lib/stripe";
 import { evaluer, lireChangementsDeSiege } from "@/lib/securite";
 import { origineSure } from "@/lib/origine";
+import { sourceMemoire } from "@/lib/memoire-base";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -61,7 +62,8 @@ export async function POST(requete: Request) {
     const metiers = lireMetiers(typeof corps?.metiers === "string" ? corps.metiers : null, vendeur.codeActivite);
     // Les concurrents directs trouvés pendant la recherche montrée au vendeur : la liste signée est la même.
     const directs = lireConcurrents(vendeur.siren).then((liste) => relireConcurrents(liste, vendeur));
-    const { repreneurs, examinees } = await trouverRepreneurs(vendeur, undefined, undefined, metiers, directs);
+    // Avec la même mémoire que la recherche montrée au vendeur : la liste signée est celle qu'il a vue.
+    const { repreneurs, examinees } = await trouverRepreneurs(vendeur, undefined, undefined, metiers, directs, undefined, undefined, { memoire: sourceMemoire() });
     if (repreneurs.length === 0) return refus("No buyer to present for now: the mandate cannot be signed.", 409);
 
     const jeton = await signerMandat({
