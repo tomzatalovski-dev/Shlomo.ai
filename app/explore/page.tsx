@@ -10,6 +10,7 @@ import { Compteur, attendre, euros, useFile } from "@/app/composants/scene";
 import { Paiement } from "./Paiement";
 import { Garder } from "@/app/composants/Garder";
 import { BoutonRapport, Rapport, imprimerRapport } from "./Rapport";
+import { optionEquipe } from "@/lib/equipe";
 import { MULTIPLE_BAS, MULTIPLE_HAUT, estimer, estimerAvecBenefice, lireMontant, valeurComptable } from "@/lib/estimation";
 
 /**
@@ -632,6 +633,18 @@ function Explore() {
           )}
 
           {erreur && <div className="carte-x"><p className="texte-x">{erreur}</p><div className="actions"><button className="lien" type="button" onClick={() => window.location.reload()}>Try again</button><a className="lien" href="/">Back to the home page</a></div></div>}
+          {liste && n > 0 && societe && fini && (() => {
+            // Vendre à son équipe : une option que le dirigeant ouvre lui-même, Shlomo ne contacte jamais l'équipe.
+            const equipe = optionEquipe(societe, annonce);
+            return equipe && (
+              <div className="carte-x apparait equipe-x">
+                <b>{equipe.titre}</b>
+                <p className="gris-x">{equipe.intro}</p>
+                <dl>{equipe.voies.map((v) => <div key={v.nom}><dt>{v.nom}</dt><dd>{v.texte}</dd></div>)}</dl>
+                <p className="gris-x">{equipe.role}</p>
+              </div>
+            );
+          })()}
           {liste && n > 0 && societe && fini && (
             <div className="carte-x apparait rapport-offre">
               <div>

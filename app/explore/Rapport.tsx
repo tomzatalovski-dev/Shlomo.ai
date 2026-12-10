@@ -5,6 +5,7 @@ import type { Estimation } from "@/lib/estimation";
 import { MULTIPLE_BAS, MULTIPLE_HAUT, valeurComptable } from "@/lib/estimation";
 import { euros } from "@/app/composants/scene";
 import { direVille } from "@/lib/lieu";
+import { optionEquipe } from "@/lib/equipe";
 
 /**
  * Le rapport à emporter : à la fin de l'analyse, le dirigeant l'enregistre en PDF (ou l'imprime) pour le garder
@@ -70,6 +71,7 @@ export function Rapport(d: DonneesRapport) {
   const origine = typeof window !== "undefined" ? window.location.origin : "https://shlomo-ai.vercel.app";
   const lien = `${origine}/explore?q=${encodeURIComponent(s.siren)}`;
   const n = d.liste.length;
+  const equipe = optionEquipe(s, d.annonce);
   const chiffres: [string, string][] = [
     ["Incorporated", s.anneeCreation ? String(s.anneeCreation) : "Not published"],
     [d.annonce ? "Team, from your website" : "Size, from your accounts", d.annonce ? `About ${d.annonce}` : (s.effectif ?? "Not published").replace(/\s*employees?$/, "")],
@@ -161,6 +163,15 @@ export function Rapport(d: DonneesRapport) {
           ))}
         </ol>
       </section>
+
+      {equipe && (
+        <section>
+          <h2>{equipe.titre}</h2>
+          <p>{equipe.intro}</p>
+          {equipe.voies.map((v) => <p key={v.nom}><b>{v.nom}.</b> {v.texte}</p>)}
+          <p className="rapport-note">{equipe.role} {equipe.source}</p>
+        </section>
+      )}
 
       <section className="rapport-suite">
         <h2>Next step</h2>
