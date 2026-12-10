@@ -22,7 +22,7 @@ export const PIECES = {
   contrats: "Main customer and supplier contracts, leasing and hire agreements",
   assurances: "Insurance policies and business rates",
   clients: "Turnover by customer and by product",
-  identite: "Your passport or driving licence (the broker's anti-money-laundering check)",
+  identite: "Your passport or driving licence, for the broker's anti-money-laundering check: shown to the broker directly, never uploaded",
 } as const;
 
 export type Annee = { annee: number; chiffreAffaires?: number; benefice?: number; retraitements?: number; detailRetraitements?: string };

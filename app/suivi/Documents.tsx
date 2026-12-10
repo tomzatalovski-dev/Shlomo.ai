@@ -50,7 +50,7 @@ export function Documents({ jeton, documents }: { jeton: string; documents: Docu
 
   return (
     <div className="carte">
-      <p className="message"><b>Your file.</b> Upload once your last three years of accounts, your lease and your main contracts. Only buyers you have shared your name with can download them, and you see who opened them.</p>
+      <p className="message"><b>Your file.</b> Upload once your last three years of accounts, your lease and your main contracts. Only the broker you approve and the buyers you have shared your name with can download them, and you see who opened them. Never upload your passport or bank details here: you show them to the broker yourself.</p>
       {documents.length > 0 && (
         <div>
           {documents.map((d) => (

@@ -60,7 +60,7 @@ export default function Page() {
           </li>
           <li>
             <b>A deal file ready on day one</b>
-            <p>A one-page summary in the owner's words (why they sell, when, shares or assets, staff, premises), their figures and adjustments, the documents they have uploaded (accounts, staff list, lease, contracts, ID for your money-laundering check), and the proof of origin and consent. One document you can print, files in one archive.</p>
+            <p>A one-page summary in the owner's words (why they sell, when, shares or assets, staff, premises), their figures and adjustments, the documents they have uploaded (accounts, staff list, lease, contracts; their ID is shown to you directly for your money-laundering check, never sent through Shlomo), and the proof of origin and consent. One document you can print, files in one archive.</p>
           </li>
           <li>
             <b>Buyers already identified</b>

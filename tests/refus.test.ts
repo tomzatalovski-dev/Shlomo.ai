@@ -49,8 +49,8 @@ describe("chaque non nous apprend", () => {
   });
 
   it("dit au vendeur la raison et le retour, en anglais", () => {
-    expect(enAnglais("ACME LTD : raison du refus, pas le bon moment")).toBe("ACME LTD: reason given, not the right time (Shlomo will come back to them)");
-    expect(enAnglais("Retour prévu : Shlomo reprend contact avec ACME LTD")).toBe("Planned return: Shlomo is getting back in touch with ACME LTD");
+    expect(enAnglais("ACME LTD : raison du refus, pas le bon moment")).toBe("Acme Ltd: reason given, not the right time (Shlomo will come back to them)");
+    expect(enAnglais("Retour prévu : Shlomo reprend contact avec ACME LTD")).toBe("Planned return: Shlomo is getting back in touch with Acme Ltd");
     expect(enAnglais("Recherche continue : 4 nouveaux repreneurs ajoutés, il restait 3 pistes en cours, 312 sociétés examinées")).toBe("Continuous search: 4 new buyers added (3 leads were still active; 312 companies examined)");
   });
 });

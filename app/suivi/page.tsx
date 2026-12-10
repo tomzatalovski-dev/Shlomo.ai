@@ -113,7 +113,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
     if (estimation?.possible) repere = { bas: estimation.bas, haut: estimation.haut };
   }
 
-  const [phrase, ...suitePhrase] = (autorise ? phraseEtat(suivi) : "Your engagement is signed.").split(/(?<=\.)\s+/);
+  const [phrase, ...suitePhrase] = (autorise ? phraseEtat(suivi) : "Your mandate is signed.").split(/(?<=\.)\s+/);
   const actif = autorise && suivi.qualite === "validee";
   const heure = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }).replace(",", "");
   // Ce que les agents ont réellement produit pour ce dossier : chaque nombre se recompte dans la liste plus bas.
@@ -154,7 +154,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
 
       <main className="console">
         <section className="tete">
-          <p className="fil-tete">{nomLisible(suivi.societe.nom)}{suivi.mandat?.numero ? ` · engagement ${String(suivi.mandat.numero).padStart(4, "0")}` : ""}</p>
+          <p className="fil-tete">{nomLisible(suivi.societe.nom)}{suivi.mandat?.numero ? ` · mandate ${String(suivi.mandat.numero).padStart(4, "0")}` : ""}</p>
           <h1>{phrase}{suitePhrase.length > 0 && <span> {suitePhrase.join(" ")}</span>}</h1>
           {autorise && <Direct faits={suivi.evenements.slice(0, 5).map((e) => ({ texte: enAnglais(e.texte), quand: heure(e.cree_le) }))} suite={prochaineEtape(suivi)} />}
         </section>
@@ -354,8 +354,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
 
         <footer className="pied-console">
           <p>
-            {suivi.mandat ? `Trial engagement${suivi.mandat.numero ? ` no. ${String(suivi.mandat.numero).padStart(4, "0")}` : ""}, not legally binding, signed by ${suivi.mandat.signataire} on ${date(suivi.mandat.signe_le)}${suivi.mandat.echeance ? `, valid until ${new Date(suivi.mandat.echeance).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" })}` : ""}. ` : ""}
-            {autorise ? "Every message is reviewed by the Shlomo team before it goes out. Only you decide to share your name and to answer an offer." : "To start the approach, you will need to sign an engagement that authorises it."}
+            {suivi.mandat ? `Trial mandate${suivi.mandat.numero ? ` no. ${String(suivi.mandat.numero).padStart(4, "0")}` : ""}, not legally binding, signed by ${suivi.mandat.signataire} on ${date(suivi.mandat.signe_le)}${suivi.mandat.echeance ? `, valid until ${new Date(suivi.mandat.echeance).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" })}` : ""}. ` : ""}
+            {autorise ? "Every message is reviewed by the Shlomo team before it goes out. Only you decide to share your name and to answer an offer." : "To start the approach, you will need to sign a mandate that authorises it."}
           </p>
           <p>
             {suivi.mandat && <><a href={`/suivi/mandat?d=${encodeURIComponent(jeton)}`}>My signed mandate</a>{" · "}</>}
