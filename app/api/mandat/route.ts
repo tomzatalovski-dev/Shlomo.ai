@@ -63,7 +63,7 @@ export async function POST(requete: Request) {
     // Les concurrents directs trouvés pendant la recherche montrée au vendeur : la liste signée est la même.
     const directs = lireConcurrents(vendeur.siren).then((liste) => relireConcurrents(liste, vendeur));
     // Avec la même mémoire que la recherche montrée au vendeur : la liste signée est celle qu'il a vue.
-    const { repreneurs } = await trouverRepreneurs(vendeur, undefined, undefined, metiers, directs, undefined, undefined, { memoire: sourceMemoire() });
+    const { repreneurs, examinees } = await trouverRepreneurs(vendeur, undefined, undefined, metiers, directs, undefined, undefined, { memoire: sourceMemoire() });
     if (repreneurs.length === 0) return refus("No buyer to present for now: the mandate cannot be signed.", 409);
 
     const jeton = await signerMandat({
@@ -83,6 +83,8 @@ export async function POST(requete: Request) {
         // Gardés pour la recherche continue (plancher de pistes) : les mêmes activités et la même taille qu'à la signature.
         metiers,
         taille: vendeur.effectifRetenu,
+        // Pour le journal de chasse du vendeur : combien de sociétés la recherche du mandat a examinées.
+        examinees,
         site,
         raison,
         // Empreinte de carte Stripe, sans prélèvement.
@@ -99,7 +101,7 @@ export async function POST(requete: Request) {
     // L'adresse et le courriel ne conditionnent pas la signature : en cas d'échec, le vendeur garde son lien à l'écran.
     await fixerCourriel(jeton, courriel).catch(() => false);
     const suivi = `${origineSure(requete)}/suivi?d=${jeton}`;
-    await envoyer(courriel, `Your Shlomo mandate for ${vendeur.nom}`, `Dear ${signataire},\n\nYour mandate is signed. Here is the link to your dashboard. Keep it: it is personal and opens your file.\n${suivi}\n\nYour signed mandate, to read or save as a PDF:\n${suivi.replace("/suivi?", "/suivi/mandat?")}\n\nYour name was checked against Companies House when you signed. One of our team still confirms that you are a director of the company: no message goes to a buyer before that check.`);
+    await envoyer(courriel, `Your Shlomo mandate for ${vendeur.nom}`, `Dear ${signataire},\n\nYour mandate is signed. Here is the link to your dashboard. Keep it: it is personal and opens your file.\n${suivi}\n\nYour signed mandate, to read or save as a PDF:\n${suivi.replace("/suivi?", "/suivi/mandat?")}\n\nYour name was checked against Companies House when you signed. One of our team still confirms that you are a director or owner of the company: no message goes to a buyer before that check.`);
     return Response.json({ jeton });
   } catch (e) {
     if (e instanceof RegistreIndisponible) return refus(messageRegistre(e), 503);

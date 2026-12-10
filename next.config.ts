@@ -7,6 +7,15 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [{ source: "/crm", destination: "/crm/index.html" }];
   },
+  async redirects() {
+    // Ancien parcours (fiche, repreneurs, mandat sur trois pages), remplacé par /explore où tout se passe sur un seul écran.
+    // Ses pages gardaient leur propre copie du mandat ; on renvoie les vieux liens vers le parcours actuel.
+    const vers = (source: string, cle: string) => [
+      { source, has: [{ type: "query" as const, key: cle, value: "(?<n>.+)" }], destination: "/explore?q=:n", permanent: false },
+      { source, destination: "/", permanent: false },
+    ];
+    return [...vers("/dossier", "q"), ...vers("/repreneurs", "siren"), ...vers("/mandat", "siren")];
+  },
   async headers() {
     // En-têtes de sécurité sur tout le site : la page ne peut pas être affichée dans le cadre d'un autre site
     // (pas de faux bouton posé sur la signature du mandat), le navigateur ne devine pas le type d'un fichier,

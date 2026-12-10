@@ -227,7 +227,7 @@ function Atelier() {
   return (
     <div className="page epure">
       <header className="haut">
-        <a className="logo" href="/">Shlomo.ai</a>
+        <a className="logo" href="/">Shlomo<span>.ai</span></a>
         <span className="repere">{societe ? `${societe} · ` : ""}step 5 of 6</span>
       </header>
 

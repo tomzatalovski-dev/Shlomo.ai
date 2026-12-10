@@ -14,8 +14,8 @@ export const metadata: Metadata = {
  */
 export default function Page() {
   return (
-    <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+    <div className="page blanc">
+      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
 
       <main className="hero">
         <h1>Owners who want to sell, <span>with the file already done.</span></h1>
@@ -27,7 +27,7 @@ export default function Page() {
         <ul className="garanties">
           <li>No upfront fee</li>
           <li>Paid only on completion</li>
-          <li>Never passed on without the owner's written consent</li>
+          <li>The owner approves you by name first</li>
         </ul>
       </main>
 
@@ -37,7 +37,7 @@ export default function Page() {
           <li>You tell us where you work and which businesses you take on</li>
           <li>An owner asks Shlomo to sell and signs our mandate online</li>
           <li>Shlomo checks the signatory, builds the file and finds the buyers</li>
-          <li>The owner agrees in writing to be introduced to you</li>
+          <li>The owner approves you by name before anything is shared</li>
           <li>You meet them, agree your terms and run the sale</li>
           <li>On completion, you pay Shlomo its agreed share of your fee</li>
         </ol>
@@ -52,7 +52,7 @@ export default function Page() {
         <ul className="preuves quatre">
           <li>
             <b>An owner who has said yes</b>
-            <p>The owner of a UK limited company has asked Shlomo to find a buyer and signed our mandate online. We introduce them to you only with their written, dated consent.</p>
+            <p>The owner of a UK limited company has asked Shlomo to find a buyer and signed our mandate online. Their file reaches you only after they have approved your firm by name, and the date is recorded.</p>
           </li>
           <li>
             <b>A checked signatory</b>
@@ -60,11 +60,11 @@ export default function Page() {
           </li>
           <li>
             <b>A deal file ready on day one</b>
-            <p>The company profile from Companies House and filed accounts, the signed mandate, the result of the signatory check, and a dated log of everything done so far, in one document you can print.</p>
+            <p>A one-page summary in the owner's words (why they sell, when, shares or assets, staff, premises), their figures and adjustments, the documents they have uploaded (accounts, staff list, lease, contracts, ID for your money-laundering check), and the proof of origin and consent. One document you can print, files in one archive.</p>
           </li>
           <li>
             <b>Buyers already identified</b>
-            <p>A ranked list of companies with a specific reason to buy, each with the reason and the person who decides. Where Shlomo has already approached them, every message and every signed NDA is in the file.</p>
+            <p>A ranked list of companies with a specific reason to buy, each with the reason and the person who decides. Buyers are approached without the owner's name; every message and every signed NDA is in the file, and Shlomo keeps working the list after hand-over.</p>
           </li>
         </ul>
 
@@ -97,6 +97,10 @@ export default function Page() {
           <details>
             <summary>How do we pay Shlomo?</summary>
             <p>No retainer, no monthly fee, no charge per introduction. If a business we introduced to you is sold, you pay Shlomo a share of the fee you earn on that sale, after completion. The share, and how long an introduction counts, are agreed in writing with each broker before the first introduction.</p>
+          </details>
+          <details>
+            <summary>Does the owner pay Shlomo as well?</summary>
+            <p>No. Shlomo takes no commission from the owner, and its research and file are free to them. Your fee, agreed with the owner before any work starts, is the only commission the owner pays on the sale.</p>
           </details>
           <details>
             <summary>Do you approach anyone in our name?</summary>

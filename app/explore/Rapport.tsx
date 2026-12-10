@@ -80,7 +80,7 @@ export function Rapport(d: DonneesRapport) {
   return (
     <article className="rapport" aria-hidden="true">
       <header className="rapport-tete">
-        <span className="rapport-logo">Shlomo.ai</span>
+        <span className="rapport-logo">Shlomo<span>.ai</span></span>
         <span>{date}</span>
       </header>
       <h1>{s.nom}</h1>
@@ -164,7 +164,7 @@ export function Rapport(d: DonneesRapport) {
 
       <section className="rapport-suite">
         <h2>Next step</h2>
-        <p>When you sign the mandate, Shlomo shows you every buyer by name, and you strike off anyone you don&apos;t want approached. Buyers are approached without your name or town. Nothing to pay before the sale: 5% of the sale price, minimum £5,000, only if the sale completes with a buyer introduced by Shlomo.</p>
+        <p>When you sign the mandate, Shlomo shows you every buyer by name, and you strike off anyone you don&apos;t want approached. Buyers are approached without your name or town. No commission to Shlomo: an established UK broker you approve completes the sale and pays Shlomo out of their own fee.</p>
         <p>See this analysis again, on your latest accounts: <b>{lien}</b></p>
       </section>
 

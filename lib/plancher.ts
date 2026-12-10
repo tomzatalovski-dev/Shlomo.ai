@@ -9,7 +9,7 @@ export const PLANCHER = 5;
 /** Au plus, ce qu'un tour ajoute à un dossier : assez pour remonter au plancher avec de la marge, pas au point de noyer la relecture. */
 export const AJOUT_MAXIMAL = 5;
 
-export type PisteLue = { siren: string; statut: string; canal?: string | null; exclu: boolean };
+export type PisteLue = { siren: string; statut: string; canal?: string | null; exclu: boolean; raison?: string | null };
 export type DossierACompleter = {
   id: string;
   nom: string;
@@ -56,7 +56,8 @@ export function aCompleter(dossiers: DossierACompleter[], maintenant = new Date(
 }
 
 /** La ligne du fil d'actualité du vendeur, en français dans la base ; la page de suivi la traduit (lib/journal.ts). */
-export function direAjout(ajoutes: number, vivantesAvant: number): string {
-  if (ajoutes === 0) return "Recherche continue : aucun nouveau repreneur dans les métiers déjà explorés";
-  return `Recherche continue : ${ajoutes} nouveaux repreneurs ajoutés, il restait ${vivantesAvant} pistes en cours`;
+export function direAjout(ajoutes: number, vivantesAvant: number, examinees?: number): string {
+  const vues = examinees ? `, ${examinees} sociétés examinées` : "";
+  if (ajoutes === 0) return `Recherche continue : aucun nouveau repreneur dans les métiers déjà explorés${vues}`;
+  return `Recherche continue : ${ajoutes} nouveaux repreneurs ajoutés, il restait ${vivantesAvant} pistes en cours${vues}`;
 }

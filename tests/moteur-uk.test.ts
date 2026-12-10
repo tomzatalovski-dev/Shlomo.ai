@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { argumentsDuRegistre, composerArguments } from "@/lib/arguments";
 import { societesQuiDirigent } from "@/lib/filiale";
 import { direVille, nomLisible } from "@/lib/lieu";
-import { acheteurAvere, avecRachat, classer, effectifMasque, examiner, masquer, noter, ordonnerALire, rapportDeTaille, retenable, reveler, situer, trouverRepreneurs } from "@/lib/repreneurs";
+import { acheteurAvere, acheteursEnSerie, approfondir, avecConcurrent, avecRachat, bienTropPetite, cerclesDeRecherche, classer, effectifMasque, examiner, masquer, noter, ordonnerALire, rapportDeTaille, retenable, reveler, situer, trouverRepreneurs } from "@/lib/repreneurs";
 import { analyserSaisie } from "@/lib/saisie";
 import { avecTaille, ecartNet, lireTaille, rangDe, sansDateContraire, trancheDe } from "@/lib/taille";
 import { direBilanUK, environ } from "@/lib/uk/bilan";
@@ -227,6 +227,42 @@ describe("trouverRepreneurs, registre simulé", () => {
     expect(repreneurs.some((r) => r.societe.siren === "11111111")).toBe(false);
   });
 
+  it("acheteurs en série : lit le registre des contrôles des petites sociétés du métier et fait passer devant le groupe qui en a racheté plusieurs", async () => {
+    vi.stubEnv("COMPANIES_HOUSE_API_KEY", "cle-de-test");
+    const controles: string[] = [];
+    const psc = (le: string) => ({ items: [{ kind: "corporate-entity-person-with-significant-control", name: "NORTHERN BUILD GROUP LIMITED", notified_on: le, natures_of_control: ["ownership-of-shares-75-to-100-percent"], identification: { registration_number: "06123456" } }] });
+    vi.stubGlobal("fetch", vi.fn(async (adresse: string | URL) => {
+      const u = new URL(String(adresse));
+      const json = (corps: unknown, statut = 200) => new Response(JSON.stringify(corps), { status: statut, headers: { "content-type": "application/json" } });
+      if (u.pathname === "/advanced-search/companies") {
+        if (u.searchParams.get("size") === "1") return json({ hits: 328 });
+        return json({ hits: 3, items: [trouvee("11111111", "LS2 7EW"), trouvee("22222222", "LS9 8AG"), trouvee("33333333", "B1 1AA")] });
+      }
+      if (u.pathname.endsWith("/persons-with-significant-control")) controles.push(u.pathname.split("/")[2]);
+      if (u.pathname === "/company/11111111/persons-with-significant-control") return json(psc("2021-05-04"));
+      // La micro-entreprise, trop petite pour racheter, n'a qu'un profil lu : c'est le registre des contrôles qui dit qu'elle a été rachetée.
+      if (u.pathname === "/company/22222222/persons-with-significant-control") return json(psc("2023-09-01"));
+      if (u.pathname === "/company/06123456") return json({ ...profil("06123456", "HG1 1AA", "full"), company_name: "NORTHERN BUILD GROUP LIMITED", date_of_creation: "1990-01-01", sic_codes: ["70100"] });
+      const m = u.pathname.match(/^\/company\/(\d{8})(\/.*)?$/);
+      if (m && !m[2]) return types[m[1]] ? json(profil(m[1], ...types[m[1]])) : json({}, 404);
+      if (m) return json({ items: [] });
+      return json({}, 404);
+    }));
+    const { repreneurs } = await trouverRepreneurs(vendeur, undefined, undefined, undefined, undefined, 2026);
+    expect(controles).toContain("22222222");
+    expect(repreneurs[0].societe.siren).toBe("06123456");
+    expect(repreneurs[0].raisons[0]).toBe("Has already bought a company in your trade (2023; 2 in all)");
+    expect(repreneurs.some((r) => r.societe.siren === "11111111" || r.societe.siren === "22222222")).toBe(false);
+  });
+
+  it("range les groupes acheteurs : le plus actif, puis le plus récent ; jamais le vendeur ni un groupe déjà présenté", () => {
+    const r = (numero: string, le: string) => ({ par: "G", numero, le });
+    const series = acheteursEnSerie(new Map([
+      ["A", r("G1", "2020-01-01")], ["B", r("G2", "2024-01-01")], ["C", r("G1", "2022-03-01")], ["D", r(vendeur.siren, "2023-01-01")], ["E", r("G3", "2025-01-01")],
+    ]), vendeur, new Set(["G3"]));
+    expect([...series]).toEqual([["G1", { filiales: ["C", "A"], derniere: "2022-03-01" }], ["G2", { filiales: ["B"], derniere: "2024-01-01" }]]);
+  });
+
   it("recherche continue : ne propose jamais une société déjà présentée, ni son groupe", async () => {
     vi.stubEnv("COMPANIES_HOUSE_API_KEY", "cle-de-test");
     const lus: string[] = [];
@@ -251,6 +287,52 @@ describe("trouverRepreneurs, registre simulé", () => {
     // Une société déjà présentée n'est même plus lue au registre.
     expect(lus).not.toContain("11111111");
     expect(lus).not.toContain("06123456");
+  });
+
+  it("cherche dans la ville, puis le comté, puis le pays, en ne gardant au loin que des sociétés établies", async () => {
+    vi.stubEnv("COMPANIES_HOUSE_API_KEY", "cle-de-test");
+    const recherches: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (adresse: string | URL) => {
+      const u = new URL(String(adresse));
+      const json = (corps: unknown, statut = 200) => new Response(JSON.stringify(corps), { status: statut, headers: { "content-type": "application/json" } });
+      if (u.pathname === "/advanced-search/companies") {
+        if (u.searchParams.get("size") === "1") return json({ hits: 328 });
+        recherches.push(`${u.searchParams.get("location") ?? "pays"}|${u.searchParams.get("incorporated_to") ?? "-"}`);
+        return json({ hits: 0, items: [] });
+      }
+      return json({}, 404);
+    }));
+    await trouverRepreneurs({ ...vendeur, comte: "West Yorkshire" }, undefined, undefined, undefined, undefined, 2026);
+    // 24 salariés : au-delà de Leeds, seulement les sociétés de plus de quinze ans.
+    expect(recherches).toEqual(["Leeds|-", "West Yorkshire|2010-12-31", "pays|2010-12-31"]);
+  });
+
+  it("lit une seconde vague de profils quand les fiches laissent moins de dix repreneurs", async () => {
+    vi.stubEnv("COMPANIES_HOUSE_API_KEY", "cle-de-test");
+    // 45 sociétés en ville, dont la fiche révèle des dépôts en retard ; 20 plus loin, saines.
+    const locales = Array.from({ length: 45 }, (_, i) => String(90000000 + i));
+    const lointaines = Array.from({ length: 20 }, (_, i) => String(91000000 + i));
+    const vues = new Map<string, number>();
+    vi.stubGlobal("fetch", vi.fn(async (adresse: string | URL) => {
+      const u = new URL(String(adresse));
+      const json = (corps: unknown, statut = 200) => new Response(JSON.stringify(corps), { status: statut, headers: { "content-type": "application/json" } });
+      if (u.pathname === "/advanced-search/companies") {
+        if (u.searchParams.get("size") === "1") return json({ hits: 328 });
+        return u.searchParams.get("location") ? json({ hits: 45, items: locales.map((n) => trouvee(n, "LS2 7EW")) }) : json({ hits: 20, items: lointaines.map((n) => trouvee(n, "B1 1AA")) });
+      }
+      const m = u.pathname.match(/^\/company\/(\d{8})(\/.*)?$/);
+      if (m && !m[2]) {
+        const fois = (vues.get(m[1]) ?? 0) + 1;
+        vues.set(m[1], fois);
+        const corps = profil(m[1], m[1].startsWith("90") ? "LS2 7EW" : "B1 1AA", "medium");
+        return json(m[1].startsWith("90") && fois > 1 ? { ...corps, accounts: { ...corps.accounts, overdue: true } } : corps);
+      }
+      if (m) return json({ items: [] });
+      return json({}, 404);
+    }));
+    const { repreneurs } = await trouverRepreneurs(vendeur, undefined, undefined, undefined, undefined, 2026);
+    expect(repreneurs).toHaveLength(10);
+    expect(repreneurs.every((r) => r.profil === "national")).toBe(true);
   });
 
   it("le dit quand la clé du registre manque, au lieu de rendre une liste vide", async () => {
@@ -444,5 +526,55 @@ describe("valeur quand le bénéfice n'est pas publié", () => {
   it("donne la valeur comptable seulement quand l'actif net est positif", () => {
     expect(valeurComptable([{ annee: 2026, actifNet: 852_334 }])).toEqual({ montant: 852_334, annee: 2026 });
     expect(valeurComptable([{ annee: 2025, actifNet: -1 }])).toBeUndefined();
+  });
+});
+
+describe("qualité des repreneurs (9 déc. 2026)", () => {
+  it("un petit vendeur cherche au loin les sociétés de plus de huit ans, et pas de comté s'il n'est pas connu ou vaut la ville", () => {
+    const petit: Societe = { ...vendeur, trancheEffectif: "1", effectif: "4 employees", finances: [{ annee: 2025, actifNet: 20_000, effectif: 4 }] };
+    expect(cerclesDeRecherche(petit, 2026)).toEqual([{ lieu: "Leeds", maximum: 150, profil: "departement" }, { maximum: 300, creeeAvant: 2018, profil: "national" }]);
+    expect(cerclesDeRecherche({ ...petit, comte: "leeds" }, 2026)).toHaveLength(2);
+    expect(cerclesDeRecherche({ ...petit, comte: "Surrey" }, 2026)[1]).toEqual({ lieu: "Surrey", maximum: 150, creeeAvant: undefined, profil: "region" });
+  });
+
+  it("un concurrent direct plus petit reste cité mais ne passe pas devant un repreneur de la bonne taille", () => {
+    const grand: Societe = { ...vendeur, trancheEffectif: "3", effectif: "73 employees", finances: [{ annee: 2025, actifNet: 2_000_000, effectif: 73 }] };
+    const petitConcurrent = soc("70000001", { trancheEffectif: "2", effectif: "40 employees", finances: [{ annee: 2025, actifNet: 300_000, effectif: 40 }] });
+    const bonneTaille = soc("70000002", { finances: [{ annee: 2025, actifNet: 3_000_000, effectif: 200 }] });
+    const liste = classer(grand, [{ profil: "departement", societes: [petitConcurrent, bonneTaille] }], 10, new Set(["70000001"]));
+    expect(liste.map((r) => r.societe.siren)).toEqual(["70000002", "70000001"]);
+    expect(liste[1].raisons[0]).toMatch(/^Direct competitor/);
+    expect(avecConcurrent(liste[0], true, true).score - liste[0].score).toBe(4);
+  });
+
+  it("écarte un concurrent direct beaucoup plus petit, sauf s'il a déjà racheté dans le métier", () => {
+    const grand: Societe = { ...vendeur, trancheEffectif: "3", effectif: "73 employees", finances: [{ annee: 2025, actifNet: 2_000_000, effectif: 73 }] };
+    const minuscule = soc("70000003", { trancheEffectif: "1", effectif: "6 employees", finances: [{ annee: 2025, actifNet: 90_000, effectif: 6 }] });
+    expect(bienTropPetite(grand, minuscule)).toBe(true);
+    expect(classer(grand, [{ profil: "departement", societes: [minuscule] }], 10, new Set(["70000003"]))).toHaveLength(0);
+    expect(classer(grand, [{ profil: "departement", societes: [minuscule] }], 10, new Set(["70000003"]), new Map([["70000003", 2022]]))).toHaveLength(1);
+    // Moins d'un tiers, mais effectif du candidat inconnu : on ne conclut pas sur une médiane de catégorie.
+    expect(bienTropPetite(grand, soc("70000004", { trancheEffectif: "2" }))).toBe(false);
+  });
+
+  it("lit les fiches par tranches tant qu'il manque des repreneurs, et s'arrête à dix", async () => {
+    // Trente candidats que leur profil dit « medium » ; leur fiche révèle que les vingt premiers n'ont que 5 salariés.
+    const candidatsSoc = Array.from({ length: 30 }, (_, i) => soc(String(80000000 + i)));
+    const lots = [{ profil: "departement" as const, metier: { code: "43320", libelle: "", lien: "meme" as const }, societes: candidatsSoc }];
+    const candidats = classer(vendeur, lots, 28);
+    const lues: string[] = [];
+    const { lues: retenues, fiches } = await approfondir(vendeur, lots, candidats, new Set(), async (n) => {
+      lues.push(n);
+      const i = Number(n) - 80000000;
+      return soc(n, { finances: [{ annee: 2025, actifNet: 900_000, effectif: i < 20 ? 5 : 120 }] });
+    });
+    // 12 d'emblée, puis 8 + 8 : à 28 fiches, huit candidats seulement sont de la bonne taille, et le plafond arrête la lecture.
+    expect(lues).toHaveLength(28);
+    expect(retenues).toHaveLength(28);
+    expect(fiches.size).toBe(28);
+    // Quand les fiches confirment la taille, douze suffisent.
+    const peu: string[] = [];
+    await approfondir(vendeur, lots, candidats, new Set(), async (n) => (peu.push(n), soc(n, { finances: [{ annee: 2025, actifNet: 900_000, effectif: 120 }] })));
+    expect(peu).toHaveLength(12);
   });
 });

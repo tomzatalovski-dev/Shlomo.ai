@@ -1,5 +1,5 @@
 import type { Societe } from "./types";
-import { chercherParNomUK, chercherSocieteUK, compterActiviteUK, numeroUK, profilUK, registreUKActif } from "./uk/registre";
+import { chercherParNomUK, chercherSocieteUK, compterActiviteUK, numeroUK, profilUK, rachatUK, registreUKActif, type Rachat } from "./uk/registre";
 
 /**
  * Le registre du produit : celui des sociétés britanniques (Companies House).
@@ -53,6 +53,12 @@ export async function chercherParNom(nom: string, codePostal?: string, maximum =
     const fiches = await Promise.all(trouvees.map((t) => profilUK(t.siren).catch(() => null)));
     return fiches.filter((s): s is Societe => Boolean(s));
   });
+}
+
+/** Le groupe qui a racheté cette société, d'après le registre des contrôles. Rien si elle appartient à ses fondateurs. */
+export async function chercherRachat(s: { siren: string; nom: string; anneeCreation?: number }): Promise<Rachat | undefined> {
+  const propre = numeroUK(s.siren);
+  return propre ? proteger(() => rachatUK({ ...s, siren: propre })) : undefined;
 }
 
 export async function compterMetier(code: string): Promise<number | undefined> {

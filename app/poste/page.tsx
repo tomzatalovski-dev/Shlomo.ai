@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { lireActes, lireCriteresAcheteurs, lireCourtiers, lireTransmissions, lireEnvois, lireOrchestre, lirePoste, lireProspects, lirePosteDossier, type Acte, type RepreneurPoste, type StatutPresentation } from "@/lib/base";
+import { lirePreparationPoste, lireActes, lireCriteresAcheteurs, lireCourtiers, lireTransmissions, lireEnvois, lireOrchestre, lirePoste, lireProspects, lirePosteDossier, type Acte, type RepreneurPoste, type StatutPresentation } from "@/lib/base";
 import { decider, direAFaire } from "@/lib/orchestre";
 import { envoiReel, equipe } from "@/lib/envoi";
 import Envoi from "./Envoi";
@@ -52,7 +52,7 @@ function direActe(a: Acte): string {
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
       <div className="corps seul banc"><main className="resultat">{children}</main></div>
     </div>
   );
@@ -78,6 +78,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
     const ailleurs = memeSignataireAilleurs(d.signataire ?? "", d.siren, (liste ?? []).filter((x) => !x.essai));
     const envois = (await lireEnvois(code, choisi).catch(() => null)) ?? {};
     const transmissions = await lireTransmissions(code, d.id).catch(() => null);
+    const autorisations = (await lirePreparationPoste(code, d.id).catch(() => null))?.autorisations ?? null;
     // Ce que le chef d'orchestre demande aujourd'hui pour ce dossier.
     const tous = process.env.CLE_SERVEUR ? await lireOrchestre(process.env.CLE_SERVEUR).catch(() => null) : null;
     const aFaire = decider((tous ?? []).filter((x) => x.id === d.id));
@@ -93,12 +94,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
           <div className="actions">
             <a className="lien" href={`/suivi?d=${d.jeton}`} target="_blank" rel="noreferrer">Suivi vu par le vendeur</a>
             <a className="lien" href={`/fiche?f=${d.jeton_fiche}`} target="_blank" rel="noreferrer">Présentation anonyme</a>
+            <a className="lien" href={`/poste/dossier-courtier?c=${code}&d=${d.id}`} target="_blank" rel="noreferrer">Dossier courtier</a>
             <a className="lien" href={`/poste/preuves?c=${code}&d=${d.id}`} target="_blank" rel="noreferrer">Dossier de transmission (preuves)</a>
             <Essai code={code} dossier={d.id} essai={essai} />
           </div>
         </div>
 
-        <Courtier code={code} dossier={d.id} transmissions={transmissions} />
+        <Courtier code={code} dossier={d.id} transmissions={transmissions} autorisations={autorisations} />
 
         <div className={qualite === "validee" ? "carte" : "carte decider"}>
           <p className="message">

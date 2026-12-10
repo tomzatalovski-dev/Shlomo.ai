@@ -5,7 +5,8 @@
 -- Données personnelles (UK GDPR) : la mémoire est tenue par société ; le résumé ne nomme personne ; chaque leçon s'efface seule
 -- au bout de 24 mois ; un fondateur peut tout effacer pour une société (droit à l'effacement).
 
--- 1. Les leçons tirées des réponses : le pourquoi, que l'étape d'un dossier ne dit pas.
+-- 1. Les leçons notées à la main par un fondateur (appel, rencontre). Les refus reçus par courriel, eux, sont déjà notés
+--    sur la présentation (raison_refus, retour_le, envie : migration 20261209_refus_et_retour.sql) et lus d'ici.
 create table if not exists public.souvenirs (
   id bigint generated always as identity primary key,
   siren text not null,
@@ -42,27 +43,7 @@ create or replace function public.taille_du_dossier(p_fiche jsonb) returns integ
                   (substring(coalesce(p_fiche->>'effectif','') from '([0-9]{1,6})'))::int);
 $$;
 
--- 2. Retenir une leçon (serveur, après lecture d'une réponse ; ou fondateur depuis la page Mémoire).
-create or replace function public.retenir(p_cle text, p_siren text, p_nom text, p_role text, p_dossier uuid, p_classement text, p_motif text, p_revenir_le date, p_cherche text, p_resume text)
-returns bigint language plpgsql security definer set search_path to '' as $$
-declare v_d public.dossiers%rowtype; v_p uuid; v_id bigint;
-begin
-  if not public.cle_serveur_bonne(p_cle) then return null; end if;
-  if coalesce(p_siren, '') !~ '^([0-9]{8,9}|[A-Z]{2}[0-9]{6})$' then return null; end if;
-  if p_dossier is not null then select * into v_d from public.dossiers d where d.id = p_dossier; end if;
-  if v_d.id is not null then select p.id into v_p from public.presentations p where p.dossier_id = v_d.id and p.repreneur_siren = p_siren limit 1; end if;
-  insert into public.souvenirs(siren, nom, role, dossier_id, presentation_id, classement, motif, revenir_le, cherche, resume, metiers, taille, region, essai, source)
-  values (p_siren, left(p_nom, 200), case when p_role in ('repreneur','vendeur','courtier') then p_role else 'repreneur' end, v_d.id, v_p,
-          left(p_classement, 20),
-          case when p_motif in ('metier','taille_petit','taille_grand','lieu','moment','prix','pas_acheteur','autre') then p_motif end,
-          case when p_revenir_le between current_date and current_date + 1095 then p_revenir_le end,
-          nullif(left(btrim(coalesce(p_cherche, '')), 300), ''), nullif(left(btrim(coalesce(p_resume, '')), 300), ''),
-          coalesce(public.codes_du_dossier(v_d.fiche), '{}'), public.taille_du_dossier(v_d.fiche), v_d.fiche->>'region', coalesce(v_d.essai, false), 'reponse')
-  returning id into v_id;
-  return v_id;
-end $$;
-
--- 3. Ce que Shlomo sait de ces sociétés, pour la recherche de repreneurs (serveur).
+-- 2. Ce que Shlomo sait de ces sociétés, pour la recherche de repreneurs (serveur).
 -- Pour chaque numéro : ses passages dans les dossiers (étape atteinte, métiers et taille du vendeur), ses leçons,
 -- ce qu'il a dit chercher, et s'il s'est opposé à tout contact. Les essais ne sont lus que si p_essais.
 create or replace function public.lire_memoire(p_cle text, p_sirens text[], p_essais boolean)
@@ -72,7 +53,8 @@ returns jsonb language sql stable security definer set search_path to '' as $$
       'oppose', exists (select 1 from public.oppositions o where o.siren = s.siren),
       'passages', coalesce((select jsonb_agg(jsonb_build_object('dossier', d.id, 'statut', p.statut, 'le', coalesce(p.statut_le, p.presente_le),
             'contacte', exists (select 1 from public.envois e where e.presentation_id = p.id),
-            'metiers', public.codes_du_dossier(d.fiche), 'taille', public.taille_du_dossier(d.fiche), 'region', d.fiche->>'region') order by p.presente_le)
+            'metiers', public.codes_du_dossier(d.fiche), 'taille', public.taille_du_dossier(d.fiche), 'region', d.fiche->>'region',
+            'raison', p.raison_refus, 'retour_le', p.retour_le, 'envie', p.envie) order by p.presente_le)
           from public.presentations p join public.dossiers d on d.id = p.dossier_id
           where p.repreneur_siren = s.siren and (p_essais or not d.essai)), '[]'::jsonb),
       'lecons', coalesce((select jsonb_agg(jsonb_build_object('le', v.cree_le, 'classement', v.classement, 'motif', v.motif, 'revenir_le', v.revenir_le,
@@ -92,9 +74,9 @@ returns jsonb language sql stable security definer set search_path to '' as $$
     select jsonb_build_object('siren', p.repreneur_siren, 'nom', max(p.repreneur_nom), 'le', max(coalesce(p.statut_le, p.presente_le)),
            'metiers', (select coalesce(array_agg(distinct c), '{}') from public.presentations p2 join public.dossiers d2 on d2.id = p2.dossier_id, unnest(public.codes_du_dossier(d2.fiche)) c
                        where p2.repreneur_siren = p.repreneur_siren and p2.statut in ('interesse','confidentialite_signee','rendez_vous','offre','conclu') and (p_essais or not d2.essai)),
-           'cherche', (select string_agg(c.metiers, ' ; ') from public.criteres_acheteurs c where c.repreneur_siren = p.repreneur_siren)) x
+           'cherche', concat_ws(' ; ', (select string_agg(c.metiers, ' ; ') from public.criteres_acheteurs c where c.repreneur_siren = p.repreneur_siren), string_agg(p.envie, ' ; '))) x
     from public.presentations p join public.dossiers d on d.id = p.dossier_id
-    where (p.statut in ('interesse','confidentialite_signee','rendez_vous','offre','conclu') or exists (select 1 from public.criteres_acheteurs c where c.repreneur_siren = p.repreneur_siren))
+    where (p.statut in ('interesse','confidentialite_signee','rendez_vous','offre','conclu') or p.envie is not null or exists (select 1 from public.criteres_acheteurs c where c.repreneur_siren = p.repreneur_siren))
       and (p_essais or not d.essai)
       and not exists (select 1 from public.oppositions o where o.siren = p.repreneur_siren)
       and coalesce(p.statut_le, p.presente_le) > now() - interval '24 months'
@@ -123,7 +105,9 @@ returns jsonb language sql stable security definer set search_path to '' as $$
         'dernier', max(coalesce(p.statut_le, p.presente_le)),
         'oppose', exists (select 1 from public.oppositions o where o.siren = p.repreneur_siren),
         'lecon', (select jsonb_build_object('motif', v.motif, 'revenir_le', v.revenir_le, 'resume', v.resume, 'le', v.cree_le, 'essai', v.essai) from public.souvenirs v where v.siren = p.repreneur_siren order by v.cree_le desc limit 1),
-        'cherche', (select c.metiers from public.criteres_acheteurs c where c.repreneur_siren = p.repreneur_siren order by c.cree_le desc limit 1),
+        'cherche', coalesce((select c.metiers from public.criteres_acheteurs c where c.repreneur_siren = p.repreneur_siren order by c.cree_le desc limit 1), max(p.envie)),
+        'raison', (array_agg(p.raison_refus order by p.statut_le desc nulls last) filter (where p.raison_refus is not null))[1],
+        'retour_le', max(p.retour_le),
         'essai', bool_and(d.essai)) r
       from public.presentations p join public.dossiers d on d.id = p.dossier_id group by p.repreneur_siren) t), '[]'::jsonb),
     'vendeurs', coalesce((select jsonb_agg(jsonb_build_object('siren', x.siren, 'nom', x.nom, 'statut', x.statut, 'le', x.le, 'essai', x.essai) order by x.le desc) from (
@@ -146,6 +130,7 @@ returns jsonb language sql stable security definer set search_path to '' as $$
     'oppose', exists (select 1 from public.oppositions o where o.siren = p_siren),
     'passages', coalesce((select jsonb_agg(jsonb_build_object('dossier', d.id, 'dossier_nom', d.nom, 'essai', d.essai, 'rang', p.rang, 'score', p.score, 'statut', p.statut,
         'le', coalesce(p.statut_le, p.presente_le), 'presente_le', p.presente_le, 'exclu', p.exclu, 'raison', p.raisons->>0,
+        'raison_refus', p.raison_refus, 'retour_le', p.retour_le, 'envie', p.envie,
         'reponses', (select coalesce(jsonb_agg(jsonb_build_object('le', r.recu_le, 'classement', r.classement, 'resume', r.resume) order by r.id), '[]'::jsonb) from public.reponses_recues r where r.presentation_id = p.id),
         'envois', (select count(*) from public.envois e where e.presentation_id = p.id)) order by p.presente_le desc)
       from public.presentations p join public.dossiers d on d.id = p.dossier_id where p.repreneur_siren = p_siren), '[]'::jsonb),
@@ -189,7 +174,7 @@ begin
   update public.reponses_recues r set texte = '[effacé à la demande]', resume = null, de = '[effacé]'
     from public.presentations p where p.id = r.presentation_id and p.repreneur_siren = p_siren;
   get diagnostics v_m = row_count; v_n := v_n + v_m;
-  update public.presentations p set decideur = null, qualite = null, message = null, courriel = null, telephone = null, courriel_source = null, site = null, signaux = '[]'::jsonb, briefings = null
+  update public.presentations p set decideur = null, qualite = null, message = null, courriel = null, telephone = null, courriel_source = null, site = null, signaux = '[]'::jsonb, briefings = null, envie = null
     where p.repreneur_siren = p_siren and not exists (select 1 from public.accords a where a.presentation_id = p.id);
   get diagnostics v_m = row_count; v_n := v_n + v_m;
   if coalesce(p_opposer, true) then
@@ -216,7 +201,6 @@ end $$;
 revoke all on table public.souvenirs from anon, authenticated;
 revoke execute on function public.codes_du_dossier(jsonb) from public, anon, authenticated;
 revoke execute on function public.taille_du_dossier(jsonb) from public, anon, authenticated;
-revoke execute on function public.retenir(text, text, text, text, uuid, text, text, date, text, text) from public, anon, authenticated;
 revoke execute on function public.lire_memoire(text, text[], boolean) from public, anon, authenticated;
 revoke execute on function public.lire_chauds(text, boolean) from public, anon, authenticated;
 revoke execute on function public.lire_issues(text) from public, anon, authenticated;
@@ -227,7 +211,6 @@ revoke execute on function public.oublier_societe(text, text, boolean) from publ
 revoke execute on function public.purger_memoire(text) from public, anon, authenticated;
 grant execute on function public.codes_du_dossier(jsonb) to service_role;
 grant execute on function public.taille_du_dossier(jsonb) to service_role;
-grant execute on function public.retenir(text, text, text, text, uuid, text, text, date, text, text) to service_role;
 grant execute on function public.lire_memoire(text, text[], boolean) to service_role;
 grant execute on function public.lire_chauds(text, boolean) to service_role;
 grant execute on function public.lire_issues(text) to service_role;

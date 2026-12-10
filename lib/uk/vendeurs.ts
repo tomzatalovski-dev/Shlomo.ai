@@ -119,14 +119,12 @@ async function parLots<T, R>(liste: T[], n: number, faire: (x: T) => Promise<R>)
  */
 export async function lireControle(numero: string, attente = 1_500): Promise<ControleUK[] | "illisible"> {
   const chemin = `/company/${numero}/persons-with-significant-control?items_per_page=25`;
-  for (let essai = 0; essai < 2; essai++) {
-    try {
-      return (await lire<{ items?: ControleUK[] }>(chemin))?.items ?? [];
-    } catch {
-      if (essai === 0) await new Promise((r) => setTimeout(r, attente));
-    }
+  // lire patiente déjà quand le registre est saturé (429) ; une autre erreur ne se règle pas en relisant.
+  try {
+    return (await lire<{ items?: ControleUK[] }>(chemin, 8_000, (ms) => new Promise((r) => setTimeout(r, attente === 0 ? 0 : ms))))?.items ?? [];
+  } catch {
+    return "illisible";
   }
-  return "illisible";
 }
 
 export type FiltreVendeursUK = { sic: string; lieu?: string; maximum?: number; depuis?: number };

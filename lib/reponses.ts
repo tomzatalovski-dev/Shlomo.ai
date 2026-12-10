@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { ecrire } from "./ia";
-import { MOTIFS, type Motif } from "./memoire";
+import { CONSIGNE_REFUS, lireRefus, type Refus } from "./refus";
 
 /**
  * Les réponses reçues par courriel : d'où elles viennent, ce qu'elles disent, et ce qu'elles font au lead.
@@ -60,52 +60,28 @@ Classify it with exactly one label:
 - "stop": they ask never to be contacted again.
 - "absence": an automatic reply (out of office, mailbox not monitored).
 - "neutre": anything else (forwarded to a colleague, acknowledgement, unclear).
-Then, for Shlomo's memory (so that it never writes blindly to them again), say:
-- "motif": only if they say no, the main reason, one of "metier" (not their trade), "taille_petit" (too small for them), "taille_grand" (too big for them), "lieu" (wrong area), "moment" (not now), "prix" (price), "pas_acheteur" (they do not buy companies), "autre"; otherwise null.
-- "revenir_dans_mois": if they say to come back later, in how many months (a whole number from 1 to 36); otherwise null.
-- "cherche": if they say what they would buy instead, in French, in 20 words at most; otherwise null.
-Never name a person in "resume" or "cherche".
-Answer only with a JSON object: {"classement": "one label", "resume": "what they say, in French, in 15 words at most", "motif": null, "revenir_dans_mois": null, "cherche": null}`;
+${CONSIGNE_REFUS}
+Answer only with a JSON object: {"classement": "one label", "resume": "what they say, in French, in 15 words at most", "raison": "", "retour": "", "envie": ""}`;
 
 const LABELS: Classement[] = ["positive", "question", "neutre", "refus", "stop", "absence"];
 
 /** Classe la réponse : d'abord les règles sûres, puis l'IA. Sans IA ou en cas de doute, « à vérifier » : l'étape avance à « A répondu », pas plus. */
-export async function classer(texte: string, sujet = ""): Promise<{ classement: Classement; resume: string; lecon: LeconLue }> {
+export async function classer(texte: string, sujet = ""): Promise<{ classement: Classement; resume: string; refus?: Refus }> {
   const sur = classerSansIA(texte, sujet);
-  if (sur) return { classement: sur, resume: sur === "stop" ? "Demande à ne plus être contacté." : "Réponse automatique d'absence.", lecon: { motif: null, revenirLe: null, cherche: null } };
-  const brut = await ecrire(CONSIGNE, `<sujet>${JSON.stringify(sujet.slice(0, 300))}</sujet>\n<reponse>${JSON.stringify(texte.slice(0, 4000))}</reponse>`, 300).catch(() => null);
-  return { ...lireClassement(brut), lecon: lireLecon(brut) };
+  if (sur) return { classement: sur, resume: sur === "stop" ? "Demande à ne plus être contacté." : "Réponse automatique d'absence." };
+  const brut = await ecrire(CONSIGNE, `<sujet>${JSON.stringify(sujet.slice(0, 300))}</sujet>\n<reponse>${JSON.stringify(texte.slice(0, 4000))}</reponse>`, 200).catch(() => null);
+  return lireClassement(brut);
 }
 
-/** Ce que la mémoire garde d'une réponse : la raison d'un non, la date où revenir, ce qu'il chercherait à la place. */
-export type LeconLue = { motif: Motif | null; revenirLe: string | null; cherche: string | null };
-
-export function lireLecon(brut: string | null, maintenant = new Date()): LeconLue {
-  const vide: LeconLue = { motif: null, revenirLe: null, cherche: null };
+export function lireClassement(brut: string | null, maintenant = new Date()): { classement: Classement; resume: string; refus?: Refus } {
   const objet = brut?.match(/\{[\s\S]*\}/);
   try {
-    const lu = objet ? (JSON.parse(objet[0]) as { motif?: unknown; revenir_dans_mois?: unknown; cherche?: unknown }) : null;
-    if (!lu) return vide;
-    const motif = MOTIFS.find((m) => m === lu.motif) ?? null;
-    const mois = typeof lu.revenir_dans_mois === "number" && Number.isInteger(lu.revenir_dans_mois) && lu.revenir_dans_mois >= 1 && lu.revenir_dans_mois <= 36 ? lu.revenir_dans_mois : null;
-    let revenirLe: string | null = null;
-    if (mois) {
-      const d = new Date(Date.UTC(maintenant.getUTCFullYear(), maintenant.getUTCMonth() + mois, 1));
-      revenirLe = d.toISOString().slice(0, 10);
-    }
-    const cherche = typeof lu.cherche === "string" && lu.cherche.trim().length >= 3 ? lu.cherche.trim().slice(0, 200) : null;
-    return { motif: mois && !motif ? "moment" : motif, revenirLe, cherche };
-  } catch {
-    return vide;
-  }
-}
-
-export function lireClassement(brut: string | null): { classement: Classement; resume: string } {
-  const objet = brut?.match(/\{[\s\S]*\}/);
-  try {
-    const lu = objet ? (JSON.parse(objet[0]) as { classement?: unknown; resume?: unknown }) : null;
+    const lu = objet ? (JSON.parse(objet[0]) as { classement?: unknown; resume?: unknown; raison?: unknown; retour?: unknown; envie?: unknown }) : null;
     const c = LABELS.find((l) => l === lu?.classement);
-    if (c) return { classement: c, resume: typeof lu?.resume === "string" ? lu.resume.slice(0, 200) : "" };
+    const resume = typeof lu?.resume === "string" ? lu.resume.slice(0, 200) : "";
+    // Un refus garde sa raison et sa date de retour : c'est ce qui permet d'y revenir au bon moment.
+    if (c === "refus") return { classement: c, resume, refus: lireRefus(lu, maintenant) };
+    if (c) return { classement: c, resume };
   } catch {}
   return { classement: "a_verifier", resume: "" };
 }

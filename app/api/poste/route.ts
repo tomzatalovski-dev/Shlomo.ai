@@ -1,4 +1,4 @@
-import { BaseIndisponible, changerStatut, changerStatutTransmission, transmettreCourtier, type StatutTransmission, lireFiche, fixerCourrielRepreneur, lireEnvois, lirePoste, noterEnvoi, marquerEssai, opposer, purgerContacts, validerQualite, lirePosteDossier, proposerReponse, rattacherInteret, recevoirReponse, traiterEchange, type StatutPresentation } from "@/lib/base";
+import { BaseIndisponible, proposerCourtier, changerStatut, changerStatutTransmission, transmettreCourtier, type StatutTransmission, lireFiche, fixerCourrielRepreneur, lireEnvois, lirePoste, noterEnvoi, marquerEssai, opposer, purgerContacts, validerQualite, lirePosteDossier, proposerReponse, rattacherInteret, recevoirReponse, traiterEchange, type StatutPresentation } from "@/lib/base";
 import { iaActive } from "@/lib/ia";
 import { verifier } from "@/lib/negociation/gardefous";
 import { VERSION } from "@/lib/negociation/manuel";
@@ -44,6 +44,12 @@ export async function POST(requete: Request) {
         accordVendeur: texte(c?.accordVendeur, 10), note: texte(c?.note, 1000),
       });
       return id ? Response.json({ fait: true, id }) : refus("Transmission refusée : nom du courtier et date de l'accord écrit du vendeur obligatoires.");
+    }
+
+    // Shlomo propose un courtier au dirigeant ; c'est lui qui l'autorise, nom tapé, sur sa page de suivi.
+    if (action === "proposer_courtier") {
+      const id = await proposerCourtier(code, dossier, texte(c?.courtier, 160));
+      return id ? Response.json({ fait: true, id }) : refus("Proposition refusée : nom du courtier obligatoire, cinq propositions ouvertes au plus.");
     }
 
     if (action === "statut_transmission") {

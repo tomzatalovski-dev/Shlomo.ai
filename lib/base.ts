@@ -70,6 +70,11 @@ export type Presentation = {
   revelation?: "autorisee" | "refusee" | null;
   accord?: AccordSigne | null;
   rendez_vous?: string | null;
+  /** Méthode Shlomo : raison d'un refus, date de retour prévue, date du premier contact gardée quand Shlomo y revient. */
+  raison_refus?: string | null;
+  retour_le?: string | null;
+  deja_contacte_le?: string | null;
+  statut_le?: string | null;
   offres?: Offre[];
 };
 
@@ -90,7 +95,7 @@ export type Suivi = {
   societe: { siren: string; nom: string };
   jeton_fiche?: string;
   presentation?: string | null;
-  fiche?: { ville?: string | null; effectif?: string | null; codeActivite?: string | null; site?: string | null; activite?: string | null; anneeCreation?: number | null; region?: string | null } | null;
+  fiche?: { ville?: string | null; effectif?: string | null; codeActivite?: string | null; site?: string | null; activite?: string | null; anneeCreation?: number | null; region?: string | null; examinees?: number | null } | null;
   mandat: { signataire: string; signe_le: string; autorisation_approche: boolean; version: string; numero?: number; echeance?: string } | null;
   presentations: Presentation[];
   evenements: { texte: string; cree_le: string }[];
@@ -389,6 +394,29 @@ export async function noterConsommation(etape: "fiche" | "repreneurs" | "atelier
   } catch {}
 }
 
+/**
+ * Mémoire des recherches web : ce qu'une recherche a trouvé sur une société est gardé, puis relu au lieu de relancer la recherche.
+ * Une recherche coûte un centime de dollar ; une même société revient souvent (analyse, puis atelier après le mandat, puis d'autres vendeurs du même métier).
+ * Ne lève jamais d'erreur : sans base ou sans la fonction, la recherche est simplement relancée.
+ */
+export async function lireMemoWeb<T>(genre: string, cle: string, jours = 30): Promise<T | null> {
+  const serveur = process.env.CLE_SERVEUR;
+  if (!serveur) return null;
+  try {
+    return await appeler<T | null>("lire_memo_web", { p_cle_serveur: serveur, p_genre: genre, p_cle: cle, p_jours: jours }, 4_000);
+  } catch {
+    return null;
+  }
+}
+
+export async function garderMemoWeb(genre: string, cle: string, valeur: unknown): Promise<void> {
+  const serveur = process.env.CLE_SERVEUR;
+  if (!serveur) return;
+  try {
+    await appeler<boolean>("garder_memo_web", { p_cle_serveur: serveur, p_genre: genre, p_cle: cle, p_valeur: valeur }, 4_000);
+  } catch {}
+}
+
 export type Consommation = { passages: number; appels: number; entree: number; sortie: number; recherches: number; duree_s: number; duree_max_s: number };
 
 /** Moyennes par étape sur la période. Null si le code de pilotage est faux. */
@@ -619,6 +647,48 @@ export async function ajouterRepreneurs(cle: string, dossier: string, repreneurs
   return appeler<number | null>("ajouter_repreneurs", { p_cle: cle, p_dossier: dossier, p_repreneurs: repreneurs, p_texte: texte });
 }
 
+/** Dossier courtier : réponses du dirigeant et autorisations de remise à un courtier nommé (migration du 9 déc. 2026). */
+export async function lirePreparation(jeton: string): Promise<import("./dossier-courtier").PreparationLue | null> {
+  if (!jetonValide(jeton)) return null;
+  return appeler<import("./dossier-courtier").PreparationLue | null>("lire_preparation", { p_jeton: jeton });
+}
+
+export async function lirePreparationPoste(code: string, dossier: string): Promise<import("./dossier-courtier").PreparationLue | null> {
+  if (!jetonValide(code) || !jetonValide(dossier)) return null;
+  return appeler<import("./dossier-courtier").PreparationLue | null>("lire_preparation_poste", { p_code: code, p_dossier: dossier });
+}
+
+export async function enregistrerPreparation(jeton: string, reponses: import("./dossier-courtier").Preparation): Promise<boolean> {
+  if (!jetonValide(jeton)) return false;
+  return appeler<boolean>("enregistrer_preparation", { p_jeton: jeton, p_reponses: reponses });
+}
+
+export async function proposerCourtier(code: string, dossier: string, courtier: string): Promise<number | null> {
+  if (!jetonValide(code) || !jetonValide(dossier)) return null;
+  return appeler<number | null>("proposer_courtier", { p_code: code, p_dossier: dossier, p_courtier: courtier });
+}
+
+export async function repondreCourtier(jeton: string, id: number, signataire: string, accord: boolean): Promise<boolean> {
+  if (!jetonValide(jeton) || !Number.isInteger(id)) return false;
+  return appeler<boolean>("repondre_courtier", { p_jeton: jeton, p_id: id, p_signataire: signataire, p_accord: accord });
+}
+
+/** Méthode Shlomo, brique 2 : la raison d'un refus et la date de retour (« pas maintenant »). Clé du serveur. */
+export async function noterRefus(cle: string, dossier: string, siren: string, r: import("./refus").Refus): Promise<boolean> {
+  if (!jetonValide(dossier) || !SIREN.test(siren)) return false;
+  return Boolean(await appeler<boolean | null>("noter_refus", { p_cle: cle, p_dossier: dossier, p_siren: siren, p_raison: r.raison, p_retour: r.retour, p_envie: r.envie }));
+}
+
+/** Remet dans la liste « à préparer » les repreneurs dont la date de retour est venue (et les silences de plus de 90 jours, une fois). */
+export async function reveillerPistes(cle: string): Promise<{ dossier: string; siren: string; nom: string }[]> {
+  return (await appeler<{ dossier: string; siren: string; nom: string }[] | null>("reveiller_pistes", { p_cle: cle })) ?? [];
+}
+
+/** Méthode Shlomo, brique 3 : les dossiers à qui écrire le journal de la semaine (signataire vérifié, approche autorisée). Clé du serveur. */
+export async function lireDossiersChasse(cle: string): Promise<{ jeton: string; nom: string; courriel: string | null; essai: boolean }[]> {
+  return (await appeler<{ jeton: string; nom: string; courriel: string | null; essai: boolean }[] | null>("lire_dossiers_chasse", { p_cle: cle })) ?? [];
+}
+
 // ——— Mémoire de Shlomo (lib/memoire.ts) ———
 /** Ce que Shlomo sait de ces sociétés, d'un dossier à l'autre. Clé du serveur. Les essais ne sont lus que si `essais`. */
 export async function lireMemoire(cle: string, sirens: string[], essais: boolean): Promise<Record<string, import("./memoire").Memoire> | null> {
@@ -637,15 +707,11 @@ export async function lireIssues(cle: string): Promise<import("./memoire").Issue
   return appeler("lire_issues", { p_cle: cle }, 6_000);
 }
 
-/** Garde la leçon d'une réponse : pourquoi non, quand revenir, ce qu'il cherche. */
-export async function retenir(cle: string, l: { siren: string; nom: string; role: "repreneur" | "vendeur"; dossier: string | null; classement: string; motif: string | null; revenirLe: string | null; cherche: string | null; resume: string }): Promise<number | null> {
-  if (!SIREN.test(l.siren) || (l.dossier !== null && !jetonValide(l.dossier))) return null;
-  return appeler("retenir", { p_cle: cle, p_siren: l.siren, p_nom: l.nom, p_role: l.role, p_dossier: l.dossier, p_classement: l.classement, p_motif: l.motif, p_revenir_le: l.revenirLe, p_cherche: l.cherche, p_resume: l.resume });
-}
-
 export type LigneMemoire = {
   siren: string; nom: string; ville: string | null; dossiers: number; dossiers_reels: number; meilleur: string; dernier: string; oppose: boolean; essai: boolean;
   lecon: { motif: import("./memoire").Motif | null; revenir_le: string | null; resume: string | null; le: string; essai: boolean } | null; cherche: string | null;
+  /** Dernière raison de refus notée sur un dossier (lib/refus.ts), et la date de retour la plus lointaine. */
+  raison: string | null; retour_le: string | null;
 };
 export type VueMemoire = {
   repreneurs: LigneMemoire[];
@@ -654,7 +720,7 @@ export type VueMemoire = {
 };
 export type FicheMemoire = {
   siren: string; nom: string | null; oppose: boolean;
-  passages: { dossier: string; dossier_nom: string; essai: boolean; rang: number; score: number | null; statut: string; le: string; presente_le: string; exclu: boolean; raison: string | null; reponses: { le: string; classement: string; resume: string | null }[]; envois: number }[];
+  passages: { dossier: string; dossier_nom: string; essai: boolean; rang: number; score: number | null; statut: string; le: string; presente_le: string; exclu: boolean; raison: string | null; raison_refus: string | null; retour_le: string | null; envie: string | null; reponses: { le: string; classement: string; resume: string | null }[]; envois: number }[];
   lecons: { id: number; le: string; classement: string | null; motif: import("./memoire").Motif | null; revenir_le: string | null; cherche: string | null; resume: string | null; essai: boolean; source: string; garder_jusqu_au: string }[];
   envies: { le: string; metiers: string; zones: string | null; taille: string | null; note: string | null }[];
   vendeur: { dossiers: number; mandat: boolean } | null;

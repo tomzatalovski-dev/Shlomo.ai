@@ -12,13 +12,14 @@ import type { Repreneur, Societe } from "./types";
  * Rien ici n'écrit à personne. La mémoire ne fait que trier.
  */
 
-export type Motif = "metier" | "taille_petit" | "taille_grand" | "lieu" | "moment" | "prix" | "pas_acheteur" | "autre";
+export type Motif = "metier" | "taille_petit" | "taille_grand" | "taille" | "lieu" | "moment" | "prix" | "pas_acheteur" | "autre";
 export const MOTIFS: Motif[] = ["metier", "taille_petit", "taille_grand", "lieu", "moment", "prix", "pas_acheteur", "autre"];
 
 export const LIBELLE_MOTIF: Record<Motif, string> = {
   metier: "pas ce métier",
   taille_petit: "trop petit pour lui",
   taille_grand: "trop gros pour lui",
+  taille: "pas la bonne taille",
   lieu: "trop loin",
   moment: "pas le moment",
   prix: "le prix",
@@ -26,7 +27,21 @@ export const LIBELLE_MOTIF: Record<Motif, string> = {
   autre: "autre raison",
 };
 
-export type PassageMemoire = { dossier: string; statut: string; le: string; contacte: boolean; metiers: string[]; taille?: number | null; region?: string | null };
+/** Un passage dans un dossier, avec la raison de son refus quand il en a donné une (méthode Shlomo, brique 2 : lib/refus.ts). */
+export type PassageMemoire = {
+  dossier: string; statut: string; le: string; contacte: boolean; metiers: string[]; taille?: number | null; region?: string | null;
+  raison?: string | null; retour_le?: string | null; envie?: string | null;
+};
+
+/** La raison d'un refus noté sur un dossier (lib/refus.ts), dite dans la langue de la mémoire. */
+const DE_REFUS: Record<string, Motif> = { pas_notre_metier: "metier", trop_loin: "lieu", taille: "taille", pas_maintenant: "moment", prix: "prix", autre: "autre" };
+
+/** Les refus notés sur les dossiers deviennent des leçons, comme une note du fondateur. */
+export function leconsDesPassages(passages: PassageMemoire[]): Lecon[] {
+  return passages
+    .filter((p) => p.raison || p.retour_le || p.envie)
+    .map((p) => ({ le: p.le, classement: "refus", motif: p.raison ? DE_REFUS[p.raison] ?? null : null, revenir_le: p.retour_le ?? null, cherche: p.envie ?? null, metiers: p.metiers, taille: p.taille, region: p.region }));
+}
 export type Lecon = { le: string; classement?: string | null; motif?: Motif | null; revenir_le?: string | null; cherche?: string | null; metiers: string[]; taille?: number | null; region?: string | null };
 export type Envie = { le: string; metiers: string; zones?: string | null; taille?: string | null };
 export type Memoire = { oppose: boolean; passages: PassageMemoire[]; lecons: Lecon[]; envies: Envie[] };
@@ -64,7 +79,7 @@ export function juger(m: Memoire | undefined, contexte: Contexte, maintenant = n
   if (!m) return { points: 0 };
   if (m.oppose) return { ecarte: "a demandé à ne plus être contacté", points: 0 };
 
-  const lecons = [...m.lecons].filter((l) => ilYa(l.le, maintenant) <= 730).sort((a, b) => b.le.localeCompare(a.le));
+  const lecons = [...m.lecons, ...leconsDesPassages(m.passages.filter((p) => p.dossier !== contexte.dossier))].filter((l) => ilYa(l.le, maintenant) <= 730).sort((a, b) => b.le.localeCompare(a.le));
   // « Revenez plus tard » : pas avant la date qu'il a donnée.
   const retour = lecons.find((l) => l.revenir_le);
   if (retour && new Date(retour.revenir_le!).getTime() > maintenant.getTime()) return { ecarte: `a demandé qu'on revienne après le ${retour.revenir_le}`, points: 0 };
@@ -83,6 +98,9 @@ export function juger(m: Memoire | undefined, contexte: Contexte, maintenant = n
         break;
       case "taille_grand":
         if (l.taille && contexte.taille && contexte.taille >= l.taille * 0.8) return { ecarte: "trouvait une société de cette taille trop grosse", points: 0 };
+        break;
+      case "taille":
+        if (l.taille && contexte.taille && contexte.taille >= l.taille * 0.8 && contexte.taille <= l.taille * 1.25) return { ecarte: "trouvait une société de cette taille mal ajustée", points: 0 };
         break;
       case "lieu":
         if (l.region && contexte.region && l.region === contexte.region) return { ecarte: "trouvait cette région trop loin", points: 0 };
@@ -110,7 +128,7 @@ export function juger(m: Memoire | undefined, contexte: Contexte, maintenant = n
   if (oui[0]) return { points: 4, raison: `Already in touch with Shlomo about another business (${moisAnnee(oui[0].le)})` };
 
   // Contacté pour un dossier du même métier, sans suite, dans l'année : on ne l'écarte pas, mais il descend.
-  const silence = ailleurs.find((p) => p.contacte && p.statut === "sans_suite" && croise(p.metiers, contexte.codes) && ilYa(p.le, maintenant) <= 365);
+  const silence = ailleurs.find((p) => p.contacte && p.statut === "sans_suite" && !p.raison && croise(p.metiers, contexte.codes) && ilYa(p.le, maintenant) <= 365);
   if (silence) return { points: -6, reserve: `Did not follow up on a similar business in ${annee(silence.le)}` };
   return { points: 0 };
 }

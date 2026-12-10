@@ -23,6 +23,7 @@ const ACTES: Record<string, string> = {
   mandat_signe: "Mandate signed", accord_signe: "NDA signed", nom_autorisee: "Seller allowed their name to be disclosed", nom_refusee: "Seller declined to disclose their name",
   fourchette_validee: "Seller confirmed the price range", rendez_vous_choisi: "Meeting slot chosen", offre_deposee: "Offer submitted", offre_acceptee: "Offer accepted by the seller",
   offre_refusee: "Offer declined by the seller", offre_a_ameliorer: "Seller asked for an improved offer", repreneur_raye: "Seller struck a buyer off the list", repreneur_retabli: "Seller restored a buyer",
+  preparation_commencee: "Seller started the broker questionnaire", courtier_autorise: "Seller approved the broker in writing", courtier_refuse: "Seller declined the broker",
 };
 const VALIDATION = { a_verifier: "pending", validee: "confirmed", refusee: "refused" } as const;
 const VERDICT_EN = { conforme: "Passed", a_verifier: "Passed with points to check", refuse: "Refused" } as const;
@@ -30,7 +31,7 @@ const VERDICT_EN = { conforme: "Passed", a_verifier: "Passed with points to chec
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a><span className="repere">Deal file</span></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a><span className="repere">Deal file</span></header>
       <div className="corps seul banc"><main className="resultat">{children}</main></div>
     </div>
   );
@@ -75,7 +76,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
         <ul className="faits">
           <li>Mandate{p.mandat.numero ? ` no. ${String(p.mandat.numero).padStart(4, "0")}` : ""}{p.mandat.version ? `, version ${p.mandat.version}` : ""}, signed electronically by {p.mandat.signataire ?? "—"} on {quand(p.mandat.signe_le)}{p.mandat.courriel ? ` (${p.mandat.courriel})` : ""}.</li>
           <li>Valid until {jour(p.mandat.echeance)}. Approach on the seller's behalf: {p.mandat.approche_autorisee ? "authorised" : "not authorised"}.</li>
-          <li>Fee: 5% of the sale price, minimum £5,000, due only on completion with a buyer introduced by Shlomo, and for 24 months after each introduction.</li>
+          <li>Fee: no commission from the owner to Shlomo (mandates signed from 9 December 2026); Shlomo is paid by the completing broker under its introducer agreement. Earlier test mandates carried a 5% fee.</li>
           <li className={p.mandat.validation_equipe === "validee" ? "" : "alerte"}>Signatory check by the Shlomo team: {VALIDATION[p.mandat.validation_equipe]}.</li>
         </ul>
       </div>

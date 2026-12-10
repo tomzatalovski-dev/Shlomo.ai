@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { apprendre, avecApprentissage, avecMemoire, chaudsPour, chercheCeMetier, issue, juger, signaux, SEUIL_APPRENTISSAGE, type Contexte, type Issue, type Memoire } from "@/lib/memoire";
-import { classer, trouverRepreneurs } from "@/lib/repreneurs";
-import { lireLecon } from "@/lib/reponses";
+import { trouverRepreneurs } from "@/lib/repreneurs";
 import type { Repreneur, Societe } from "@/lib/types";
 
 const maintenant = new Date("2026-12-09T12:00:00Z");
@@ -96,17 +95,6 @@ const soc = (siren: string, plus: Partial<Societe> = {}): Societe => ({
 });
 
 describe("mémoire dans le classement", () => {
-  it("écarte qui a dit non, et garde qui a dit oui même trop gros", () => {
-    const geant = soc("99999999", { finances: [{ annee: 2025, effectif: 5000 }] });
-    const non = soc("10000001");
-    const neutre = soc("10000002");
-    const juges = new Map([["10000001", { ecarte: "a dit non à ce métier", points: 0 }], ["99999999", { points: 12, raison: "Already in touch with Shlomo: interested in a business like yours (October 2026)" }]]);
-    const liste = classer(vendeur, [{ profil: "departement", societes: [non, neutre, geant] }], 10, new Set(), new Map(), juges);
-    expect(liste.map((r) => r.societe.siren)).toEqual(["99999999", "10000002"]);
-    expect(liste[0].raisons[0]).toMatch(/^Already in touch with Shlomo/);
-    // Sans mémoire, le classement est celui d'avant.
-    expect(classer(vendeur, [{ profil: "departement", societes: [non, neutre, geant] }]).map((r) => r.societe.siren).sort()).toEqual(["10000001", "10000002"]);
-  });
   it("une recherche sans source de mémoire rend une mémoire vide", async () => {
     expect((await trouverRepreneurs(vendeur, undefined, undefined, [])).memoire).toEqual({ ecartes: 0, chauds: 0 });
   });
@@ -143,11 +131,24 @@ describe("apprentissage : du comptage, borné, et rien sous le seuil", () => {
   });
 });
 
-describe("leçon d'une réponse", () => {
-  it("lit le motif, la date de retour et ce qu'il cherche", () => {
-    expect(lireLecon('{"classement":"refus","resume":"x","motif":"taille_petit","revenir_dans_mois":null,"cherche":"des imprimeries plus grandes"}', maintenant)).toEqual({ motif: "taille_petit", revenirLe: null, cherche: "des imprimeries plus grandes" });
-    expect(lireLecon('{"classement":"refus","motif":null,"revenir_dans_mois":6}', maintenant)).toEqual({ motif: "moment", revenirLe: "2027-06-01", cherche: null });
-    expect(lireLecon('{"motif":"n_importe","revenir_dans_mois":99}', maintenant)).toEqual({ motif: null, revenirLe: null, cherche: null });
-    expect(lireLecon(null)).toEqual({ motif: null, revenirLe: null, cherche: null });
+describe("refus notés sur les dossiers (méthode Shlomo, brique 2)", () => {
+  it("un « pas notre métier » noté sur un autre dossier écarte ce métier", () => {
+    const v = juger(m({ passages: [passage({ statut: "sans_suite", raison: "pas_notre_metier" })] }), ctx, maintenant);
+    expect(v.ecarte).toBe("a dit non à ce métier");
+  });
+  it("un « pas maintenant » avec date de retour attend cette date", () => {
+    expect(juger(m({ passages: [passage({ statut: "sans_suite", raison: "pas_maintenant", retour_le: "2027-04-01" })] }), ctx, maintenant).ecarte).toMatch(/2027-04-01/);
+  });
+  it("une envie notée sur un refus fait remonter sur le bon métier", () => {
+    const v = juger(m({ passages: [passage({ statut: "sans_suite", raison: "autre_envie", envie: "menuiseries et joinery dans le nord" })] }), ctx, maintenant);
+    expect(v.raison).toMatch(/^Told Shlomo it wants to buy in your trade/);
+  });
+  it("« pas la bonne taille » écarte une taille proche, pas une taille très différente", () => {
+    const non = m({ passages: [passage({ statut: "sans_suite", raison: "taille", taille: 25 })] });
+    expect(juger(non, ctx, maintenant).ecarte).toBeTruthy();
+    expect(juger(non, { ...ctx, taille: 120 }, maintenant).ecarte).toBeUndefined();
+  });
+  it("un refus noté sur ce même dossier ne compte pas deux fois", () => {
+    expect(juger(m({ passages: [passage({ dossier: "nouveau", statut: "sans_suite", raison: "pas_notre_metier" })] }), ctx, maintenant).ecarte).toBeUndefined();
   });
 });

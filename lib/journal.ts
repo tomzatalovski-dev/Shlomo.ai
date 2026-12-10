@@ -39,10 +39,26 @@ const PHRASES: [RegExp, (...m: string[]) => string][] = [
   [/^Rendez-vous pris avec (.+)$/, (n) => `Meeting arranged with ${n}`],
   [/^Cession conclue avec (.+)$/, (n) => `Sale completed with ${n}`],
   [/^(.+) ne donne pas suite$/, (n) => `${n} is not going ahead`],
-  [/^Recherche continue : (\d+) nouveaux repreneurs ajoutés, il restait (\d+) pistes en cours$/, (n, k) => `Continuous search: ${n === "1" ? "1 new buyer" : `${n} new buyers`} added (${k === "1" ? "1 lead was" : `${k} leads were`} still active)`],
-  [/^Recherche continue : aucun nouveau repreneur dans les métiers déjà explorés$/, () => "Continuous search: no new buyer found today in the trades already covered"],
+  [/^Recherche continue : (\d+) nouveaux repreneurs ajoutés, il restait (\d+) pistes en cours(?:, (\d+) sociétés examinées)?$/, (n, k, e) => `Continuous search: ${n === "1" ? "1 new buyer" : `${n} new buyers`} added (${k === "1" ? "1 lead was" : `${k} leads were`} still active${e ? `; ${e} companies examined` : ""})`],
+  [/^Recherche continue : aucun nouveau repreneur dans les métiers déjà explorés(?:, (\d+) sociétés examinées)?$/, (e) => `Continuous search: no new buyer found today in the trades already covered${e ? ` (${e} companies examined)` : ""}`],
+  [/^Retour prévu : Shlomo reprend contact avec (.+)$/, (n) => `Planned return: Shlomo is getting back in touch with ${n}`],
+  [/^(.+) : raison du refus, (.+)$/, (n, r) => `${n}: reason given, ${RAISONS_EN[r] ?? r}`],
   [/^Vous avez validé votre fourchette de prix$/, () => "You confirmed your price range"],
+  [/^Vous avez commencé à préparer votre dossier$/, () => "You started preparing your file for the broker"],
+  [/^Shlomo vous propose de confier la conclusion à (.+)$/, (n) => `Shlomo proposes ${n} to complete your sale`],
+  [/^Vous avez autorisé la remise de votre dossier à (.+)$/, (n) => `You approved sharing your file with ${n}`],
+  [/^Vous avez refusé la remise de votre dossier à (.+)$/, (n) => `You declined sharing your file with ${n}`],
 ];
+
+const RAISONS_EN: Record<string, string> = {
+  "pas le bon moment": "not the right time (Shlomo will come back to them)",
+  "trop loin": "too far away",
+  "trop petite ou trop grande": "not the right size for them",
+  "pas notre métier": "not their trade",
+  "le prix": "the price",
+  "cherche autre chose": "looking for something else",
+  "autre raison": "another reason",
+};
 
 export function enAnglais(texte: string): string {
   for (const [motif, rendre] of PHRASES) {

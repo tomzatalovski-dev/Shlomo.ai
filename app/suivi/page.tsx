@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { BaseIndisponible, lireSuivi, lireTravail, type Presentation, type StatutPresentation, type Travail } from "@/lib/base";
+import { BaseIndisponible, lirePreparation, lireSuivi, lireTravail, type Presentation, type StatutPresentation, type Travail } from "@/lib/base";
 import { PISTE, direEtape, etapeDe, horsCourse, phraseEtat, prochaineEtape } from "@/lib/parcours";
 import Direct from "./Direct";
 import { Bandeau } from "./Bandeau";
@@ -9,6 +9,9 @@ import { Exclusion } from "./Exclusion";
 import { Prix } from "./Prix";
 import { Revelation } from "./Revelation";
 import { Documents } from "./Documents";
+import { Preparation } from "./Preparation";
+import { AccordCourtier } from "./AccordCourtier";
+import { manques } from "@/lib/dossier-courtier";
 import { Creneaux } from "./Creneaux";
 import { Offres } from "./Offres";
 import { direCreneau } from "@/lib/creneaux";
@@ -16,6 +19,8 @@ import { chercherSociete } from "@/lib/registre";
 import { estimer } from "@/lib/estimation";
 import { prioriteDe } from "@/lib/priorite";
 import { enAnglais } from "@/lib/journal";
+import { journalDeChasse } from "@/lib/chasse";
+import { Chasse } from "./Chasse";
 
 export const dynamic = "force-dynamic";
 // L'adresse de cette page contient le jeton secret du dossier : ni indexation, ni fuite vers d'autres sites.
@@ -52,7 +57,7 @@ function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page epure">
       <header className="haut">
-        <a className="logo" href="/">Shlomo.ai</a>
+        <a className="logo" href="/">Shlomo<span>.ai</span></a>
         <span className="repere">Your sale</span>
       </header>
       {children}
@@ -90,6 +95,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
   }
 
   const travail: Travail = await lireTravail(jeton).catch(() => ({}));
+  // Dossier courtier : absent tant que la base ne le sert pas, la page reste alors telle qu'avant.
+  const preparation = await lirePreparation(jeton).catch(() => null);
+  const anneeCourante = new Date().getUTCFullYear();
   const actifs = suivi.presentations.filter((p) => !p.exclu);
   // Les plus avancés d'abord : c'est là que le cédant regarde.
   const enCourse = suivi.presentations.filter((p) => !horsCourse(p)).sort((a, b) => etapeDe(b) - etapeDe(a) || a.rang - b.rang);
@@ -123,7 +131,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
   return (
     <div className="page epure">
       <header className="haut">
-        <a className="logo" href="/">Shlomo.ai</a>
+        <a className="logo" href="/">Shlomo<span>.ai</span></a>
         <span className="repere">{nomLisible(suivi.societe.nom)}</span>
       </header>
 
@@ -168,6 +176,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
             {offres.length > 0 && <Offres jeton={jeton} offres={offres} fourchette={suivi.fourchette ?? null} />}
           </section>
         )}
+
+        {actif && <Chasse c={journalDeChasse(suivi)} />}
 
         {autorise && enCourse.length > 0 && (
           <section className="carte-etapes">
@@ -296,6 +306,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
               <summary><span>Price range</span><b className={suivi.fourchette ? "" : "manque"}>{suivi.fourchette ? "Set" : "To set"}</b></summary>
               <Prix jeton={jeton} validee={suivi.fourchette ?? null} repere={repere} />
             </details>
+            {preparation && (() => {
+              const reste = manques({ preparation: preparation.reponses, fourchette: suivi.fourchette, documents: (suivi.documents ?? []).length, autorisations: preparation.autorisations }).filter((m) => m.cle !== "autorisation" && m.cle !== "prix");
+              return (
+                <details className="reglage">
+                  <summary><span>For the broker</span><b className={reste.length ? "manque" : ""}>{reste.length ? `${reste.length} to complete` : "Complete"}</b></summary>
+                  <Preparation jeton={jeton} initial={preparation.reponses} annees={[anneeCourante - 1, anneeCourante - 2, anneeCourante - 3]} documents={suivi.documents ?? []} />
+                </details>
+              );
+            })()}
+            {preparation && (
+              <details className="reglage" open={preparation.autorisations.some((a) => !a.autorise_le && !a.refuse_le)}>
+                <summary><span>Your broker</span><b className={preparation.autorisations.some((a) => !a.autorise_le && !a.refuse_le) ? "manque" : ""}>{preparation.autorisations.find((a) => a.autorise_le)?.courtier ?? (preparation.autorisations.some((a) => !a.autorise_le && !a.refuse_le) ? "To approve" : "None yet")}</b></summary>
+                <AccordCourtier jeton={jeton} autorisations={preparation.autorisations} />
+              </details>
+            )}
             <details className="reglage">
               <summary><span>Documents</span><b>{(suivi.documents ?? []).length || "None"}</b></summary>
               <Documents jeton={jeton} documents={suivi.documents ?? []} />
@@ -319,7 +344,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
             )}
           </div>
           <p className="mention">Shlomo is an artificial intelligence; a person reviews its work and answers for what it does.</p>
-          <p className="mention"><b>Nothing to pay before the sale.</b> The fee is 5% of the sale price, with a minimum of £5,000, and only if the business is sold to a buyer introduced by Shlomo.</p>
+          <p className="mention"><b>No commission to Shlomo.</b> The broker you approve completes your sale on terms you agree with them, and pays Shlomo out of their own fee.</p>
           <p className="mention">
             <a href={`mailto:?subject=${encodeURIComponent("Selling my business with Shlomo.ai")}&body=${encodeURIComponent(`Hello,\n\nI have asked Shlomo.ai to find a buyer for my business. This page explains how they work, what they do and what remains with you:\n${origine}/accountant\n\nI would value your view.\n`)}`}>Tell my accountant</a>
             {" · "}<a href="/accountant" target="_blank" rel="noreferrer">See the page written for them</a>

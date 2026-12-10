@@ -23,9 +23,20 @@ export function numeroUK(saisi: string): string | null {
 
 const entete = () => ({ authorization: `Basic ${Buffer.from(`${process.env.COMPANIES_HOUSE_API_KEY}:`).toString("base64")}` });
 
-export async function lire<T>(chemin: string, delai = 8_000): Promise<T | null> {
+/** Attentes avant de relire quand le registre dit « trop d'appels » (429) : il compte 600 appels par cinq minutes, partagés par toutes les recherches. */
+export const ATTENTES_429 = [1_500, 4_000];
+
+export async function lire<T>(chemin: string, delai = 8_000, attendre: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<T | null> {
   if (!registreUKActif()) return null;
-  const rep = await fetch(chemin.startsWith("http") ? chemin : `${BASE}${chemin}`, { headers: entete(), signal: AbortSignal.timeout(delai), cache: "no-store" });
+  const url = chemin.startsWith("http") ? chemin : `${BASE}${chemin}`;
+  let rep = await fetch(url, { headers: entete(), signal: AbortSignal.timeout(delai), cache: "no-store" });
+  // Deux recherches en même temps peuvent dépasser la limite un instant : on patiente un peu au lieu d'abandonner la recherche entière.
+  for (const ms of ATTENTES_429) {
+    if (rep.status !== 429) break;
+    const demande = Number(rep.headers.get("retry-after")) * 1000;
+    await attendre(Math.min(Number.isFinite(demande) && demande > 0 ? demande : ms, 5_000));
+    rep = await fetch(url, { headers: entete(), signal: AbortSignal.timeout(delai), cache: "no-store" });
+  }
   if (rep.status === 404) return null;
   if (!rep.ok) throw new Error(`Companies House : réponse ${rep.status}`);
   return (await rep.json()) as T;
@@ -108,6 +119,16 @@ export function rachatDeclare(societe: { nom: string; creation?: string }, liste
 
 export type Rachat = { par: string; numero?: string; le: string };
 
+/**
+ * Méthode Shlomo, acheteurs en série : le seul registre des contrôles d'une société (un appel), pour savoir si un groupe l'a rachetée.
+ * Sert aux sociétés du métier dont on n'a lu que le profil : souvent trop petites pour racheter, elles sont justement celles qu'on rachète.
+ */
+export async function rachatUK(s: { siren: string; nom: string; anneeCreation?: number }): Promise<Rachat | undefined> {
+  const controle = await lire<{ items?: ControleUK[] }>(`/company/${s.siren}/persons-with-significant-control?items_per_page=25`).catch(() => null);
+  // Sans la date exacte de création, on prend la fin de l'année : un changement de contrôle dans l'année de création n'est pas un rachat.
+  return controle?.items ? rachatDeclare({ nom: s.nom, creation: s.anneeCreation ? `${s.anneeCreation}-12-31` : undefined }, controle.items) : undefined;
+}
+
 /** Qui exerce aujourd'hui un contrôle déclaré : des sociétés (c'est une filiale) ou des personnes (ce sont les propriétaires). */
 export function controleUK(liste: ControleUK[]): { detenuePar: string[]; proprietaires: number; actionnaires: Actionnaire[] } {
   const actuels = liste.filter((c) => !c.ceased_on);
@@ -118,6 +139,13 @@ export function controleUK(liste: ControleUK[]): { detenuePar: string[]; proprie
     // Les propriétaires déclarés, de la plus grosse part à la plus petite : c'est le majoritaire qui dit oui à un rachat.
     actionnaires: personnes.map((c) => ({ nom: sansTitre(c.name!), part: partDeclaree(c.natures_of_control) })).sort((a, b) => b.part - a.part),
   };
+}
+
+/** Le comté de l'adresse (« Essex », « Northumberland »), sans les noms de pays que certains sièges écrivent à sa place. */
+export function comteDe(region?: string): string | undefined {
+  const r = region?.trim();
+  if (!r || r.length < 3 || /^(england|scotland|wales|northern ireland|united kingdom|uk|great britain|gb)$/i.test(r)) return undefined;
+  return r;
 }
 
 export function versSociete(p: ProfilUK, plus: { officiers?: OfficierUK[]; controle?: ControleUK[]; finances?: ExerciceFinancier[] } = {}): Societe {
@@ -149,6 +177,7 @@ export function versSociete(p: ProfilUK, plus: { officiers?: OfficierUK[]; contr
     adresse: [a.address_line_1, a.address_line_2, a.locality, a.postal_code].filter(Boolean).join(", ") || undefined,
     departement: zonePostale(a.postal_code),
     region: regionUK(a.postal_code),
+    ...(comteDe(a.region) ? { comte: comteDe(a.region) } : {}),
     trancheEffectif: taille ? String(taille.rang) : undefined,
     dirigeants: plus.officiers ? dirigeantsUK(plus.officiers) : [],
     finances: plus.finances ?? [],
@@ -194,9 +223,11 @@ export async function chercherSocieteUK(saisi: string): Promise<Societe | null> 
 export type Trouvee = { company_name: string; company_number: string; company_status?: string; company_type?: string; date_of_creation?: string; sic_codes?: string[]; registered_office_address?: Adresse };
 
 /** Les sociétés actives d'un métier, dans une ville si elle est donnée. La recherche ne dit pas la taille : elle se lit ensuite, société par société. */
-export async function chercherParActiviteUK(c: { sic: string; lieu?: string; maximum?: number; depuis?: number }): Promise<{ societes: Societe[]; total: number } | null> {
+export async function chercherParActiviteUK(c: { sic: string; lieu?: string; maximum?: number; depuis?: number; creeeAvant?: number }): Promise<{ societes: Societe[]; total: number } | null> {
   const p = new URLSearchParams({ sic_codes: c.sic, company_status: "active", company_type: "ltd", size: String(Math.min(c.maximum ?? 200, 5000)), start_index: String(c.depuis ?? 0) });
   if (c.lieu) p.set("location", c.lieu);
+  // Seulement les sociétés créées avant cette année : les plus établies, celles qui ont une équipe et des comptes.
+  if (c.creeeAvant) p.set("incorporated_to", `${c.creeeAvant - 1}-12-31`);
   const lu = await lire<{ items?: Trouvee[]; hits?: number }>(`/advanced-search/companies?${p}`, 15_000);
   if (!lu) return registreUKActif() ? { societes: [], total: 0 } : null;
   return {

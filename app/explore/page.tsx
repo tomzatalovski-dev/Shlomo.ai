@@ -426,7 +426,7 @@ function Explore() {
   return (
     <div className="page explore">
       <header className="haut">
-        <a className="logo" href="/">Shlomo.ai</a>
+        <a className="logo" href="/">Shlomo<span>.ai</span></a>
         {societe?.nom && <span className="repere">{societe.nom}</span>}
       </header>
 
@@ -651,7 +651,7 @@ function Explore() {
 
       {liste && n > 0 && (
         <div className="collant-x">
-          <button type="button" className="bouton" onClick={() => setPaiement(true)}>Unlock my {n} buyer{n > 1 ? "s" : ""}<span className="collant-x-suite"> · free until the sale</span></button>
+          <button type="button" className="bouton" onClick={() => setPaiement(true)}>Unlock my {n} buyer{n > 1 ? "s" : ""}<span className="collant-x-suite"> · free</span></button>
         </div>
       )}
 

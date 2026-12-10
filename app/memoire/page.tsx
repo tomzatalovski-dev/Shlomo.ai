@@ -3,6 +3,7 @@ import { lireFicheMemoire, lireIssues, lireMemoirePilotage, type FicheMemoire, t
 import { nomCourt } from "@/lib/centre";
 import { nomLisible as lisible } from "@/lib/lieu";
 import { apprendre, LIBELLE_MOTIF, LIBELLE_SIGNAL, POSITIFS, SEUIL_APPRENTISSAGE, type Apprentissage, type Signal } from "@/lib/memoire";
+import { RAISONS_REFUS, type RaisonRefus } from "@/lib/refus";
 import { NoterLecon, Oublier } from "./Gestes";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,7 @@ function lecon(r: LigneMemoire): string | null {
     const morceaux = [r.lecon.motif ? `Non : ${LIBELLE_MOTIF[r.lecon.motif]}` : null, r.lecon.revenir_le ? `revenir après le ${jour(r.lecon.revenir_le)}` : null, r.lecon.resume ? `« ${r.lecon.resume} »` : null].filter(Boolean);
     if (morceaux.length) return morceaux.join(" · ");
   }
+  if (r.raison) return [`Non : ${RAISONS_REFUS[r.raison as RaisonRefus] ?? r.raison}`, r.retour_le ? `revenir après le ${jour(r.retour_le)}` : null, r.cherche ? `cherche : ${r.cherche}` : null].filter(Boolean).join(" · ");
   return r.cherche ? `Cherche : ${r.cherche}` : null;
 }
 
@@ -101,6 +103,9 @@ function Fiche({ f, code, retour }: { f: FicheMemoire; code: string; retour: str
               <span>
                 <a href={`/poste?c=${code}&d=${p.dossier}`}>{nomLisible(p.dossier_nom)}</a> · rang {p.rang}{p.score ? `, note ${p.score}` : ""} · <b>{ETAPE[p.statut] ?? p.statut}</b>
                 {p.exclu && " · rayé par le vendeur"}{p.envois ? ` · ${p.envois} message${p.envois > 1 ? "s" : ""}` : ""}
+                {p.raison_refus && <> · non : <b>{RAISONS_REFUS[p.raison_refus as RaisonRefus] ?? p.raison_refus}</b></>}
+                {p.retour_le && <> · revenir après le <b>{jour(p.retour_le)}</b></>}
+                {p.envie && <> · cherche : <b>{p.envie}</b></>}
                 {p.raison && <em> · {p.raison}</em>}
                 {p.reponses.map((r, i) => <span key={i} className="mem-citation">Réponse du {jour(r.le)}{r.resume ? ` : « ${r.resume} »` : ""}</span>)}
               </span>
@@ -122,14 +127,14 @@ function Liste({ vue, code, avecEssais, q }: { vue: VueMemoire; code: string; av
   const garde = <T extends { nom: string; siren: string; essai: boolean }>(x: T) => (avecEssais || !x.essai) && (!cherche || x.nom.toLowerCase().includes(cherche) || x.siren.toLowerCase().includes(cherche));
   const repreneurs = vue.repreneurs.filter(garde);
   // D'abord ceux qui ont dit oui ou qui ont une leçon, puis ceux vus sur plusieurs dossiers, puis le reste.
-  const poids = (r: LigneMemoire) => (POSITIFS.has(r.meilleur) ? 3 : 0) + (r.lecon || r.cherche || r.oppose ? 2 : 0) + (r.dossiers > 1 ? 1 : 0);
+  const poids = (r: LigneMemoire) => (POSITIFS.has(r.meilleur) ? 3 : 0) + (r.lecon || r.cherche || r.raison || r.oppose ? 2 : 0) + (r.dossiers > 1 ? 1 : 0);
   const tries = [...repreneurs].sort((a, b) => poids(b) - poids(a) || b.dernier.localeCompare(a.dernier));
   const vendeurs = vue.vendeurs.filter(garde);
   const essaisCaches = vue.repreneurs.filter((r) => r.essai).length;
   const lien = (p: { tout?: boolean }) => `/memoire?c=${code}${p.tout ? "&tout=1" : ""}`;
   const plusieurs = repreneurs.filter((r) => r.dossiers > 1).length;
   const oui = repreneurs.filter((r) => POSITIFS.has(r.meilleur)).length;
-  const lecons = repreneurs.filter((r) => r.lecon || r.cherche).length;
+  const lecons = repreneurs.filter((r) => r.lecon || r.cherche || r.raison).length;
   return (
     <>
       <section className="mem-chiffres">

@@ -2,6 +2,7 @@ import { analyserSaisie } from "@/lib/saisie";
 import { clore, ouvrir } from "@/lib/compteur";
 import { garderConcurrents, lireConcurrents, noterConsommation } from "@/lib/base";
 import { chercherConcurrents, relireConcurrents } from "@/lib/concurrents";
+import { chercherAcquereurs, MARQUE } from "@/lib/acquereurs";
 import { chercherSociete, messageRegistre, RegistreIndisponible } from "@/lib/registre";
 import { libelleProfil, masquer, trouverRepreneurs } from "@/lib/repreneurs";
 import { decideurDe, interditsDuVendeur, nomLisible, phraseAnonyme, redigerMessage, sujetPremier } from "@/lib/approche";
@@ -88,8 +89,9 @@ export async function GET(requete: Request) {
         const texteSite = lecture ? [lecture.titre, lecture.description, lecture.texte].filter(Boolean).join(" ") : decrit.length >= 80 ? decrit : undefined;
         // Les concurrents directs, cherchés sur le web pendant que le registre est parcouru. Gardés trente jours :
         // un rechargement ne relance pas la recherche, et la liste signée au mandat est celle que le vendeur a vue.
-        const directs = (async () => {
-          const gardes = await lireConcurrents(vendeur.siren);
+        const gardesLus = lireConcurrents(vendeur.siren);
+        const concurrentsWeb = (async () => {
+          const gardes = (await gardesLus).filter((c) => !c.source.startsWith(MARQUE));
           if (gardes.length) return relireConcurrents(gardes, vendeur);
           if (!iaActive()) return [];
           const trouves = await chercherConcurrents(vendeur, texteSite, metiers.map((m) => m.libelle).filter(Boolean));
@@ -98,6 +100,18 @@ export async function GET(requete: Request) {
           dire({ type: "journal", texte: trouves.nommes ? `${trouves.nommes} direct competitor${trouves.nommes > 1 ? "s" : ""} spotted on the web, ${trouves.societes.length} matched on the register and able to buy you` : "No direct competitor spotted on the web", etat: trouves.societes.length ? "ok" : "alerte" });
           return trouves.societes;
         })();
+        // Les acheteurs actifs du métier (groupes qui rachètent, fonds qui prennent la majorité), cherchés en même temps, gardés de même.
+        const acquereursWeb = (async () => {
+          const gardes = (await gardesLus).filter((c) => c.source.startsWith(MARQUE));
+          if (gardes.length) return relireConcurrents(gardes, vendeur);
+          if (!iaActive()) return [];
+          const trouves = await chercherAcquereurs(vendeur, texteSite, metiers.map((m) => m.libelle).filter(Boolean));
+          if (!trouves) return [];
+          await garderConcurrents(vendeur.siren, trouves.garder);
+          dire({ type: "journal", texte: trouves.nommes ? `${trouves.nommes} active buyer${trouves.nommes > 1 ? "s" : ""} of companies in your trade spotted on the web, ${trouves.societes.length} matched on the register` : "No active buyer of companies in your trade spotted on the web", etat: trouves.societes.length ? "ok" : "alerte" });
+          return trouves.societes;
+        })();
+        const directs = Promise.all([concurrentsWeb.catch(() => []), acquereursWeb.catch(() => [])]).then(([a, b]) => [...a, ...b.filter((s) => !a.some((x) => x.siren === s.siren))]);
         const { repreneurs, examinees, memoire } = await trouverRepreneurs(vendeur, (p) => {
           dire({ type: "passage", profil: p.profil, libelle: p.libelle, candidats: p.candidats, echec: p.echec });
           dire(p.echec ? { type: "journal", texte: `The register did not answer ${PASSAGE[p.profil]}: carrying on without it`, etat: "alerte" } : {
@@ -134,7 +148,8 @@ export async function GET(requete: Request) {
           // Deux temps : lire ce que chacun a annoncé et son site, puis écrire les phrases dans l'ordre du classement,
           // chacune sachant ce qui a déjà été dit aux autres : pas deux fois la même phrase.
           const lire = async (r: (typeof repreneurs)[number], rang: number, avecIndices: boolean) => {
-            const veille = await veiller({ nom: r.societe.nom, siren: r.societe.siren, ville: r.societe.ville });
+            // Deux recherches pour le podium, dont les faits pèsent sur la note ; une seule au-delà, qui suffit à trouver le site et l'actualité.
+            const veille = await veiller({ nom: r.societe.nom, siren: r.societe.siren, ville: r.societe.ville }, avecIndices ? 2 : 1);
             if (veille) {
               pagesLues += veille.pages.length;
               // Seul le podium voit ses indices peser sur la note : au-delà, on n'écrit que la phrase.
@@ -151,7 +166,7 @@ export async function GET(requete: Request) {
             nom: r.societe.nom,
             ville: r.societe.ville,
             activite: r.metier?.libelle || undefined,
-            lien: libelleProfil(r.profil, r.metier),
+            lien: libelleProfil(r.profil, r.metier, r.societe.acquereurWeb),
             effectif: r.societe.effectif,
             raisons: r.raisons,
             annonces: (veille?.signaux ?? []).filter((x) => x.genre !== "alerte").map((x) => x.texte),
@@ -204,7 +219,7 @@ export async function GET(requete: Request) {
           let texte = await redigerMessage({
             repreneur: "[Buyer]",
             decideur: decideur && !decideur.societe ? "[Director]" : undefined,
-            profil: libelleProfil(premier.profil, premier.metier),
+            profil: libelleProfil(premier.profil, premier.metier, premier.societe.acquereurWeb),
             effectifVendeur: vendeur.effectif,
             metierVendeur: metiers.find((m) => m.lien === "meme" && m.libelle)?.libelle,
             raisons: premier.raisons,
