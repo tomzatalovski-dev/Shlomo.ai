@@ -1463,3 +1463,10 @@ a.lead:hover { border-color: var(--encre); }
 .chasse-bloc ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .chasse-bloc li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--trait); font-size: 14px; }
 .chasse-bloc li b { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* /explore : vendre à son équipe (MBO, fiducie de salariés), une option que le dirigeant ouvre lui-même. */
+.equipe-x dl { margin: 0; display: grid; gap: 10px; }
+.equipe-x dl div { display: grid; grid-template-columns: 190px 1fr; gap: 12px; }
+.equipe-x dt { font-size: 14px; font-weight: 600; }
+.equipe-x dd { margin: 0; font-size: 14px; line-height: 1.5; color: var(--texte); }
+@media (max-width: 600px) { .equipe-x dl div { grid-template-columns: 1fr; gap: 2px; } }
