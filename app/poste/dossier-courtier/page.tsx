@@ -63,7 +63,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
           Prepared by Shlomo.ai on {quand(new Date().toISOString())}.
           {autorise ? ` Shared with ${autorise.courtier} with the owner's written approval of ${quand(autorise.autorise_le)}.` : " Not yet approved by the owner for any broker: do not send."}
         </p>
-        <div className="actions"><Imprimer /><a className="lien" href={`/poste?c=${code}&d=${id}`}>Back to the file</a><a className="lien" href={`/poste/preuves?c=${code}&d=${id}`}>Full evidence file</a></div>
+        <div className="actions sans-impression"><Imprimer /><a className="lien" href={`/poste?c=${code}&d=${id}`}>Back to the file</a><a className="lien" href={`/poste/preuves?c=${code}&d=${id}`}>Full evidence file</a></div>
       </div>
 
       {reste.length > 0 && (
@@ -104,8 +104,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
         <ul className="faits">{(Object.entries(PIECES) as [keyof typeof PIECES, string][]).map(([cle, texte]) => <li key={cle} className={p?.pieces.includes(cle) ? "" : "alerte"}>{p?.pieces.includes(cle) ? "Provided" : "To come"}: {texte}</li>)}</ul>
         {documents.length > 0 && (
           <>
-            <p className="source">Files uploaded by the owner ({documents.length}), sent with this pack:</p>
-            <Pieces jeton={d.jeton} nom={d.nom} documents={documents} />
+            <p className="source">Files uploaded by the owner ({documents.length}), sent with this pack as a separate archive:</p>
+            <Pieces code={code} dossier={id} nom={d.nom} documents={documents} />
           </>
         )}
       </div>
@@ -124,7 +124,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
       <div className="carte">
         <p className="source">5 · Origin and consent</p>
         <ul className="faits">
-          <li>Engagement{preuves.mandat.numero ? ` no. ${String(preuves.mandat.numero).padStart(4, "0")}` : ""} signed by {preuves.mandat.signataire ?? "—"} on {quand(preuves.mandat.signe_le)}.</li>
+          <li>Mandate{preuves.mandat.numero ? ` no. ${String(preuves.mandat.numero).padStart(4, "0")}` : ""} signed by {preuves.mandat.signataire ?? "—"} on {quand(preuves.mandat.signe_le)}.</li>
           <li>Signatory checked against Companies House: {preuves.securite ? `${VERDICT_EN[preuves.securite.verdict]} on ${quand(preuves.securite.fait_le)}` : "signed before the automatic check existed"}. Shlomo team check: {d.qualite === "validee" ? "confirmed" : "pending"}.</li>
           {autorisations.map((a) => <li key={a.id}>Broker {a.courtier}: proposed {quand(a.propose_le)}; {a.autorise_le ? `approved in writing by ${a.signataire} on ${quand(a.autorise_le)}` : a.refuse_le ? `declined on ${quand(a.refuse_le)}` : "awaiting the owner's answer"}.</li>)}
           <li>{preuves.journal.length} dated events and {preuves.repreneurs.length} buyer introductions are recorded in the full evidence file.</li>

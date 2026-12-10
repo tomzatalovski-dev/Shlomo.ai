@@ -901,9 +901,11 @@ ul.sortis li span { text-decoration: line-through; }
 .lettre-papier .objet { font-weight: 600; }
 .lettre-papier .texte { white-space: pre-wrap; }
 .lettre-papier footer { margin-top: auto; font-size: 9pt; color: #555; }
+.impression-seule { display: none; }
 @media print {
   body { background: #fff; }
-  .sans-impression { display: none; }
+  .sans-impression { display: none !important; }
+  .impression-seule { display: inline; }
   .lettre-papier { margin: 0; box-shadow: none; padding: 0; min-height: 0; }
   @page { size: A4; margin: 2.4cm; }
 }

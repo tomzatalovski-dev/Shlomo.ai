@@ -74,7 +74,7 @@ export function Rapport(d: DonneesRapport) {
   const equipe = optionEquipe(s, d.annonce);
   const chiffres: [string, string][] = [
     ["Incorporated", s.anneeCreation ? String(s.anneeCreation) : "Not published"],
-    [d.annonce ? "Team, from your website" : "Size, from your accounts", d.annonce ? `About ${d.annonce}` : (s.effectif ?? "Not published").replace(/\s*employees?$/, "")],
+    [d.annonce ? "Team, from your website" : "Employees, from your accounts", d.annonce ? `About ${d.annonce}` : (s.effectif ?? "Not published").replace(/\s*employees?$/, "")],
     dernier?.chiffreAffaires !== undefined ? [`Turnover ${dernier.annee}`, euros(dernier.chiffreAffaires)] : [`Net assets${dernier ? ` ${dernier.annee}` : ""}`, euros(dernier?.actifNet)],
     dernier?.resultat !== undefined ? [`Profit ${dernier.annee}`, euros(dernier.resultat)] : [`Cash${dernier ? ` ${dernier.annee}` : ""}`, euros(dernier?.tresorerie)],
   ];

@@ -478,7 +478,7 @@ function Explore() {
                 </div>
                 <div className="chiffres">
                   {tuile(1, "Incorporated", societe.anneeCreation ?? "Not published")}
-                  {tuile(2, annonce ? "Team, from your website" : "Size, from your accounts", annonce ? `About ${annonce}` : (societe.effectif ?? "Not published").replace(/\s*employees?$/, ""))}
+                  {tuile(2, annonce ? "Team, from your website" : "Employees, from your accounts", annonce ? `About ${annonce}` : (societe.effectif ?? "Not published").replace(/\s*employees?$/, ""))}
                   {dernier?.chiffreAffaires !== undefined
                     ? tuile(3, `Turnover ${dernier.annee}`, <Compteur valeur={dernier.chiffreAffaires} format={euros} />)
                     : tuile(3, `Net assets${dernier ? ` ${dernier.annee}` : ""}`, dernier?.actifNet !== undefined ? <Compteur valeur={dernier.actifNet} format={euros} /> : "Not published")}

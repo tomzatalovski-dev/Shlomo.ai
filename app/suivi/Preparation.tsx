@@ -26,7 +26,7 @@ export function Preparation({ jeton, initial, annees, documents }: { jeton: stri
     { cle: "objet", type: "choix", question: "What would you sell: the shares of the company, or only the business and its assets?", aide: "Selling the shares means the buyer takes the company as it is. If you are not sure, say so: the broker will advise you.", options: options(OBJETS) },
     { cle: "intro_chiffres", type: "rien", question: `Now your figures for ${annees[annees.length - 1]} to ${annees[0]}. Small companies do not publish their profit at Companies House, so a broker needs them from you. Your accounts or your accountant will have them.`, passer: "OK, go ahead" },
     ...annees.flatMap((annee): Etape[] => [
-      { cle: `ca${annee}`, type: "montant", facultatif: true, passer: "I'll give it later", question: `Turnover for ${annee}?`, valider: montant },
+      { cle: `ca${annee}`, type: "montant", facultatif: true, passer: "I'll give it later", question: `Turnover for ${annee}?`, valider: (v) => montant(v) ?? (typeof v === "number" && v < 0 ? "Turnover cannot be below zero." : null) },
       { cle: `be${annee}`, type: "montant", facultatif: true, passer: "I'll give it later", question: `And net profit before tax for ${annee}? A loss is fine: put a minus sign.`, valider: montant },
     ]),
     { cle: "retraitements", type: "montant", facultatif: true, passer: "Nothing to add back", question: "Is there anything a new owner would not pay, each year? For example the part of your own pay above a manager's salary, or a one-off cost.", aide: "Brokers price a business on this “adjusted” profit, so it usually works in your favour.", valider: montant },

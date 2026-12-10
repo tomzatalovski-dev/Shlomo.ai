@@ -119,7 +119,12 @@ export function Conversation({ etapes, initial = {}, dejaFaites, onReponse, fin,
   }
 
   const question = (e: Etape) => (typeof e.question === "function" ? e.question(r) : e.question);
-  const envoyerSaisie = (e: Etape) => repondre(e, e.type === "nombre" || e.type === "montant" ? lireNombre(saisie) : saisie.trim() || undefined);
+  const envoyerSaisie = (e: Etape) => {
+    const chiffre = e.type === "nombre" || e.type === "montant";
+    // Un texte qui n'est pas un nombre ne vaut pas « passer » : on le dit, au lieu de l'effacer sans rien montrer.
+    if (chiffre && saisie.trim() !== "" && lireNombre(saisie) === undefined) { setErreur(e.type === "montant" ? "Enter an amount in figures, for example 450000." : "Enter a number in figures, for example 12."); return; }
+    return repondre(e, chiffre ? lireNombre(saisie) : saisie.trim() || undefined);
+  };
 
   return (
     <div className="conv" aria-live="polite">

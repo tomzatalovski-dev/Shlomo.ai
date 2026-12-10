@@ -58,7 +58,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
           Everything that shows this sale was originated by Shlomo.ai, in one document: the signed mandate, the security check of the signatory,
           every buyer introduced and every exchange, each with the date recorded at the time it happened. Generated on {quand(p.genere_le)}.
         </p>
-        <div className="actions"><Imprimer /><a className="lien" href={`/poste?c=${code}&d=${id}`}>Back to the file</a></div>
+        <div className="actions sans-impression"><Imprimer /><a className="lien" href={`/poste?c=${code}&d=${id}`}>Back to the file</a></div>
       </div>
 
       <div className="carte">
