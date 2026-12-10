@@ -19,10 +19,11 @@ export default function Page() {
         <p>We found your company's name, your name and your role on the public register at Companies House. Your business address may have been supplied to us by [contact data provider]. We write to you because your company is in the same trade as, or a trade related to, a company for sale: that is our legitimate interest in contacting you.</p>
         <p>You can object at any time by replying STOP to one of our messages or by writing to [contact address]. Your company is then placed on our do-not-contact list and receives no further message, for any file.</p>
         <p>Your contact details are never shown to the seller.</p>
+        <p>If you reply, we keep a short note of what you told us, attached to your company: for example that the business was not in your trade, too small for you, or that we should come back in six months, and what you would rather buy. We use it so that we do not write to you again about businesses you have already turned down, and so that we can tell you first about one that matches what you are looking for. This note names no one.</p>
       </section>
       <section>
         <h2>How long we keep data</h2>
-        <p>The contact details and messages of a buyer who has not replied or did not proceed are deleted after [180 days]. Mandates, non-disclosure agreements, offers and the record of actions are kept for [period to be set with our solicitor] as evidence. The do-not-contact list is kept for as long as it is needed to respect your objection.</p>
+        <p>The contact details and messages of a buyer who has not replied or did not proceed are deleted after [180 days]. Mandates, non-disclosure agreements, offers and the record of actions are kept for [period to be set with our solicitor] as evidence. Notes of what a buyer told us are deleted automatically 24 months after they were written. The do-not-contact list is kept for as long as it is needed to respect your objection.</p>
       </section>
       <section>
         <h2>Who receives your data</h2>
