@@ -68,7 +68,7 @@ export function Rapport(d: DonneesRapport) {
   const comptable = d.valeur?.possible && !d.valeur.saisi ? undefined : valeurComptable(s.finances);
   const dernier = s.finances.at(-1);
   const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  const origine = typeof window !== "undefined" ? window.location.origin : "https://shlomo-ai.vercel.app";
+  const origine = typeof window !== "undefined" ? window.location.origin : "https://shlomo.uk";
   const lien = `${origine}/explore?q=${encodeURIComponent(s.siren)}`;
   const n = d.liste.length;
   const equipe = optionEquipe(s, d.annonce);

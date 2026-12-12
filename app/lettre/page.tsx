@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   if (!d || !p || !e || !p.message) return <main className="lettre-papier"><p>Lettre introuvable : code de pilotage faux, ou aucun message prêt pour ce repreneur.</p></main>;
 
   const entetes = await headers();
-  const origine = `${entetes.get("x-forwarded-proto") ?? "https"}://${entetes.get("host") ?? "shlomo-ai.vercel.app"}`;
+  const origine = `${entetes.get("x-forwarded-proto") ?? "https"}://${entetes.get("host") ?? "shlomo.uk"}`;
   const lien = lienCourt(origine, e.code_court);
   // Le même texte que le courriel, sans la ligne de désinscription propre au courriel.
   const texte = composerPremier(p.message, lien).texte.replace(/\n\nTo stop receiving[^\n]*$/, "").replace(/ ?(?:To stop being contacted, reply STOP|Pour ne plus être contacté, répondez STOP)[^\n]*/i, "");

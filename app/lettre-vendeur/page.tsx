@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   if (!societe) return <main className="lettre-papier"><p>Société introuvable au registre.</p></main>;
 
   const entetes = await headers();
-  const origine = `${entetes.get("x-forwarded-proto") ?? "https"}://${entetes.get("host") ?? "shlomo-ai.vercel.app"}`;
+  const origine = `${entetes.get("x-forwarded-proto") ?? "https"}://${entetes.get("host") ?? "shlomo.uk"}`;
   const destinataire = societe.dirigeants.filter((d) => !d.societe).sort((a, b) => (a.anneeNaissance ?? 9999) - (b.anneeNaissance ?? 9999))[0]?.nom;
   const texte = lettreVendeur({ societe, destinataire, repreneurs: Number(n) || undefined, lien: `${origine.replace(/^https?:\/\//, "")}/explore?q=${societe.siren}`, contact: process.env.CONTACT_NOM });
   const aujourdhui = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" });

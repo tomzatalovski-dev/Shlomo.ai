@@ -3,7 +3,7 @@
  * On ne recopie jamais telle quelle l'adresse de la requête : un en-tête « Host » trafiqué pourrait sinon
  * glisser le lien secret d'un vendeur vers un autre site. Seuls les hôtes connus sont gardés.
  */
-const PAR_DEFAUT = "https://shlomo-ai.vercel.app";
+const PAR_DEFAUT = "https://shlomo.uk";
 const CONNUS = [/^shlomo-ai\.vercel\.app$/, /^(www\.)?shlomo\.uk$/, /^shlomo-ai-[a-z0-9-]+-elx-team\.vercel\.app$/, /^localhost(:\d+)?$/, /^127\.0\.0\.1(:\d+)?$/];
 
 export function origineSure(requete: Request | string): string {
