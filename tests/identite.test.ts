@@ -50,6 +50,7 @@ describe("activités où chercher", () => {
     expect(composerMetiers("49410", [{ code: "49410", libelle: "", lien: "meme" }, { code: "45200", libelle: "", lien: "meme" }]).map((m) => `${m.code}:${m.lien}`)).toEqual(["49410:meme", "45200:voisin"]);
     // Glentons : deux codes déclarés, tous deux gardés « même métier ».
     expect(composerMetiers("10710", [{ code: "10710", libelle: "", lien: "meme" }, { code: "47240", libelle: "", lien: "meme" }], ["10710", "47240"]).map((m) => m.lien)).toEqual(["meme", "meme"]);
+    expect(composerMetiers("10710", [{ code: "10710", libelle: "", lien: "meme" }, { code: "10720", libelle: "", lien: "meme" }, { code: "47240", libelle: "", lien: "voisin" }], ["10710", "47240"]).map((m) => `${m.code}:${m.lien}`)).toEqual(["10710:meme", "47240:meme", "10720:voisin"]);
   });
   it("revient au code du registre si le paramètre est absent ou illisible", () => {
     expect(lireMetiers("pas du json", "43320")).toEqual([{ code: "43320", libelle: "", lien: "meme" }]);
