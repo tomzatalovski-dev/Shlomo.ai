@@ -124,8 +124,9 @@ export default function Fil({ code, dossier, repreneur, etapes, ouvert }: { code
           <textarea value={brouillon} onChange={(e) => setBrouillon(e.target.value)} rows={Math.min(16, Math.max(6, brouillon.split("\n").length + 2))} aria-label="Réponse proposée" />
           {proposition.fautes?.map((f, i) => <small key={i} className="faute">{f.arretee ? "Première version arrêtée par le garde-fou : " : "À soigner : "}{f.detail}</small>)}
           <div className="actions">
+            <button type="button" className="bouton petit" disabled={occupe !== ""} onClick={() => agir("envoyer_reponse", { echange: proposition.id, texte: brouillon })}>{occupe === "envoyer_reponse" ? "Envoi…" : "Envoyer"}</button>
             <button type="button" className="lien" onClick={() => copier("reponse", brouillon)}>{copie === "reponse" ? "Copié" : "Copier"}</button>
-            <button type="button" className="lien" disabled={occupe !== ""} onClick={() => agir("envoye", { echange: proposition.id, texte: brouillon })}>{occupe === "envoye" ? "Vérification…" : "Je l'ai envoyée"}</button>
+            <button type="button" className="lien" disabled={occupe !== ""} onClick={() => agir("envoye", { echange: proposition.id, texte: brouillon })}>{occupe === "envoye" ? "Vérification…" : "Je l'ai envoyée moi-même"}</button>
             <button type="button" className="lien discret" disabled={occupe !== ""} onClick={() => agir("ecarter", { echange: proposition.id })}>Écarter</button>
           </div>
         </div>

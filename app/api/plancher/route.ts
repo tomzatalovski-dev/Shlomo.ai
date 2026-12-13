@@ -1,7 +1,8 @@
-import { ajouterRepreneurs, BaseIndisponible, cleServeurValide, lireACompleter, lireConcurrents, lirePoste, reveillerPistes } from "@/lib/base";
+import { ajouterRepreneurs, BaseIndisponible, cleServeurValide, lireACompleter, lireConcurrents, lireOrchestre, lirePoste, reveillerPistes } from "@/lib/base";
 import { ajusterRecherche } from "@/lib/refus";
 import { relireConcurrents } from "@/lib/concurrents";
 import { lireMetiers, nettoyerMetiers } from "@/lib/metiers";
+import { mandatEchu, vendu } from "@/lib/orchestre";
 import { aCompleter, combienAjouter, dejaPresentes, direAjout, pistesVivantes, type DossierACompleter } from "@/lib/plancher";
 import { chercherSociete, RegistreIndisponible } from "@/lib/registre";
 import { reveler, trouverRepreneurs } from "@/lib/repreneurs";
@@ -33,9 +34,12 @@ export async function GET(requete: Request) {
     if (!cle || !(await cleServeurValide(cle))) return Response.json({ erreur: "La clé du serveur manque ou n'est pas la bonne." }, { status: 503 });
     // D'abord, les repreneurs dont la date de retour est venue : ils repassent dans la liste « à préparer », et comptent de nouveau comme des pistes.
     const reveilles = await reveillerPistes(cle).catch(() => []);
-    const tous = (await lireACompleter(cle)) ?? [];
+    // La date de signature vient du tour du chef d'orchestre : elle borne la recherche à la durée du mandat.
+    const signatures = new Map(((await lireOrchestre(cle).catch(() => null)) ?? []).map((d) => [d.id, d.signe_le]));
+    const tous = ((await lireACompleter(cle)) ?? []).map((d) => ({ ...d, signe_le: signatures.get(d.id) ?? null }));
     const vise = url.searchParams.get("d");
-    const liste = vise ? tous.filter((d) => d.id === vise && d.qualite === "validee") : aCompleter(tous);
+    // Un dossier visé à la main est complété même au-dessus du plancher, mais jamais une société vendue ni un mandat échu.
+    const liste = vise ? tous.filter((d) => d.id === vise && d.qualite === "validee" && !vendu(d) && !mandatEchu(d)) : aCompleter(tous);
     const resultats = [];
     for (const d of liste.slice(0, DOSSIERS_PAR_TOUR)) resultats.push(await completer(cle, d, vise ? 5 : combienAjouter(d)));
     return Response.json({ reveilles, dossiers: tous.length, sous_le_plancher: aCompleter(tous).length, completes: resultats });

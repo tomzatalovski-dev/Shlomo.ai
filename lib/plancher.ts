@@ -5,6 +5,8 @@
  * Quand il en manque, la recherche est relancée pour ce dossier et les nouveaux repreneurs s'ajoutent à sa liste.
  * Rien n'est envoyé ici : les nouveaux repreneurs passent par la même préparation et la même relecture que les premiers.
  */
+import { mandatEchu, vendu } from "./orchestre";
+
 export const PLANCHER = 5;
 /** Au plus, ce qu'un tour ajoute à un dossier : assez pour remonter au plancher avec de la marge, pas au point de noyer la relecture. */
 export const AJOUT_MAXIMAL = 5;
@@ -24,6 +26,9 @@ export type DossierACompleter = {
   /** Dernier ajout fait par la recherche continue, pour ne pas relancer le même dossier deux fois de suite. */
   dernier_ajout?: string | null;
   presentations: PisteLue[];
+  /** Signature et échéance du mandat (lues à part) : au-delà de l'échéance, plus de recherche. */
+  signe_le?: string | null;
+  echeance?: string | null;
 };
 
 const FINS = new Set(["sans_suite", "conclu"]);
@@ -50,7 +55,8 @@ const JOUR = 86_400_000;
  */
 export function aCompleter(dossiers: DossierACompleter[], maintenant = new Date()): DossierACompleter[] {
   return dossiers
-    .filter((d) => d.qualite === "validee" && combienAjouter(d) > 0)
+    // Une société vendue, ou un mandat arrivé à échéance, ne fait plus chercher personne.
+    .filter((d) => d.qualite === "validee" && !vendu(d) && !mandatEchu(d, maintenant) && combienAjouter(d) > 0)
     .filter((d) => !d.dernier_ajout || maintenant.getTime() - new Date(d.dernier_ajout).getTime() >= JOUR)
     .sort((a, b) => pistesVivantes(a) - pistesVivantes(b) || (a.dernier_ajout ?? "").localeCompare(b.dernier_ajout ?? ""));
 }
