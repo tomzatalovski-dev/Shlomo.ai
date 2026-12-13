@@ -3,6 +3,7 @@ export function Pied() {
   return (
     <nav className="liens-pied" aria-label="Legal information">
       <a href="/a-propos">About us</a>
+      <a href="/brokers">For brokers</a>
       <a href="/mentions-legales">Legal notice</a>
       <a href="/confidentialite">Privacy</a>
       <a href="/conditions">Terms of use</a>
@@ -14,8 +15,8 @@ export function Pied() {
 /** Cadre commun aux pages légales. Tant que l'avocat ne les a pas validées, elles s'affichent comme des projets. */
 export function PageLegale({ titre, chapeau, children }: { titre: string; chapeau: string; children: React.ReactNode }) {
   return (
-    <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+    <div className="page blanc">
+      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>

@@ -9,12 +9,12 @@ import { dateHeureUK as date, direCreneau, livres, poids } from "@/lib/creneaux"
 
 export const dynamic = "force-dynamic";
 // L'adresse contient le jeton propre à ce repreneur : ni indexation, ni fuite vers d'autres sites.
-export const metadata: Metadata = { title: "A business to acquire — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "A business to acquire — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 const ARTICLES = [
-  { titre: "Purpose", texte: "Shlomo.ai gives you information about a business for sale, starting with its name, so that you can consider acquiring it. The information is to be used for nothing else." },
+  { titre: "Purpose", texte: "Shlomo AI gives you information about a business for sale, starting with its name, so that you can consider acquiring it. The information is to be used for nothing else." },
   { titre: "Confidentiality", texte: "You tell no one that this business is for sale, and share none of the information you receive, except with your advisers, who are bound by the same duty. This undertaking lasts two years." },
-  { titre: "No direct contact", texte: "You do not contact the seller, its employees, its customers or its suppliers about the sale other than through Shlomo.ai." },
+  { titre: "No direct contact", texte: "You do not contact the seller, its employees, its customers or its suppliers about the sale other than through Shlomo AI." },
   { titre: "If you do not proceed", texte: "You destroy the documents you received and do not use the information against the business, in particular to approach its customers or recruit its employees." },
 ];
 
@@ -30,7 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
 
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           {!a ? (
@@ -65,7 +65,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
                   )}
                   {brief.comparables && <section><h3>What comparable businesses sold for</h3><p className="mention">{brief.comparables}</p></section>}
                   <p className="mention">
-                    Shlomo.ai acts for the seller. Figures come from accounts filed at Companies House and are rounded; the reasons are an analysis written by an artificial intelligence from public sources, not investment advice.
+                    Shlomo AI acts for the seller. Figures come from accounts filed at Companies House and are rounded; the reasons are an analysis written by an artificial intelligence from public sources, not investment advice.
                     {a.accord ? "" : " The name of the business is shared with you once you have signed the agreement below and the seller has given the go-ahead."}
                   </p>
                 </div>
@@ -139,7 +139,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
                 </header>
                 <div className="parties">
                   <div><span>The buyer</span><b>{a.repreneur}</b><small>{a.accord ? [a.accord.signataire, a.accord.qualite].filter(Boolean).join(", ") : "Represented by the signatory"}</small></div>
-                  <div><span>On behalf of the seller</span><b>Shlomo.ai</b><small>{a.cedant ? a.cedant.nom : "Named once you have signed and the seller agrees"}</small></div>
+                  <div><span>On behalf of the seller</span><b>Shlomo AI</b><small>{a.cedant ? a.cedant.nom : "Named once you have signed and the seller agrees"}</small></div>
                 </div>
                 <ol className="articles">
                   {ARTICLES.map((x, i) => (

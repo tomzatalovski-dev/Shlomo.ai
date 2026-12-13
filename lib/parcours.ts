@@ -45,7 +45,7 @@ export function phraseEtat(suivi: Suivi): string {
 /** Ce qui va se passer ensuite, dit sans promesse de date que rien ne garantit. */
 export function prochaineEtape(suivi: Suivi): string {
   const actifs = suivi.presentations.filter((p) => !horsCourse(p));
-  if (!suivi.mandat?.autorisation_approche) return "Your engagement does not authorise any approach.";
+  if (!suivi.mandat?.autorisation_approche) return "Your mandate does not authorise any approach.";
   if (suivi.qualite === "refusee") return "We could not confirm that you are a director of this company: please write to us.";
   if (suivi.qualite !== "validee") {
     // Passé le délai promis, on ne répète pas « dans les 24 heures » : on dit que c'est en cours, et comment nous joindre.

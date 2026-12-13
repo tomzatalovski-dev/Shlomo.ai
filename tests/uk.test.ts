@@ -96,3 +96,19 @@ describe("registre britannique", () => {
     expect(lireEvenement({ category: "mortgage", type: "MR01", date: "2019-01-01" })?.genre).toBe("garantie");
   });
 });
+
+import { lire as lireRegistre } from "@/lib/uk/registre";
+import { afterEach as apres, vi as vi429 } from "vitest";
+describe("registre saturé (429)", () => {
+  apres(() => { vi429.unstubAllGlobals(); vi429.unstubAllEnvs(); });
+  it("patiente et relit au lieu d'abandonner, puis abandonne si le registre reste saturé", async () => {
+    vi429.stubEnv("COMPANIES_HOUSE_API_KEY", "cle-de-test");
+    let n = 0;
+    vi429.stubGlobal("fetch", vi429.fn(async () => (++n < 3 ? new Response("", { status: 429 }) : new Response(JSON.stringify({ ok: 1 }), { status: 200 }))));
+    const attentes: number[] = [];
+    expect(await lireRegistre<{ ok: number }>("/company/01466709", 8000, async (ms) => void attentes.push(ms))).toEqual({ ok: 1 });
+    expect(attentes).toEqual([1500, 4000]);
+    n = -10;
+    await expect(lireRegistre("/company/01466709", 8000, async () => {})).rejects.toThrow(/429/);
+  });
+});

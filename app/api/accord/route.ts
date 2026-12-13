@@ -2,6 +2,7 @@ import { BaseIndisponible, choisirCreneau, deposerOffre, jetonValide, signerAcco
 import { creneauValide, direCreneau } from "@/lib/creneaux";
 import { prevenirVendeur } from "@/lib/courriel";
 import { adresseDe, tropDappels } from "@/lib/limite";
+import { origineSure } from "@/lib/origine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export async function POST(requete: Request) {
   const c = (await requete.json().catch(() => null)) as Record<string, unknown> | null;
   const jeton = texte(c?.jeton, 40);
   if (!jetonValide(jeton)) return refus("This link is incomplete.");
-  const origine = new URL(requete.url).origin;
+  const origine = origineSure(requete);
   try {
     if (c?.action === "creneau") {
       if (!creneauValide(c.creneau)) return refus("Unknown time slot.");

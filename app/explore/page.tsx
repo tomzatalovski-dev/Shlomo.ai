@@ -10,6 +10,7 @@ import { Compteur, attendre, euros, useFile } from "@/app/composants/scene";
 import { Paiement } from "./Paiement";
 import { Garder } from "@/app/composants/Garder";
 import { BoutonRapport, Rapport, imprimerRapport } from "./Rapport";
+import { optionEquipe } from "@/lib/equipe";
 import { MULTIPLE_BAS, MULTIPLE_HAUT, estimer, estimerAvecBenefice, lireMontant, valeurComptable } from "@/lib/estimation";
 
 /**
@@ -426,7 +427,7 @@ function Explore() {
   return (
     <div className="page explore">
       <header className="haut">
-        <a className="logo" href="/">Shlomo.ai</a>
+        <a className="logo" href="/">Shlomo<span> AI</span></a>
         {societe?.nom && <span className="repere">{societe.nom}</span>}
       </header>
 
@@ -477,7 +478,7 @@ function Explore() {
                 </div>
                 <div className="chiffres">
                   {tuile(1, "Incorporated", societe.anneeCreation ?? "Not published")}
-                  {tuile(2, annonce ? "Team, from your website" : "Size, from your accounts", annonce ? `About ${annonce}` : (societe.effectif ?? "Not published").replace(/\s*employees?$/, ""))}
+                  {tuile(2, annonce ? "Team, from your website" : "Employees, from your accounts", annonce ? `About ${annonce}` : (societe.effectif ?? "Not published").replace(/\s*employees?$/, ""))}
                   {dernier?.chiffreAffaires !== undefined
                     ? tuile(3, `Turnover ${dernier.annee}`, <Compteur valeur={dernier.chiffreAffaires} format={euros} />)
                     : tuile(3, `Net assets${dernier ? ` ${dernier.annee}` : ""}`, dernier?.actifNet !== undefined ? <Compteur valeur={dernier.actifNet} format={euros} /> : "Not published")}
@@ -632,6 +633,18 @@ function Explore() {
           )}
 
           {erreur && <div className="carte-x"><p className="texte-x">{erreur}</p><div className="actions"><button className="lien" type="button" onClick={() => window.location.reload()}>Try again</button><a className="lien" href="/">Back to the home page</a></div></div>}
+          {liste && n > 0 && societe && fini && (() => {
+            // Vendre à son équipe : une option que le dirigeant ouvre lui-même, Shlomo ne contacte jamais l'équipe.
+            const equipe = optionEquipe(societe, annonce);
+            return equipe && (
+              <div className="carte-x apparait equipe-x">
+                <b>{equipe.titre}</b>
+                <p className="gris-x">{equipe.intro}</p>
+                <dl>{equipe.voies.map((v) => <div key={v.nom}><dt>{v.nom}</dt><dd>{v.texte}</dd></div>)}</dl>
+                <p className="gris-x">{equipe.role}</p>
+              </div>
+            );
+          })()}
           {liste && n > 0 && societe && fini && (
             <div className="carte-x apparait rapport-offre">
               <div>
@@ -651,7 +664,7 @@ function Explore() {
 
       {liste && n > 0 && (
         <div className="collant-x">
-          <button type="button" className="bouton" onClick={() => setPaiement(true)}>Unlock my {n} buyer{n > 1 ? "s" : ""}<span className="collant-x-suite"> · free until the sale</span></button>
+          <button type="button" className="bouton" onClick={() => setPaiement(true)}>Unlock my {n} buyer{n > 1 ? "s" : ""}<span className="collant-x-suite"> · free</span></button>
         </div>
       )}
 
@@ -662,6 +675,7 @@ function Explore() {
           decideurs={nbDecideurs}
           approche={Boolean(apercu)}
           rachats={Object.values(indices).filter((g) => g.includes("rachat") && !g.includes("alerte")).length}
+          apercu={liste.slice(0, 3).map((r) => ({ rang: r.rang, titre: bilans[r.rang]?.titre ?? r.raison, detail: r.details[0], score: r.score, decideur: decideurs[r.rang] }))}
           mandat={{ metiers: JSON.stringify(metier?.liste.map(({ code, libelle, lien }) => ({ code, libelle, lien })) ?? []), site: site?.domaine ?? "", taille: annonce ? String(annonce) : "" }}
           fermer={() => setPaiement(false)}
           rapport={fini ? () => imprimerRapport(societe.nom) : undefined}

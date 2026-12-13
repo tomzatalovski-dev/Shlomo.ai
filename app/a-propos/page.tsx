@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Pied } from "../composants/Pied";
 
-export const metadata: Metadata = { title: "About us — Shlomo.ai" };
+export const metadata: Metadata = { title: "About us — Shlomo AI" };
 
 export default function Page() {
   return (
-    <div className="page epure">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+    <div className="page epure blanc">
+      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>
@@ -28,11 +28,11 @@ export default function Page() {
               <p>Nothing goes to a buyer without your agreement, and every message is reviewed by a person before it is sent.</p>
               <p>Your name is only given to a buyer who has signed a non-disclosure agreement, and only if you say yes.</p>
               <p>Every fact shown links to its source and has been checked against the page it comes from. When a piece of information is not public, we say so instead of estimating it.</p>
-              <p>You pay nothing until the sale has completed.</p>
+              <p>Shlomo takes no commission on your sale: the broker who completes it pays us.</p>
             </section>
             <section>
               <h2>Where we are</h2>
-              <p>The service is in a trial phase. Mandates and agreements signed on this site do not yet have legal effect: the final mandate is being drafted with a solicitor.</p>
+              <p>The service is in a trial phase. Mandates and agreements signed on this site do not yet have legal effect: the final mandate is still being written.</p>
             </section>
           </article>
           <Pied />

@@ -49,6 +49,20 @@ export function Recherche() {
     return () => clearInterval(horloge);
   }, [valeur]);
 
+  // Les boutons « Find my buyers » plus bas mènent ici (#q) : le curseur se pose dans le champ, prêt à taper.
+  useEffect(() => {
+    const viser = (e: MouseEvent) => {
+      const lien = (e.target as HTMLElement | null)?.closest?.('a[href="#q"]');
+      if (!lien) return;
+      e.preventDefault();
+      const champ = document.getElementById("q") as HTMLInputElement | null;
+      champ?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+      champ?.focus({ preventScroll: true });
+    };
+    document.addEventListener("click", viser);
+    return () => document.removeEventListener("click", viser);
+  }, []);
+
   return (
     <>
       <form className={envoi ? "invite envoi" : "invite"} action="/explore" method="get" onSubmit={() => setEnvoi(true)}>

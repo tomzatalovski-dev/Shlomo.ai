@@ -2,6 +2,7 @@ import { liensParCourriel } from "@/lib/base";
 import { courrielActif, envoyer } from "@/lib/courriel";
 import { COURRIEL } from "@/lib/qualite";
 import { adresseDe, tropDappels } from "@/lib/limite";
+import { origineSure } from "@/lib/origine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export async function POST(requete: Request) {
   if (!courrielActif() || !process.env.CLE_SERVEUR) return Response.json({ erreur: "Email sending is not switched on yet. Write to us to get your link back." }, { status: 503 });
   try {
     const liens = (await liensParCourriel(process.env.CLE_SERVEUR, courriel)) ?? [];
-    const origine = new URL(requete.url).origin;
+    const origine = origineSure(requete);
     if (liens.length) await envoyer(courriel, "Your Shlomo dashboard link", `Hello,\n\nHere ${liens.length > 1 ? "are your dashboard links" : "is your dashboard link"}:\n${liens.map((l) => `${l.nom}: ${origine}/suivi?d=${l.jeton}`).join("\n")}\n\nIf you did not ask for this, ignore this message.`);
   } catch {}
   return Response.json({ fait: true });

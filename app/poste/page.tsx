@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { lireActes, lireCriteresAcheteurs, lireTransmissions, lireEnvois, lireOrchestre, lirePoste, lireProspects, lirePosteDossier, type Acte, type RepreneurPoste, type StatutPresentation } from "@/lib/base";
+import { lirePreparationPoste, lireActes, lireCriteresAcheteurs, lireCourtiers, lireTransmissions, lireEnvois, lireOrchestre, lirePoste, lireProspects, lirePosteDossier, type Acte, type RepreneurPoste, type StatutPresentation } from "@/lib/base";
 import { decider, direAFaire } from "@/lib/orchestre";
 import { envoiReel, equipe } from "@/lib/envoi";
 import Envoi from "./Envoi";
@@ -14,7 +14,7 @@ import Fil from "./Fil";
 import Courtier from "./Courtier";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Poste de négociation — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Poste de négociation — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" });
 const ORDRE = new Map<StatutPresentation, number>(ETAPES.map(([s], i) => [s, i]));
@@ -52,7 +52,7 @@ function direActe(a: Acte): string {
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo.ai</a></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
       <div className="corps seul banc"><main className="resultat">{children}</main></div>
     </div>
   );
@@ -78,6 +78,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
     const ailleurs = memeSignataireAilleurs(d.signataire ?? "", d.siren, (liste ?? []).filter((x) => !x.essai));
     const envois = (await lireEnvois(code, choisi).catch(() => null)) ?? {};
     const transmissions = await lireTransmissions(code, d.id).catch(() => null);
+    const autorisations = (await lirePreparationPoste(code, d.id).catch(() => null))?.autorisations ?? null;
     // Ce que le chef d'orchestre demande aujourd'hui pour ce dossier.
     const tous = process.env.CLE_SERVEUR ? await lireOrchestre(process.env.CLE_SERVEUR).catch(() => null) : null;
     const aFaire = decider((tous ?? []).filter((x) => x.id === d.id));
@@ -93,12 +94,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
           <div className="actions">
             <a className="lien" href={`/suivi?d=${d.jeton}`} target="_blank" rel="noreferrer">Suivi vu par le vendeur</a>
             <a className="lien" href={`/fiche?f=${d.jeton_fiche}`} target="_blank" rel="noreferrer">Présentation anonyme</a>
+            <a className="lien" href={`/poste/dossier-courtier?c=${code}&d=${d.id}`} target="_blank" rel="noreferrer">Dossier courtier</a>
             <a className="lien" href={`/poste/preuves?c=${code}&d=${d.id}`} target="_blank" rel="noreferrer">Dossier de transmission (preuves)</a>
             <Essai code={code} dossier={d.id} essai={essai} />
           </div>
         </div>
 
-        <Courtier code={code} dossier={d.id} transmissions={transmissions} />
+        <Courtier code={code} dossier={d.id} transmissions={transmissions} autorisations={autorisations} />
 
         <div className={qualite === "validee" ? "carte" : "carte decider"}>
           <p className="message">
@@ -202,6 +204,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const dossiers = await lirePoste(code).catch(() => null);
   const prospects = (await lireProspects(code).catch(() => null)) ?? [];
   const criteres = (await lireCriteresAcheteurs(code).catch(() => null)) ?? [];
+  const courtiers = (await lireCourtiers(code).catch(() => null)) ?? [];
   if (!dossiers) return <Cadre><h1>Accès refusé.</h1><p className="sous">Cette page demande le code de pilotage.</p></Cadre>;
   const aFaireTous = decider((process.env.CLE_SERVEUR ? await lireOrchestre(process.env.CLE_SERVEUR).catch(() => null) : null) ?? []);
 
@@ -262,6 +265,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
             {criteres.map((x) => (
               <div key={x.id} className="ligne">
                 <span className="quoi"><b style={{ fontWeight: 500 }}>{x.nom ?? "Repreneur"} : {x.metiers}</b><small>{[x.zones, x.taille, x.note, jour(x.cree_le)].filter(Boolean).join(" · ")}</small></span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {courtiers.length > 0 && (
+        <div className="carte">
+          <p className="source">Courtiers partenaires · demandes reçues depuis la page /brokers (à rappeler à la main)</p>
+          <div>
+            {courtiers.map((x) => (
+              <div key={x.id} className="ligne">
+                <span className="quoi"><b style={{ fontWeight: 500 }}>{x.cabinet} : {x.nom}</b><small>{[x.courriel, x.telephone, x.zones, x.dossiers, x.note, jour(x.cree_le)].filter(Boolean).join(" · ")}</small></span>
               </div>
             ))}
           </div>

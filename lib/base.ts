@@ -70,6 +70,11 @@ export type Presentation = {
   revelation?: "autorisee" | "refusee" | null;
   accord?: AccordSigne | null;
   rendez_vous?: string | null;
+  /** Méthode Shlomo : raison d'un refus, date de retour prévue, date du premier contact gardée quand Shlomo y revient. */
+  raison_refus?: string | null;
+  retour_le?: string | null;
+  deja_contacte_le?: string | null;
+  statut_le?: string | null;
   offres?: Offre[];
 };
 
@@ -90,7 +95,7 @@ export type Suivi = {
   societe: { siren: string; nom: string };
   jeton_fiche?: string;
   presentation?: string | null;
-  fiche?: { ville?: string | null; effectif?: string | null; codeActivite?: string | null; site?: string | null; activite?: string | null; anneeCreation?: number | null; region?: string | null } | null;
+  fiche?: { ville?: string | null; effectif?: string | null; codeActivite?: string | null; site?: string | null; activite?: string | null; anneeCreation?: number | null; region?: string | null; examinees?: number | null } | null;
   mandat: { signataire: string; signe_le: string; autorisation_approche: boolean; version: string; numero?: number; echeance?: string } | null;
   presentations: Presentation[];
   evenements: { texte: string; cree_le: string }[];
@@ -389,6 +394,29 @@ export async function noterConsommation(etape: "fiche" | "repreneurs" | "atelier
   } catch {}
 }
 
+/**
+ * Mémoire des recherches web : ce qu'une recherche a trouvé sur une société est gardé, puis relu au lieu de relancer la recherche.
+ * Une recherche coûte un centime de dollar ; une même société revient souvent (analyse, puis atelier après le mandat, puis d'autres vendeurs du même métier).
+ * Ne lève jamais d'erreur : sans base ou sans la fonction, la recherche est simplement relancée.
+ */
+export async function lireMemoWeb<T>(genre: string, cle: string, jours = 30): Promise<T | null> {
+  const serveur = process.env.CLE_SERVEUR;
+  if (!serveur) return null;
+  try {
+    return await appeler<T | null>("lire_memo_web", { p_cle_serveur: serveur, p_genre: genre, p_cle: cle, p_jours: jours }, 4_000);
+  } catch {
+    return null;
+  }
+}
+
+export async function garderMemoWeb(genre: string, cle: string, valeur: unknown): Promise<void> {
+  const serveur = process.env.CLE_SERVEUR;
+  if (!serveur) return;
+  try {
+    await appeler<boolean>("garder_memo_web", { p_cle_serveur: serveur, p_genre: genre, p_cle: cle, p_valeur: valeur }, 4_000);
+  } catch {}
+}
+
 export type Consommation = { passages: number; appels: number; entree: number; sortie: number; recherches: number; duree_s: number; duree_max_s: number };
 
 /** Moyennes par étape sur la période. Null si le code de pilotage est faux. */
@@ -491,8 +519,15 @@ export async function lireEnvois(code: string, dossier: string): Promise<Record<
 export type RepreneurOrchestre = {
   siren: string; nom: string; statut: StatutPresentation; statut_le?: string | null; canal?: string | null; relances: number; a_courriel: boolean; courriel?: string | null;
   code_court: string; decideur?: string | null; pret: boolean; accord: boolean; revelation?: string | null; a_relire: number; offre_acceptee?: boolean; premier_le?: string | null;
+  /** Ajoutés par le tour du matin à partir du dossier complet (lire_dossier_serveur), pour suivre une conversation engagée. */
+  conversation?: ConversationLue;
+  acceptee_le?: string | null;
+  /** Date de la plus ancienne offre de ce repreneur qui attend encore la réponse du cédant. */
+  offre_en_attente_le?: string | null;
 };
-export type DossierOrchestre = { id: string; nom: string; essai: boolean; qualite?: "a_verifier" | "validee" | "refusee"; signe_le: string; presentations: RepreneurOrchestre[] };
+/** Où en est la conversation : qui a écrit en dernier, quand, et combien de nos messages sont restés sans réponse depuis son dernier mot. */
+export type ConversationLue = { dernier_de: "shlomo" | "repreneur" | null; dernier_le: string | null; dernier_texte?: string | null; nos_messages_sans_reponse: number };
+export type DossierOrchestre = { id: string; nom: string; essai: boolean; qualite?: "a_verifier" | "validee" | "refusee"; signe_le: string; echeance?: string | null; presentations: RepreneurOrchestre[] };
 
 /** Tous les dossiers dont l'approche est autorisée, lus avec la clé du serveur. */
 export async function lireOrchestre(cle: string): Promise<DossierOrchestre[] | null> {
@@ -592,4 +627,135 @@ export async function changerStatutTransmission(code: string, id: number, statut
 export async function lireTransmissions(code: string, dossier: string | null): Promise<Transmission[] | null> {
   if (!jetonValide(code) || (dossier !== null && !jetonValide(dossier))) return null;
   return appeler<Transmission[] | null>("lire_transmissions", { p_code: code, p_dossier: dossier });
+}
+
+/** Un courtier britannique demande, depuis /brokers, à recevoir des dossiers de Shlomo (modèle apporteur d'affaires). */
+export type DemandeCourtier = { cabinet: string; nom: string; courriel: string; telephone: string; zones: string; dossiers: string; note: string };
+
+export async function noterCourtier(d: DemandeCourtier): Promise<boolean> {
+  return appeler<boolean>("noter_courtier", { p_cabinet: d.cabinet, p_nom: d.nom, p_courriel: d.courriel, p_telephone: d.telephone, p_zones: d.zones, p_dossiers: d.dossiers, p_note: d.note });
+}
+
+export type CourtierInteresse = { id: number; cabinet: string; nom: string; courriel: string; telephone: string | null; zones: string | null; dossiers: string | null; note: string | null; cree_le: string };
+
+export async function lireCourtiers(code: string): Promise<CourtierInteresse[] | null> {
+  if (!jetonValide(code)) return null;
+  return appeler<CourtierInteresse[] | null>("lire_courtiers", { p_code: code });
+}
+
+/** Méthode Shlomo, plancher de pistes : les dossiers dont l'approche est autorisée, avec tout ce qui a déjà été présenté. Clé du serveur. */
+export async function lireACompleter(cle: string): Promise<import("./plancher").DossierACompleter[] | null> {
+  return appeler<import("./plancher").DossierACompleter[] | null>("lire_a_completer", { p_cle: cle });
+}
+
+/** Ajoute des repreneurs trouvés par la recherche continue, avec une ligne au fil du vendeur. Rend le nombre ajouté. */
+export async function ajouterRepreneurs(cle: string, dossier: string, repreneurs: unknown[], texte: string): Promise<number | null> {
+  if (!jetonValide(dossier)) return null;
+  return appeler<number | null>("ajouter_repreneurs", { p_cle: cle, p_dossier: dossier, p_repreneurs: repreneurs, p_texte: texte });
+}
+
+/** Dossier courtier : réponses du dirigeant et autorisations de remise à un courtier nommé (migration du 9 déc. 2026). */
+export async function lirePreparation(jeton: string): Promise<import("./dossier-courtier").PreparationLue | null> {
+  if (!jetonValide(jeton)) return null;
+  return appeler<import("./dossier-courtier").PreparationLue | null>("lire_preparation", { p_jeton: jeton });
+}
+
+export async function lirePreparationPoste(code: string, dossier: string): Promise<import("./dossier-courtier").PreparationLue | null> {
+  if (!jetonValide(code) || !jetonValide(dossier)) return null;
+  return appeler<import("./dossier-courtier").PreparationLue | null>("lire_preparation_poste", { p_code: code, p_dossier: dossier });
+}
+
+export async function enregistrerPreparation(jeton: string, reponses: import("./dossier-courtier").Preparation): Promise<boolean> {
+  if (!jetonValide(jeton)) return false;
+  return appeler<boolean>("enregistrer_preparation", { p_jeton: jeton, p_reponses: reponses });
+}
+
+export async function proposerCourtier(code: string, dossier: string, courtier: string): Promise<number | null> {
+  if (!jetonValide(code) || !jetonValide(dossier)) return null;
+  return appeler<number | null>("proposer_courtier", { p_code: code, p_dossier: dossier, p_courtier: courtier });
+}
+
+export async function repondreCourtier(jeton: string, id: number, signataire: string, accord: boolean): Promise<boolean> {
+  if (!jetonValide(jeton) || !Number.isInteger(id)) return false;
+  return appeler<boolean>("repondre_courtier", { p_jeton: jeton, p_id: id, p_signataire: signataire, p_accord: accord });
+}
+
+/** Méthode Shlomo, brique 2 : la raison d'un refus et la date de retour (« pas maintenant »). Clé du serveur. */
+export async function noterRefus(cle: string, dossier: string, siren: string, r: import("./refus").Refus): Promise<boolean> {
+  if (!jetonValide(dossier) || !SIREN.test(siren)) return false;
+  return Boolean(await appeler<boolean | null>("noter_refus", { p_cle: cle, p_dossier: dossier, p_siren: siren, p_raison: r.raison, p_retour: r.retour, p_envie: r.envie }));
+}
+
+/** Remet dans la liste « à préparer » les repreneurs dont la date de retour est venue (et les silences de plus de 90 jours, une fois). */
+export async function reveillerPistes(cle: string): Promise<{ dossier: string; siren: string; nom: string }[]> {
+  return (await appeler<{ dossier: string; siren: string; nom: string }[] | null>("reveiller_pistes", { p_cle: cle })) ?? [];
+}
+
+/** Méthode Shlomo, brique 3 : les dossiers à qui écrire le journal de la semaine (signataire vérifié, approche autorisée). Clé du serveur. */
+export async function lireDossiersChasse(cle: string): Promise<{ jeton: string; nom: string; courriel: string | null; essai: boolean }[]> {
+  return (await appeler<{ jeton: string; nom: string; courriel: string | null; essai: boolean }[] | null>("lire_dossiers_chasse", { p_cle: cle })) ?? [];
+}
+
+// ——— Mémoire de Shlomo (lib/memoire.ts) ———
+/** Ce que Shlomo sait de ces sociétés, d'un dossier à l'autre. Clé du serveur. Les essais ne sont lus que si `essais`. */
+export async function lireMemoire(cle: string, sirens: string[], essais: boolean): Promise<Record<string, import("./memoire").Memoire> | null> {
+  const propres = [...new Set(sirens.filter((s) => SIREN.test(s)))].slice(0, 400);
+  if (propres.length === 0) return {};
+  return appeler("lire_memoire", { p_cle: cle, p_sirens: propres, p_essais: essais }, 6_000);
+}
+
+/** Les repreneurs qui ont dit oui, ou dit ce qu'ils cherchent, sur un dossier : proposés d'office aux dossiers qui leur ressemblent. */
+export async function lireChauds(cle: string, essais: boolean): Promise<import("./memoire").Chaud[] | null> {
+  return appeler("lire_chauds", { p_cle: cle, p_essais: essais }, 6_000);
+}
+
+/** Les repreneurs réellement contactés sur des dossiers réels, et ce qu'ils sont devenus : la matière de l'apprentissage. */
+export async function lireIssues(cle: string): Promise<import("./memoire").Issue[] | null> {
+  return appeler("lire_issues", { p_cle: cle }, 6_000);
+}
+
+export type LigneMemoire = {
+  siren: string; nom: string; ville: string | null; dossiers: number; dossiers_reels: number; meilleur: string; dernier: string; oppose: boolean; essai: boolean;
+  lecon: { motif: import("./memoire").Motif | null; revenir_le: string | null; resume: string | null; le: string; essai: boolean } | null; cherche: string | null;
+  /** Dernière raison de refus notée sur un dossier (lib/refus.ts), et la date de retour la plus lointaine. */
+  raison: string | null; retour_le: string | null;
+};
+export type VueMemoire = {
+  repreneurs: LigneMemoire[];
+  vendeurs: { siren: string; nom: string; statut: string; le: string; essai: boolean }[];
+  courtiers: { nom: string; transmis: number; acceptes: number; conclus: number; dernier: string }[];
+};
+export type FicheMemoire = {
+  siren: string; nom: string | null; oppose: boolean;
+  passages: { dossier: string; dossier_nom: string; essai: boolean; rang: number; score: number | null; statut: string; le: string; presente_le: string; exclu: boolean; raison: string | null; raison_refus: string | null; retour_le: string | null; envie: string | null; reponses: { le: string; classement: string; resume: string | null }[]; envois: number }[];
+  lecons: { id: number; le: string; classement: string | null; motif: import("./memoire").Motif | null; revenir_le: string | null; cherche: string | null; resume: string | null; essai: boolean; source: string; garder_jusqu_au: string }[];
+  envies: { le: string; metiers: string; zones: string | null; taille: string | null; note: string | null }[];
+  vendeur: { dossiers: number; mandat: boolean } | null;
+};
+
+export async function lireMemoirePilotage(code: string): Promise<VueMemoire | null> {
+  if (!jetonValide(code)) return null;
+  return appeler("lire_memoire_pilotage", { p_code: code });
+}
+
+export async function lireFicheMemoire(code: string, siren: string): Promise<FicheMemoire | null> {
+  if (!jetonValide(code) || !SIREN.test(siren)) return null;
+  return appeler("lire_fiche_memoire", { p_code: code, p_siren: siren });
+}
+
+/** Un fondateur note une leçon apprise hors courriel (appel, rencontre). */
+export async function noterLecon(code: string, siren: string, l: { motif: string | null; revenirLe: string | null; cherche: string; resume: string }): Promise<number | null> {
+  if (!jetonValide(code) || !SIREN.test(siren)) return null;
+  return appeler("noter_lecon", { p_code: code, p_siren: siren, p_motif: l.motif, p_revenir_le: l.revenirLe, p_cherche: l.cherche, p_resume: l.resume });
+}
+
+/** Droit à l'effacement : tout ce que Shlomo a retenu d'une société et de son décideur. `opposer` la garde sur la liste « ne plus écrire ». */
+export async function oublierSociete(code: string, siren: string, opposer: boolean): Promise<number | null> {
+  if (!jetonValide(code) || !SIREN.test(siren)) return null;
+  return appeler("oublier_societe", { p_code: code, p_siren: siren, p_opposer: opposer });
+}
+
+/** Durée de conservation : efface les leçons arrivées à leur terme (24 mois). */
+export async function purgerMemoire(cle: string): Promise<number | null> {
+  return appeler("purger_memoire", { p_cle: cle });
 }

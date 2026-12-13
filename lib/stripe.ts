@@ -1,6 +1,6 @@
 /**
  * Empreinte de carte par Stripe, sans prélèvement : la carte confirme le sérieux du vendeur, comme chez Explee.
- * Rien n'est jamais débité ici. Les honoraires (5 % à la vente) se facturent à part, une fois la vente conclue.
+ * Rien n'est jamais débité ici. Le vendeur ne paie rien à Shlomo (décision du 9 déc. 2026) : Shlomo est payé par le courtier qui conclut.
  * Sans clés Stripe, le parcours signe le mandat sans carte.
  */
 

@@ -13,7 +13,19 @@ const MODELE = process.env.ANTHROPIC_MODEL ?? "claude-haiku-5-5";
  * Vingt fois plus cher que le modèle courant, donc réservé à ces trois usages.
  */
 const MODELE_FIN = process.env.ANTHROPIC_MODEL_FIN ?? "claude-sonnet-5-5";
-export const modeles = () => ({ courant: MODELE, fin: MODELE_FIN });
+export const modeles = () => ({ courant: MODELE, fin: MODELE_FIN, effortFin: EFFORT_FIN });
+
+/**
+ * Profondeur de réflexion demandée au modèle (paramètre `effort` de l'API Claude).
+ * La réflexion est facturée comme du texte écrit : c'est le premier poste de dépense du modèle fin.
+ * « low » pour lire et extraire (un nom, une recherche de faits), « medium » pour écrire un message ou une fiche.
+ */
+export type Effort = "low" | "medium" | "high";
+/**
+ * Le modèle fin réfléchit par défaut au niveau « high ». Pour un message de cinq phrases tiré de faits déjà triés,
+ * « medium » suffit et coûte bien moins. Réglable sans toucher au code.
+ */
+const EFFORT_FIN: Effort = (["low", "medium", "high"] as const).find((e) => e === process.env.ANTHROPIC_EFFORT_FIN) ?? "medium";
 
 /** Appelle le modèle et inscrit ce que la réponse a consommé dans le relevé en cours. `poids` : prix de ce modèle rapporté au modèle courant. */
 async function interroger(init: RequestInit, poids = 1): Promise<Response> {
@@ -105,7 +117,7 @@ export function sansAveu(description: string): string {
 }
 
 /** Demande un texte libre au modèle. Renvoie null sans clé. Lève une erreur si le modèle ne répond pas. */
-export async function ecrire(consigne: string, contenu: string, maximum = 600, fin = false): Promise<string | null> {
+export async function ecrire(consigne: string, contenu: string, maximum = 600, fin = false, effort?: Effort): Promise<string | null> {
   const cle = process.env.ANTHROPIC_API_KEY;
   if (!cle) return null;
   const appel = (modele: string, soigne: boolean) =>
@@ -121,6 +133,7 @@ export async function ecrire(consigne: string, contenu: string, maximum = 600, f
           // Sur le modèle fin, la consigne est mise en cache : elle est longue et identique d'un appel à l'autre.
           system: soigne ? [{ type: "text", text: consigne, cache_control: { type: "ephemeral" } }] : consigne,
           messages: [{ role: "user", content: contenu }],
+          ...(soigne ? { output_config: { effort: EFFORT_FIN } } : effort ? { output_config: { effort } } : {}),
         }),
       },
       soigne ? POIDS_FIN : 1,
@@ -146,7 +159,7 @@ Reply with a JSON object only: {"nom": "the name, or an empty string if you cann
 
 /** Lit le nom et le code postal de la société sur son site. Renvoie undefined sans clé, ou si le site ne dit rien. */
 export async function lireNom(texteSite: string): Promise<{ nom: string; codePostal?: string } | undefined> {
-  const texte = await ecrire(CONSIGNE_NOM, `<site>${texteSite}</site>`, 120);
+  const texte = await ecrire(CONSIGNE_NOM, `<site>${texteSite}</site>`, 120, false, "low");
   const objet = texte?.match(/\{[\s\S]*\}/);
   if (!objet) return undefined;
   try {
@@ -166,7 +179,7 @@ export type TraceRecherche = { texte: string | null; requetes: string[]; pages: 
  * Demande au modèle une recherche sur le web, puis un texte. Renvoie null sans clé.
  * Les pages lues sont des données extérieures : la consigne doit le dire, et l'appelant vérifie ce qui revient.
  */
-export async function rechercher(consigne: string, contenu: string, recherches = 2): Promise<TraceRecherche | null> {
+export async function rechercher(consigne: string, contenu: string, recherches = 2, effort?: Effort): Promise<TraceRecherche | null> {
   const cle = process.env.ANTHROPIC_API_KEY;
   if (!cle) return null;
   const rep = await interroger({
@@ -179,6 +192,7 @@ export async function rechercher(consigne: string, contenu: string, recherches =
       system: consigne,
       messages: [{ role: "user", content: contenu }],
       tools: [{ type: "web_search_20250305", name: "web_search", max_uses: recherches }],
+      ...(effort ? { output_config: { effort } } : {}),
     }),
   });
   if (!rep.ok) throw new Error(`Modèle d'IA : réponse ${rep.status}`);

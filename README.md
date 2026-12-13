@@ -1,4 +1,6 @@
-# Shlomo.ai
+# Shlomo AI
+
+Site en ligne : https://shlomo.uk (l’ancienne adresse shlomo-ai.vercel.app y renvoie).
 
 Site web qui aide le dirigeant d'une société britannique à trouver un repreneur. Il saisit son site ou son numéro de société (« company number »), et l'agent travaille sous ses yeux. Tout ce que voit un client est en anglais britannique ; le code, ses commentaires et les outils des fondateurs (poste, pilotage) restent en français.
 

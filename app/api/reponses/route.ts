@@ -1,10 +1,11 @@
-import { BaseIndisponible, lireDossierServeur, lireFiche, proposerReponseServeur, recevoirCourriel } from "@/lib/base";
-import { prevenirVendeur } from "@/lib/courriel";
+import { BaseIndisponible, lireDossierServeur, noterRefus, lireFiche, proposerReponseServeur, recevoirCourriel } from "@/lib/base";
+import { prevenirEquipe, prevenirVendeur } from "@/lib/courriel";
 import { iaActive } from "@/lib/ia";
 import { VERSION } from "@/lib/negociation/manuel";
 import { repondre } from "@/lib/negociation/negociateur";
 import { conversation, dossierPour } from "@/lib/negociation/poste";
-import { classer, codeDeReponse, lireCourrielRecu, signatureValide, texteUtile } from "@/lib/reponses";
+import { classer, codeDeReponse, lireCourrielRecu, recuChezNous, signatureValide, texteUtile } from "@/lib/reponses";
+import { origineSure } from "@/lib/origine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,36 +13,52 @@ export const maxDuration = 120;
 
 /**
  * Réception des réponses. Le service d'envoi (Resend) appelle cette adresse à chaque courriel reçu.
- * L'appel est signé : sans la bonne signature, rien n'est lu. Le courriel est lu, classé, puis rangé par la base,
+ * L'appel est signé. Si la signature ne colle pas (secret mal recopié), le courriel n'est cru que s'il existe
+ * dans notre compte Resend, reçu sur notre domaine depuis moins de 3 jours (voir recuChezNous). Le courriel est lu, classé, puis rangé par la base,
  * qui fait avancer l'étape du lead. Si un repreneur répond autre chose qu'un refus, le négociateur prépare la suite :
  * elle attend une personne dans le poste, rien ne part seul.
  */
 export async function POST(requete: Request) {
   const corps = await requete.text();
   const h = requete.headers;
-  if (!signatureValide(process.env.RESEND_WEBHOOK_SECRET ?? "", h.get("svix-id") ?? "", h.get("svix-timestamp") ?? "", corps, h.get("svix-signature") ?? "")) {
-    return Response.json({ erreur: "Signature refusée." }, { status: 401 });
+  const signe = signatureValide(process.env.RESEND_WEBHOOK_SECRET ?? "", h.get("svix-id") ?? "", h.get("svix-timestamp") ?? "", corps, h.get("svix-signature") ?? "");
+  let evenement: { type?: string; data?: { email_id?: string } };
+  try {
+    evenement = JSON.parse(corps);
+  } catch {
+    return Response.json({ erreur: "Appel illisible." }, { status: 400 });
   }
-  const evenement = JSON.parse(corps) as { type?: string; data?: { email_id?: string } };
-  if (evenement.type !== "email.received" || !evenement.data?.email_id) return Response.json({ ignore: true });
+  if (evenement.type !== "email.received" || !evenement.data?.email_id) {
+    return signe ? Response.json({ ignore: true }) : Response.json({ erreur: "Signature refusée." }, { status: 401 });
+  }
 
   const cle = process.env.CLE_SERVEUR ?? "";
   if (!cle) return Response.json({ erreur: "Clé du serveur absente." }, { status: 503 });
 
   try {
     const recu = await lireCourrielRecu(evenement.data.email_id);
+    if (!signe && !recuChezNous(recu)) return Response.json({ erreur: "Signature refusée." }, { status: 401 });
     // 500 : le service réessaiera plus tard.
     if (!recu) return Response.json({ erreur: "Courriel illisible pour l'instant." }, { status: 500 });
     const texte = texteUtile(recu.texte) || recu.texte.trim();
-    let { classement, resume } = await classer(texte, recu.sujet);
+    let { classement, resume, refus } = await classer(texte, recu.sujet);
     // Un expéditeur dont le domaine échoue au contrôle d'authenticité ne fait rien avancer seul : une personne vérifie.
     if (recu.dmarc === "fail" && classement !== "absence") classement = "a_verifier";
 
     const range = await recevoirCourriel(cle, { id: recu.id, de: recu.de, sujet: recu.sujet, texte, codeCourt: codeDeReponse(recu.a), classement, resume });
+    // Un courriel que rien ne rattache (un courtier qui répond à tom@shlomo.uk, par exemple) : l'équipe le lit tout de suite.
+    if (range && !("deja" in range) && range.genre === "inconnu") {
+      await prevenirEquipe(`Réponse reçue de ${recu.de} : ${recu.sujet || "(sans objet)"}`, `${texte.slice(0, 4000)}\n\n—\nReçu sur shlomo.uk, rangé dans le centre de commande (${origineSure(requete)}/leads), en attente : dites de qui il s'agit. Rien n'a été répondu.`);
+    }
     if (!range || "deja" in range || range.genre !== "repreneur") return Response.json({ fait: true, genre: range && "genre" in range ? range.genre : null });
 
+    // Un refus garde sa raison et, pour « pas maintenant », la date où Shlomo reviendra vers lui.
+    if (classement === "refus" && refus && range.apres === "sans_suite") {
+      await noterRefus(cle, range.dossier, range.siren, refus).catch(() => false);
+    }
+
     if (["positive", "question", "neutre", "a_verifier"].includes(classement)) {
-      const origine = new URL(requete.url).origin;
+      const origine = origineSure(requete);
       await prevenirVendeur(range.jeton_accord, origine, (n) => `${n} has replied`, (n) => `${n} has replied to our message. Shlomo is preparing the next step; the exchange is on your dashboard.`);
       // Une panne ici ne doit pas faire renvoyer le courriel : il est déjà rangé, la réponse se préparera depuis le poste.
       if (iaActive()) try {

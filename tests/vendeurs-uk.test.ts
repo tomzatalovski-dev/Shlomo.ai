@@ -80,7 +80,8 @@ describe("propriétaires d'un vendeur probable", () => {
     globalThis.fetch = (async () => { appels++; return new Response("trop", { status: 429 }); }) as typeof fetch;
     try {
       expect(await lireControle("01234567", 0)).toBe("illisible");
-      expect(appels).toBe(2);
+      // Une lecture, puis deux relectures après les pauses du registre saturé.
+      expect(appels).toBe(3);
       globalThis.fetch = (async () => new Response("", { status: 404 })) as typeof fetch;
       expect(await lireControle("01234567", 0)).toEqual([]);
       const filiale = [{ kind: "corporate-entity-person-with-significant-control", name: "A And G Structures Limited", natures_of_control: ["ownership-of-shares-75-to-100-percent"] }];

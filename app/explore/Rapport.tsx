@@ -5,6 +5,7 @@ import type { Estimation } from "@/lib/estimation";
 import { MULTIPLE_BAS, MULTIPLE_HAUT, valeurComptable } from "@/lib/estimation";
 import { euros } from "@/app/composants/scene";
 import { direVille } from "@/lib/lieu";
+import { optionEquipe } from "@/lib/equipe";
 
 /**
  * Le rapport à emporter : à la fin de l'analyse, le dirigeant l'enregistre en PDF (ou l'imprime) pour le garder
@@ -47,7 +48,7 @@ export type DonneesRapport = {
 /** Ouvre la fenêtre d'impression ; le titre du document devient le nom proposé pour le PDF. */
 export function imprimerRapport(nom: string) {
   const avant = document.title;
-  document.title = `Shlomo.ai report - ${nom}`;
+  document.title = `Shlomo AI report - ${nom}`;
   const remettre = () => { document.title = avant; window.removeEventListener("afterprint", remettre); };
   window.addEventListener("afterprint", remettre);
   window.print();
@@ -67,12 +68,13 @@ export function Rapport(d: DonneesRapport) {
   const comptable = d.valeur?.possible && !d.valeur.saisi ? undefined : valeurComptable(s.finances);
   const dernier = s.finances.at(-1);
   const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  const origine = typeof window !== "undefined" ? window.location.origin : "https://shlomo-ai.vercel.app";
+  const origine = typeof window !== "undefined" ? window.location.origin : "https://shlomo.uk";
   const lien = `${origine}/explore?q=${encodeURIComponent(s.siren)}`;
   const n = d.liste.length;
+  const equipe = optionEquipe(s, d.annonce);
   const chiffres: [string, string][] = [
     ["Incorporated", s.anneeCreation ? String(s.anneeCreation) : "Not published"],
-    [d.annonce ? "Team, from your website" : "Size, from your accounts", d.annonce ? `About ${d.annonce}` : (s.effectif ?? "Not published").replace(/\s*employees?$/, "")],
+    [d.annonce ? "Team, from your website" : "Employees, from your accounts", d.annonce ? `About ${d.annonce}` : (s.effectif ?? "Not published").replace(/\s*employees?$/, "")],
     dernier?.chiffreAffaires !== undefined ? [`Turnover ${dernier.annee}`, euros(dernier.chiffreAffaires)] : [`Net assets${dernier ? ` ${dernier.annee}` : ""}`, euros(dernier?.actifNet)],
     dernier?.resultat !== undefined ? [`Profit ${dernier.annee}`, euros(dernier.resultat)] : [`Cash${dernier ? ` ${dernier.annee}` : ""}`, euros(dernier?.tresorerie)],
   ];
@@ -80,7 +82,7 @@ export function Rapport(d: DonneesRapport) {
   return (
     <article className="rapport" aria-hidden="true">
       <header className="rapport-tete">
-        <span className="rapport-logo">Shlomo.ai</span>
+        <span className="rapport-logo">Shlomo<span> AI</span></span>
         <span>{date}</span>
       </header>
       <h1>{s.nom}</h1>
@@ -162,14 +164,23 @@ export function Rapport(d: DonneesRapport) {
         </ol>
       </section>
 
+      {equipe && (
+        <section>
+          <h2>{equipe.titre}</h2>
+          <p>{equipe.intro}</p>
+          {equipe.voies.map((v) => <p key={v.nom}><b>{v.nom}.</b> {v.texte}</p>)}
+          <p className="rapport-note">{equipe.role} {equipe.source}</p>
+        </section>
+      )}
+
       <section className="rapport-suite">
         <h2>Next step</h2>
-        <p>When you sign the mandate, Shlomo shows you every buyer by name, and you strike off anyone you don&apos;t want approached. Buyers are approached without your name or town. Nothing to pay before the sale: 5% of the sale price, minimum £5,000, only if the sale completes with a buyer introduced by Shlomo.</p>
+        <p>When you sign the mandate, Shlomo shows you every buyer by name, and you strike off anyone you don&apos;t want approached. Buyers are approached without your name or town. No commission to Shlomo: an established UK broker you approve completes the sale and pays Shlomo out of their own fee.</p>
         <p>See this analysis again, on your latest accounts: <b>{lien}</b></p>
       </section>
 
       <footer className="rapport-pied">
-        Prepared by Shlomo.ai in {duree(d.secondes)} from the Companies House register, filed accounts and the companies&apos; own websites. This report is for information only: it is not a valuation and not financial advice.
+        Prepared by Shlomo AI in {duree(d.secondes)} from the Companies House register, filed accounts and the companies&apos; own websites. This report is for information only: it is not a valuation and not financial advice.
       </footer>
     </article>
   );
