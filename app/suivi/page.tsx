@@ -1,3 +1,4 @@
+import { contact } from "@/lib/contact";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { BaseIndisponible, lirePreparation, lireSuivi, lireTravail, type Presentation, type StatutPresentation, type Travail } from "@/lib/base";
@@ -43,12 +44,7 @@ const REPONSES: StatutPresentation[] = ["a_repondu", "interesse", "confidentiali
 const INTERESSES: StatutPresentation[] = ["interesse", "confidentialite_signee", "rendez_vous", "offre", "conclu"];
 
 // La personne que le cédant peut joindre. Les coordonnées ne s'affichent que si elles sont réglées : aucune n'est inventée.
-const CONTACT = {
-  nom: process.env.CONTACT_NOM ?? "Tom Zatalovski",
-  role: process.env.CONTACT_ROLE ?? "Head of Shlomo, he looks after your sale",
-  telephone: process.env.CONTACT_TELEPHONE ?? "",
-  courriel: process.env.CONTACT_COURRIEL ?? "",
-};
+const CONTACT = contact();
 
 const date = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 const compter = (liste: Presentation[], statuts: StatutPresentation[]) => liste.filter((p) => statuts.includes(p.statut)).length;

@@ -1,5 +1,5 @@
 import { BaseIndisponible, lireDossierServeur, noterRefus, lireFiche, proposerReponseServeur, recevoirCourriel } from "@/lib/base";
-import { prevenirVendeur } from "@/lib/courriel";
+import { prevenirEquipe, prevenirVendeur } from "@/lib/courriel";
 import { iaActive } from "@/lib/ia";
 import { VERSION } from "@/lib/negociation/manuel";
 import { repondre } from "@/lib/negociation/negociateur";
@@ -39,6 +39,10 @@ export async function POST(requete: Request) {
     if (recu.dmarc === "fail" && classement !== "absence") classement = "a_verifier";
 
     const range = await recevoirCourriel(cle, { id: recu.id, de: recu.de, sujet: recu.sujet, texte, codeCourt: codeDeReponse(recu.a), classement, resume });
+    // Un courriel que rien ne rattache (un courtier qui répond à tom@shlomo.uk, par exemple) : l'équipe le lit tout de suite.
+    if (range && !("deja" in range) && range.genre === "inconnu") {
+      await prevenirEquipe(`Réponse reçue de ${recu.de} : ${recu.sujet || "(sans objet)"}`, `${texte.slice(0, 4000)}\n\n—\nReçu sur shlomo.uk, rangé dans le centre de commande (${origineSure(requete)}/leads), en attente : dites de qui il s'agit. Rien n'a été répondu.`);
+    }
     if (!range || "deja" in range || range.genre !== "repreneur") return Response.json({ fait: true, genre: range && "genre" in range ? range.genre : null });
 
     // Un refus garde sa raison et, pour « pas maintenant », la date où Shlomo reviendra vers lui.

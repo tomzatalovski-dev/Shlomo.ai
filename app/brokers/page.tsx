@@ -1,3 +1,4 @@
+import { contact } from "@/lib/contact";
 import type { Metadata } from "next";
 import { Pied } from "../composants/Pied";
 import Partenaire from "./Partenaire";
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
  * La part reversée n'est pas chiffrée ici : elle se fixe par écrit avec chaque courtier.
  */
 export default function Page() {
+  const c = contact();
   return (
     <div className="page blanc">
       <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
@@ -124,6 +126,7 @@ export default function Page() {
         <div className="bloc" id="partner">
           <h2>Become a partner broker.</h2>
           <p>Tell us where you work and what you take on. A person will reply; nothing is sent to you automatically.</p>
+          <p>Or write directly to {c.nom}, CEO: <a href={`mailto:${c.courriel}`}>{c.courriel}</a>.</p>
           <Partenaire />
         </div>
       </section>

@@ -14,7 +14,10 @@ const nextConfig: NextConfig = {
       { source, has: [{ type: "query" as const, key: cle, value: "(?<n>.+)" }], destination: "/explore?q=:n", permanent: false },
       { source, destination: "/", permanent: false },
     ];
-    return [...vers("/dossier", "q"), ...vers("/repreneurs", "siren"), ...vers("/mandat", "siren")];
+    // L'ancienne adresse shlomo-ai.vercel.app renvoie vers shlomo.uk, avec le chemin et les paramètres (liens de suivi déjà envoyés compris).
+    // Les appels /api restent servis sur place : tâches planifiées et réception des courriels ne doivent jamais suivre une redirection.
+    const ancienne = { source: "/:chemin((?!api/|_next/).*)", has: [{ type: "host" as const, value: "shlomo-ai.vercel.app" }], destination: "https://shlomo.uk/:chemin", permanent: false };
+    return [ancienne, ...vers("/dossier", "q"), ...vers("/repreneurs", "siren"), ...vers("/mandat", "siren")];
   },
   async headers() {
     // En-têtes de sécurité sur tout le site : la page ne peut pas être affichée dans le cadre d'un autre site
