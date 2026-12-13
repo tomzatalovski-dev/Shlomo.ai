@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://shlomo.uk"),
-  title: "Shlomo.ai — Selling your business has never been this simple",
+  title: "Shlomo AI — Selling your business has never been this simple",
   description: "Selling your business has never been this simple. Enter your website or company number: Shlomo finds the companies with a real reason to buy yours, in minutes.",
 };
 

@@ -16,7 +16,7 @@ export function Pied() {
 export function PageLegale({ titre, chapeau, children }: { titre: string; chapeau: string; children: React.ReactNode }) {
   return (
     <div className="page blanc">
-      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>

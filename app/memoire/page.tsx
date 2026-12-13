@@ -7,7 +7,7 @@ import { RAISONS_REFUS, type RaisonRefus } from "@/lib/refus";
 import { NoterLecon, Oublier } from "./Gestes";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Mémoire — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Mémoire — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 const nomLisible = (nom: string) => nomCourt(nom, lisible);
 const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" });
@@ -197,7 +197,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const cadre = (contenu: React.ReactNode) => (
     <div className="cc3">
       <header className="cc3-haut">
-        <a className="cc3-logo" href="/">Shlomo.ai</a>
+        <a className="cc3-logo" href="/">Shlomo AI</a>
         <nav className="cc3-nav"><a href={`/leads?c=${code}`}>Centre de commande</a><a href={`/poste?c=${code}`}>Poste de négociation</a></nav>
       </header>
       <main className="cc3-corps">{contenu}</main>

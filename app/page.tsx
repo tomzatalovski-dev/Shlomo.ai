@@ -30,7 +30,7 @@ export default function Accueil() {
   return (
     <div className="page accueil">
       <header className="haut haut-accueil">
-        <a className="logo" href="/">Shlomo<span>.ai</span></a>
+        <a className="logo" href="/">Shlomo<span> AI</span></a>
         <nav aria-label="Main">
           <a href="#how">How it works</a>
           <a href="#trust">Why trust it</a>

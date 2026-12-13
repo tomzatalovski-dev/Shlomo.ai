@@ -5,7 +5,7 @@ import { construirePreuves } from "@/lib/preuves";
 import Imprimer from "./Imprimer";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Deal file — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Deal file — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 /**
  * Dossier de transmission, réservé aux fondateurs (code de pilotage) : il se remet tel quel au courtier qui conclut la vente.
@@ -31,7 +31,7 @@ const VERDICT_EN = { conforme: "Passed", a_verifier: "Passed with points to chec
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a><span className="repere">Deal file</span></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a><span className="repere">Deal file</span></header>
       <div className="corps seul banc"><main className="resultat">{children}</main></div>
     </div>
   );
@@ -55,7 +55,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
       <div>
         <h1>Deal file: {p.societe.nom}</h1>
         <p className="sous">
-          Everything that shows this sale was originated by Shlomo.ai, in one document: the signed mandate, the security check of the signatory,
+          Everything that shows this sale was originated by Shlomo AI, in one document: the signed mandate, the security check of the signatory,
           every buyer introduced and every exchange, each with the date recorded at the time it happened. Generated on {quand(p.genere_le)}.
         </p>
         <div className="actions sans-impression"><Imprimer /><a className="lien" href={`/poste?c=${code}&d=${id}`}>Back to the file</a></div>

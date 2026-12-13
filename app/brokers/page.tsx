@@ -4,7 +4,7 @@ import { Pied } from "../composants/Pied";
 import Partenaire from "./Partenaire";
 
 export const metadata: Metadata = {
-  title: "For business brokers — Shlomo.ai",
+  title: "For business brokers — Shlomo AI",
   description: "Shlomo finds UK owners who want to sell, checks the signatory and prepares the deal file. You complete the sale and share part of your fee only on completion.",
 };
 
@@ -17,7 +17,7 @@ export default function Page() {
   const c = contact();
   return (
     <div className="page blanc">
-      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
 
       <main className="hero">
         <h1>Owners who want to sell, <span>with the file already done.</span></h1>

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Pied } from "../composants/Pied";
 
-export const metadata: Metadata = { title: "About us — Shlomo.ai" };
+export const metadata: Metadata = { title: "About us — Shlomo AI" };
 
 export default function Page() {
   return (
     <div className="page epure blanc">
-      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>

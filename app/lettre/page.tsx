@@ -8,7 +8,7 @@ import { chercherSociete } from "@/lib/registre";
 import Imprimer from "./Imprimer";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Letter — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Letter — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 /**
  * La lettre papier d'un repreneur, réservée aux fondateurs : le message préparé et relu, avec le lien court vers la page écrite pour lui.
@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
     <main className="lettre-papier">
       <Imprimer />
       <header>
-        <p className="expediteur"><b>Shlomo.ai</b></p>
+        <p className="expediteur"><b>Shlomo AI</b></p>
         <p className="destinataire">
           {p.decideur && <>{p.decideur}<br /></>}
           {nomLisible(p.nom)}<br />

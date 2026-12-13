@@ -4,7 +4,7 @@ import { Acte, Cadre } from "./Acte";
 
 export const dynamic = "force-dynamic";
 // L'adresse contient le jeton secret du dossier : ni indexation, ni fuite vers d'autres sites.
-export const metadata: Metadata = { title: "Your signed mandate — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Your signed mandate — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 /**
  * Le mandat signé, tel que le dirigeant peut le montrer (associé, comptable, banque) : une feuille A4 à l'écran, un PDF à l'impression.
