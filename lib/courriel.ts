@@ -1,4 +1,5 @@
 import { contactVendeur } from "./base";
+import { signatureCourriel } from "./contact";
 
 /**
  * Envoi de courriels au vendeur, par le service Resend. Sans clé (`RESEND_API_KEY`) ni expéditeur (`COURRIEL_EXPEDITEUR`),
@@ -14,7 +15,7 @@ export async function envoyer(a: string, sujet: string, texte: string, repondreA
     const rep = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: process.env.COURRIEL_EXPEDITEUR, to: [a], subject: sujet, text: `${texte}\n\nShlomo.ai`, ...(repondreA ? { reply_to: repondreA } : {}) }),
+      body: JSON.stringify({ from: process.env.COURRIEL_EXPEDITEUR, to: [a], subject: sujet, text: `${texte}\n\n${signatureCourriel()}`, ...(repondreA ? { reply_to: repondreA } : {}) }),
       signal: AbortSignal.timeout(8_000),
       cache: "no-store",
     });
@@ -36,4 +37,15 @@ export async function prevenirVendeur(jetonAccord: string, origine: string, suje
     const c = await contactVendeur(process.env.CLE_SERVEUR, jetonAccord);
     if (c?.courriel) await envoyer(c.courriel, sujet(c.repreneur), `${texte(c.repreneur)}\n\nYour dashboard: ${origine}/suivi?d=${c.jeton}`);
   } catch {}
+}
+
+/**
+ * Prévient l'équipe (`COURRIEL_EQUIPE`) d'un fait qui attend une personne : un courtier qui remplit /brokers,
+ * un courriel reçu que rien ne rattache (la réponse d'un courtier à tom@shlomo.uk, par exemple).
+ * Le courriel ne part que vers l'équipe, jamais vers l'extérieur. Un échec ne bloque rien.
+ */
+export async function prevenirEquipe(sujet: string, texte: string): Promise<boolean> {
+  const a = (process.env.COURRIEL_EQUIPE ?? "").trim();
+  if (!a) return false;
+  return envoyer(a, sujet, texte).catch(() => false);
 }

@@ -1,3 +1,4 @@
+import { contact } from "@/lib/contact";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { lireEnvois, lirePosteDossier } from "@/lib/base";
@@ -42,7 +43,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
       </header>
       <p className="objet">Private and confidential: a business for sale in your trade</p>
       <div className="texte">{texte}</div>
-      {process.env.CONTACT_COURRIEL && <footer>If you would rather not hear from us again, write to {process.env.CONTACT_COURRIEL} and we will not contact you again.</footer>}
+      {contact().courriel && <footer>If you would rather not hear from us again, write to {contact().courriel} and we will not contact you again.</footer>}
     </main>
   );
 }

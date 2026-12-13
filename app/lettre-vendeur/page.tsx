@@ -1,3 +1,4 @@
+import { contact } from "@/lib/contact";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { lireEntonnoir } from "@/lib/base";
@@ -23,7 +24,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const entetes = await headers();
   const origine = `${entetes.get("x-forwarded-proto") ?? "https"}://${entetes.get("host") ?? "shlomo.uk"}`;
   const destinataire = societe.dirigeants.filter((d) => !d.societe).sort((a, b) => (a.anneeNaissance ?? 9999) - (b.anneeNaissance ?? 9999))[0]?.nom;
-  const texte = lettreVendeur({ societe, destinataire, repreneurs: Number(n) || undefined, lien: `${origine.replace(/^https?:\/\//, "")}/explore?q=${societe.siren}`, contact: process.env.CONTACT_NOM });
+  const texte = lettreVendeur({ societe, destinataire, repreneurs: Number(n) || undefined, lien: `${origine.replace(/^https?:\/\//, "")}/explore?q=${societe.siren}`, contact: contact().nom });
   const aujourdhui = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" });
 
   return (
@@ -36,7 +37,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
       </header>
       <p className="objet">Private and confidential: who could buy {nomLisible(societe.nom)}</p>
       <div className="texte">{texte}</div>
-      <footer>If you would rather not hear from us again{process.env.CONTACT_COURRIEL ? `, write to ${process.env.CONTACT_COURRIEL} and` : ","} we will not contact you again. How we use company data: {origine.replace(/^https?:\/\//, "")}/confidentialite. Company data from Companies House, Open Government Licence v3.0.</footer>
+      <footer>If you would rather not hear from us again{contact().courriel ? `, write to ${contact().courriel} and` : ","} we will not contact you again. How we use company data: {origine.replace(/^https?:\/\//, "")}/confidentialite. Company data from Companies House, Open Government Licence v3.0.</footer>
     </main>
   );
 }
