@@ -50,3 +50,11 @@ describe("plancher de pistes", () => {
     expect(enAnglais(direAjout(0, 0))).toBe("Continuous search: no new buyer found today in the trades already covered");
   });
 });
+
+describe("plancher de pistes : fin de la recherche (répétition du 13 déc. 2026)", () => {
+  it("ne cherche plus pour une société vendue ni après l'échéance du mandat", () => {
+    expect(aCompleter([d([p("1"), p("2", { statut: "conclu" })])], maintenant)).toEqual([]);
+    expect(aCompleter([d([p("1")], { signe_le: "2025-12-01T00:00:00Z" })], maintenant)).toEqual([]);
+    expect(aCompleter([d([p("1")], { signe_le: "2026-06-01T00:00:00Z" })], maintenant).length).toBe(1);
+  });
+});

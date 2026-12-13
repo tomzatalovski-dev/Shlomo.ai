@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { codeDe, composerPremier, composerRelance, destination, habillerEssai, lienCourt } from "@/lib/envoi";
-import { decider, direAFaire, resumeDuJour } from "@/lib/orchestre";
+import { composerRefusCedant, composerRelanceConversation, decider, direAFaire, lireConversation, mandatEchu, resumeDuJour } from "@/lib/orchestre";
 import type { DossierOrchestre, RepreneurOrchestre } from "@/lib/base";
 
 const maintenant = new Date("2026-11-20T08:00:00Z");
@@ -73,5 +73,52 @@ describe("envoi", () => {
     expect(deux.texte).toContain("I will not write again");
     expect(habillerEssai(un, "GIRAUD", null).sujet).toBe("[Test] Following up: a business for sale");
     expect(habillerEssai(un, "GIRAUD", "a@b.fr").texte).toContain("to GIRAUD (a@b.fr)");
+  });
+});
+
+describe("chef d'orchestre : la conversation jusqu'à la vente (répétition du 13 déc. 2026)", () => {
+  const conv = (de: "shlomo" | "repreneur", j: number, nos = de === "shlomo" ? 1 : 0, texte = "Hello") => ({ dernier_de: de, dernier_le: ilYA(j), dernier_texte: texte, nos_messages_sans_reponse: nos });
+  const action = (p: Partial<RepreneurOrchestre>, plus: Partial<DossierOrchestre> = {}) => decider([d([r(p)], plus)], maintenant).map((x) => x.action);
+
+  it("relance une conversation qui se tait après sa réponse, deux fois, puis tranche", () => {
+    expect(action({ statut: "a_repondu", conversation: conv("shlomo", 6) })).toEqual([]);
+    expect(action({ statut: "a_repondu", conversation: conv("shlomo", 7) })).toEqual(["relance_conversation"]);
+    expect(action({ statut: "interesse", conversation: conv("shlomo", 7, 2) })).toEqual(["relance_conversation"]);
+    expect(action({ statut: "interesse", conversation: conv("shlomo", 13, 3) })).toEqual([]);
+    expect(action({ statut: "interesse", conversation: conv("shlomo", 14, 3) })).toEqual(["classer_sans_suite"]);
+    // Après l'accord signé, on ne classe pas un repreneur qui se tait : on l'appelle.
+    expect(action({ statut: "confidentialite_signee", accord: true, revelation: "autorisee", conversation: conv("shlomo", 14, 3) })).toEqual(["appeler_le_repreneur"]);
+  });
+  it("demande une réponse quand son message attend, et prévient le repreneur quand le cédant ne se nomme pas", () => {
+    expect(action({ statut: "a_repondu", conversation: conv("repreneur", 0) })).toEqual([]);
+    expect(action({ statut: "a_repondu", conversation: conv("repreneur", 1) })).toEqual(["repondre_au_repreneur"]);
+    expect(action({ statut: "confidentialite_signee", accord: true, revelation: "refusee", conversation: conv("shlomo", 3) })).toEqual(["prevenir_refus_cedant"]);
+    expect(action({ statut: "confidentialite_signee", accord: true, revelation: "refusee", conversation: conv("shlomo", 0, 1, composerRefusCedant("Jo Bloggs")) })).toEqual(["classer_sans_suite"]);
+  });
+  it("rappelle une offre sans réponse du cédant, et l'offre acceptée une fois par semaine seulement", () => {
+    expect(action({ statut: "offre", accord: true, revelation: "autorisee", offre_en_attente_le: ilYA(3), conversation: conv("repreneur", 0) })).toEqual(["offre_sans_reponse"]);
+    expect(action({ statut: "offre", offre_acceptee: true, acceptee_le: ilYA(0) })).toEqual(["organiser_la_vente"]);
+    expect(action({ statut: "offre", offre_acceptee: true, acceptee_le: ilYA(3) })).toEqual([]);
+    expect(action({ statut: "offre", offre_acceptee: true, acceptee_le: ilYA(14) })).toEqual(["organiser_la_vente"]);
+  });
+  it("n'approche plus personne une fois la société vendue ou le mandat échu", () => {
+    const tous = [r({ statut: "contacte", statut_le: ilYA(5) }), r({ siren: "2", statut: "conclu" })];
+    expect(decider([d(tous)], maintenant)).toEqual([]);
+    expect(action({ statut: "contacte", statut_le: ilYA(5) }, { signe_le: ilYA(364) })).toEqual(["relance_1"]);
+    expect(action({ statut: "contacte", statut_le: ilYA(5) }, { signe_le: ilYA(365) })).toEqual(["mandat_echu"]);
+    expect(action({ statut: "contacte", statut_le: ilYA(5) }, { signe_le: ilYA(366) })).toEqual([]);
+    expect(mandatEchu({ echeance: ilYA(1) }, maintenant)).toBe(true);
+  });
+  it("lit la conversation : dernier à écrire, et nos messages restés sans réponse", () => {
+    const e = (id: number, de: "repreneur" | "shlomo", etat: "recu" | "propose" | "envoye" | "ecarte", j: number) => ({ id, de, texte: `m${id}`, etat, cree_le: ilYA(j) });
+    expect(lireConversation({ echanges: [e(1, "shlomo", "envoye", 20), e(2, "repreneur", "recu", 18), e(3, "shlomo", "envoye", 17), e(4, "shlomo", "envoye", 9), e(5, "shlomo", "propose", 1)] }))
+      .toEqual({ dernier_de: "shlomo", dernier_le: ilYA(9), dernier_texte: "m4", nos_messages_sans_reponse: 2 });
+    expect(lireConversation({ echanges: [] }).dernier_de).toBeNull();
+  });
+  it("écrit des relances de conversation sans montant ni nom, et dit qu'on n'écrira plus à la seconde", () => {
+    const t1 = composerRelanceConversation("interesse", 1, "Jo Bloggs");
+    expect(t1.startsWith("Dear Jo,")).toBe(true);
+    expect(t1).not.toMatch(/£|\d/);
+    expect(composerRelanceConversation("a_repondu", 2, "ACME LTD")).toMatch(/^Hello,[\s\S]*will not write again/);
   });
 });
