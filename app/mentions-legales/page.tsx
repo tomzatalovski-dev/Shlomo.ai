@@ -8,7 +8,7 @@ export default function Page() {
     <PageLegale titre="Legal notice." chapeau="Who publishes this site, who hosts it, and where its information comes from.">
       <section>
         <h2>Publisher</h2>
-        <p>The site shlomo-ai.vercel.app is published by [company name], [company type], registered in [country] under number [registration number], whose registered office is at [registered office address].</p>
+        <p>The site shlomo.uk is published by [company name], [company type], registered in [country] under number [registration number], whose registered office is at [registered office address].</p>
         <p>VAT number: [number].</p>
         <p>Email: [contact address]. Telephone: [number].</p>
       </section>

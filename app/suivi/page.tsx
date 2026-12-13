@@ -68,7 +68,7 @@ function Cadre({ children }: { children: React.ReactNode }) {
 export default async function Page({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
   const jeton = (await searchParams).d ?? "";
   const entetes = await headers();
-  const origine = `${entetes.get("x-forwarded-proto") ?? "https"}://${entetes.get("host") ?? "shlomo-ai.vercel.app"}`;
+  const origine = `${entetes.get("x-forwarded-proto") ?? "https"}://${entetes.get("host") ?? "shlomo.uk"}`;
   let suivi = null;
   let panne = false;
   try {
