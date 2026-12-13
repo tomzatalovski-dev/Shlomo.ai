@@ -519,8 +519,15 @@ export async function lireEnvois(code: string, dossier: string): Promise<Record<
 export type RepreneurOrchestre = {
   siren: string; nom: string; statut: StatutPresentation; statut_le?: string | null; canal?: string | null; relances: number; a_courriel: boolean; courriel?: string | null;
   code_court: string; decideur?: string | null; pret: boolean; accord: boolean; revelation?: string | null; a_relire: number; offre_acceptee?: boolean; premier_le?: string | null;
+  /** Ajoutés par le tour du matin à partir du dossier complet (lire_dossier_serveur), pour suivre une conversation engagée. */
+  conversation?: ConversationLue;
+  acceptee_le?: string | null;
+  /** Date de la plus ancienne offre de ce repreneur qui attend encore la réponse du cédant. */
+  offre_en_attente_le?: string | null;
 };
-export type DossierOrchestre = { id: string; nom: string; essai: boolean; qualite?: "a_verifier" | "validee" | "refusee"; signe_le: string; presentations: RepreneurOrchestre[] };
+/** Où en est la conversation : qui a écrit en dernier, quand, et combien de nos messages sont restés sans réponse depuis son dernier mot. */
+export type ConversationLue = { dernier_de: "shlomo" | "repreneur" | null; dernier_le: string | null; dernier_texte?: string | null; nos_messages_sans_reponse: number };
+export type DossierOrchestre = { id: string; nom: string; essai: boolean; qualite?: "a_verifier" | "validee" | "refusee"; signe_le: string; echeance?: string | null; presentations: RepreneurOrchestre[] };
 
 /** Tous les dossiers dont l'approche est autorisée, lus avec la clé du serveur. */
 export async function lireOrchestre(cle: string): Promise<DossierOrchestre[] | null> {
