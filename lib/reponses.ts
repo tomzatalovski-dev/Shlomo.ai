@@ -104,7 +104,20 @@ export function signatureValide(secret: string, id: string, horodatage: string, 
   });
 }
 
-export type CourrielRecu = { id: string; de: string; a: string[]; sujet: string; texte: string; dmarc?: string | null };
+export type CourrielRecu = { id: string; de: string; a: string[]; sujet: string; texte: string; dmarc?: string | null; recuLe?: string | null };
+
+/**
+ * Sans signature valable, un appel n'est cru que si le courriel existe vraiment dans le compte Resend de Shlomo
+ * (lu avec notre propre clé), qu'il a été reçu sur notre domaine de réception et il y a moins de 3 jours.
+ * Un identifiant de courriel ne se devine pas ; un rejeu est écarté par la base (courriel déjà rangé).
+ */
+export function recuChezNous(recu: CourrielRecu | null, maintenant = Date.now()): boolean {
+  const domaine = (process.env.RECEPTION_DOMAINE ?? "").trim().toLowerCase();
+  if (!recu || !domaine) return false;
+  const pourNous = recu.a.some((x) => adresseNue(x).endsWith(`@${domaine}`));
+  const t = recu.recuLe ? Date.parse(recu.recuLe) : NaN;
+  return pourNous && Number.isFinite(t) && maintenant - t < 3 * 24 * 3600 * 1000 && t - maintenant < 5 * 60 * 1000;
+}
 
 /** Lit le corps d'un courriel reçu auprès du service (le prévenir ne donne que l'enveloppe). */
 export async function lireCourrielRecu(id: string): Promise<CourrielRecu | null> {
@@ -112,7 +125,7 @@ export async function lireCourrielRecu(id: string): Promise<CourrielRecu | null>
   if (!cle || !/^[0-9a-zA-Z-]{8,80}$/.test(id)) return null;
   const rep = await fetch(`https://api.resend.com/emails/receiving/${id}`, { headers: { authorization: `Bearer ${cle}` }, signal: AbortSignal.timeout(8_000), cache: "no-store" }).catch(() => null);
   if (!rep?.ok) return null;
-  const c = (await rep.json()) as { from?: string; to?: string[]; received_for?: string[]; subject?: string; text?: string | null; html?: string | null; authentication?: { dmarc?: string | null } | null };
+  const c = (await rep.json()) as { created_at?: string; from?: string; to?: string[]; received_for?: string[]; subject?: string; text?: string | null; html?: string | null; authentication?: { dmarc?: string | null } | null };
   const texte = c.text ?? (c.html ? c.html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, "").replace(/<br\s*\/?>|<\/p>|<\/div>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">") : "");
-  return { id, de: adresseNue(c.from ?? ""), a: [...(c.to ?? []), ...(c.received_for ?? [])], sujet: c.subject ?? "", texte, dmarc: c.authentication?.dmarc ?? null };
+  return { id, de: adresseNue(c.from ?? ""), a: [...(c.to ?? []), ...(c.received_for ?? [])], sujet: c.subject ?? "", texte, dmarc: c.authentication?.dmarc ?? null, recuLe: c.created_at ?? null };
 }
