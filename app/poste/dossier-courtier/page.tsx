@@ -7,7 +7,7 @@ import Imprimer from "./Imprimer";
 import Pieces from "./Pieces";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Broker pack — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Broker pack — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 /**
  * Dossier courtier, réservé aux fondateurs (code de pilotage) : ce que reçoit le courtier qui conclut, en un seul document imprimable.
@@ -25,7 +25,7 @@ const VERDICT_EN = { conforme: "passed", a_verifier: "passed with points to chec
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a><span className="repere">Broker pack · confidential</span></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a><span className="repere">Broker pack · confidential</span></header>
       <div className="corps seul banc"><main className="resultat">{children}</main></div>
     </div>
   );
@@ -60,7 +60,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
         <h1>Broker pack: {d.nom}</h1>
         <p className="sous">{phrase}</p>
         <p className="source">
-          Prepared by Shlomo.ai on {quand(new Date().toISOString())}.
+          Prepared by Shlomo AI on {quand(new Date().toISOString())}.
           {autorise ? ` Shared with ${autorise.courtier} with the owner's written approval of ${quand(autorise.autorise_le)}.` : " Not yet approved by the owner for any broker: do not send."}
         </p>
         <div className="actions sans-impression"><Imprimer /><a className="lien" href={`/poste?c=${code}&d=${id}`}>Back to the file</a><a className="lien" href={`/poste/preuves?c=${code}&d=${id}`}>Full evidence file</a></div>

@@ -15,7 +15,7 @@ export function Cadre({ jeton, children }: { jeton?: string; children: React.Rea
   return (
     <div className="page epure">
       <header className="haut sans-impression">
-        <a className="logo" href="/">Shlomo<span>.ai</span></a>
+        <a className="logo" href="/">Shlomo<span> AI</span></a>
         {jeton && <a className="lien" href={`/suivi?d=${encodeURIComponent(jeton)}`}>Back to my dashboard</a>}
       </header>
       {children}
@@ -36,7 +36,7 @@ export function Acte({ suivi, mandat: m, jeton }: { suivi: Suivi; mandat: NonNul
       </div>
       <main className="acte-m">
         <header className="acte-tete">
-          <b className="acte-marque">Shlomo.ai</b>
+          <b className="acte-marque">Shlomo AI</b>
           <span>{numero ? `Mandate no. ${numero}` : "Mandate"}</span>
         </header>
 
@@ -58,7 +58,7 @@ export function Acte({ suivi, mandat: m, jeton }: { suivi: Suivi; mandat: NonNul
           </div>
           <div>
             <span>Appointed</span>
-            <b>Shlomo.ai</b>
+            <b>Shlomo AI</b>
             <small>To find buyers for the company</small>
           </div>
         </section>

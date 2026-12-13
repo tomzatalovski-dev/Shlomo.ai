@@ -6,7 +6,7 @@ import { nomLisible as lisible } from "@/lib/lieu";
 import { AjouterVendeur, EtapeVendeur, Ranger } from "./Gestes";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Centre de commande — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Centre de commande — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 const nomLisible = (nom: string) => nomCourt(nom, lisible);
 const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" });
@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const centre = await lireCentre(code).catch(() => null);
   const cadre = (contenu: React.ReactNode, nav?: React.ReactNode) => (
     <div className="cc3">
-      <header className="cc3-haut"><a className="cc3-logo" href="/">Shlomo.ai</a>{nav}</header>
+      <header className="cc3-haut"><a className="cc3-logo" href="/">Shlomo AI</a>{nav}</header>
       <main className="cc3-corps">{contenu}</main>
     </div>
   );

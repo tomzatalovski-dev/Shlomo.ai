@@ -4,7 +4,7 @@ import { lignesFiche } from "@/lib/fiche";
 import Demande from "./Demande";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Company for sale, anonymous profile — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Company for sale, anonymous profile — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 /** Présentation anonyme remise aux repreneurs : aucun nom, aucun SIREN, aucune ville. */
 export default async function Page({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   return (
     <div className="page">
       <header className="haut">
-        <a className="logo" href="/">Shlomo<span>.ai</span></a>
+        <a className="logo" href="/">Shlomo<span> AI</span></a>
       </header>
       <div className="corps seul">
         <main className="resultat">

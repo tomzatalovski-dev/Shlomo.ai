@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { lireEntonnoir, type Etape } from "@/lib/base";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Pilotage — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Pilotage — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 const VENDEUR: [Etape, string][] = [
   ["fiche_vue", "Fiche de la société affichée"],
@@ -47,7 +47,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const chiffres = await lireEntonnoir(code).catch(() => null);
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
       <div className="corps seul">
         <main className="resultat">
           {!chiffres ? (

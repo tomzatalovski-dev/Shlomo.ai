@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageLegale } from "../composants/Pied";
 
-export const metadata: Metadata = { title: "Privacy — Shlomo.ai" };
+export const metadata: Metadata = { title: "Privacy — Shlomo AI" };
 
 export default function Page() {
   return (

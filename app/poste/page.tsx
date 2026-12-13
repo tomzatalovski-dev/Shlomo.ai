@@ -14,7 +14,7 @@ import Fil from "./Fil";
 import Courtier from "./Courtier";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Poste de négociation — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Poste de négociation — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" });
 const ORDRE = new Map<StatutPresentation, number>(ETAPES.map(([s], i) => [s, i]));
@@ -52,7 +52,7 @@ function direActe(a: Acte): string {
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
       <div className="corps seul banc"><main className="resultat">{children}</main></div>
     </div>
   );

@@ -5,7 +5,7 @@ import { PRINCIPES, SITUATIONS, VERSION } from "@/lib/negociation/manuel";
 import Lancer from "./Lancer";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Banc d'essai du négociateur — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Banc d'essai du négociateur — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 const nomDe = (id: string) => PERSONAS.find((p) => p.id === id)?.nom ?? id;
 const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   if (!bilan) {
     return (
       <div className="page">
-        <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
+        <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
         <div className="corps seul"><main className="resultat"><h1>Accès refusé.</h1><p className="sous">Cette page demande le code de pilotage.</p></main></div>
       </div>
     );
@@ -28,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
 
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo<span>.ai</span></a></header>
+      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
       <div className="corps seul banc">
         <main className="resultat">
           <div>

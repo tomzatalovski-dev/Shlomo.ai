@@ -25,7 +25,7 @@ import { Chasse } from "./Chasse";
 
 export const dynamic = "force-dynamic";
 // L'adresse de cette page contient le jeton secret du dossier : ni indexation, ni fuite vers d'autres sites.
-export const metadata: Metadata = { title: "Your buyers — Shlomo.ai", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Your buyers — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 const STATUT: Record<StatutPresentation, string> = {
   identifie: "To contact",
@@ -53,7 +53,7 @@ function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page epure">
       <header className="haut">
-        <a className="logo" href="/">Shlomo<span>.ai</span></a>
+        <a className="logo" href="/">Shlomo<span> AI</span></a>
         <span className="repere">Your sale</span>
       </header>
       {children}
@@ -127,7 +127,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
   return (
     <div className="page epure">
       <header className="haut">
-        <a className="logo" href="/">Shlomo<span>.ai</span></a>
+        <a className="logo" href="/">Shlomo<span> AI</span></a>
         <span className="repere">{nomLisible(suivi.societe.nom)}</span>
       </header>
 
@@ -342,7 +342,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
           <p className="mention">Shlomo is an artificial intelligence; a person reviews its work and answers for what it does.</p>
           <p className="mention"><b>No commission to Shlomo.</b> The broker you approve completes your sale on terms you agree with them, and pays Shlomo out of their own fee.</p>
           <p className="mention">
-            <a href={`mailto:?subject=${encodeURIComponent("Selling my business with Shlomo.ai")}&body=${encodeURIComponent(`Hello,\n\nI have asked Shlomo.ai to find a buyer for my business. This page explains how they work, what they do and what remains with you:\n${origine}/accountant\n\nI would value your view.\n`)}`}>Tell my accountant</a>
+            <a href={`mailto:?subject=${encodeURIComponent("Selling my business with Shlomo AI")}&body=${encodeURIComponent(`Hello,\n\nI have asked Shlomo AI to find a buyer for my business. This page explains how they work, what they do and what remains with you:\n${origine}/accountant\n\nI would value your view.\n`)}`}>Tell my accountant</a>
             {" · "}<a href="/accountant" target="_blank" rel="noreferrer">See the page written for them</a>
           </p>
         </section>

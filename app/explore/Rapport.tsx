@@ -48,7 +48,7 @@ export type DonneesRapport = {
 /** Ouvre la fenêtre d'impression ; le titre du document devient le nom proposé pour le PDF. */
 export function imprimerRapport(nom: string) {
   const avant = document.title;
-  document.title = `Shlomo.ai report - ${nom}`;
+  document.title = `Shlomo AI report - ${nom}`;
   const remettre = () => { document.title = avant; window.removeEventListener("afterprint", remettre); };
   window.addEventListener("afterprint", remettre);
   window.print();
@@ -82,7 +82,7 @@ export function Rapport(d: DonneesRapport) {
   return (
     <article className="rapport" aria-hidden="true">
       <header className="rapport-tete">
-        <span className="rapport-logo">Shlomo<span>.ai</span></span>
+        <span className="rapport-logo">Shlomo<span> AI</span></span>
         <span>{date}</span>
       </header>
       <h1>{s.nom}</h1>
@@ -180,7 +180,7 @@ export function Rapport(d: DonneesRapport) {
       </section>
 
       <footer className="rapport-pied">
-        Prepared by Shlomo.ai in {duree(d.secondes)} from the Companies House register, filed accounts and the companies&apos; own websites. This report is for information only: it is not a valuation and not financial advice.
+        Prepared by Shlomo AI in {duree(d.secondes)} from the Companies House register, filed accounts and the companies&apos; own websites. This report is for information only: it is not a valuation and not financial advice.
       </footer>
     </article>
   );
