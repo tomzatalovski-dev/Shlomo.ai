@@ -759,3 +759,26 @@ export async function oublierSociete(code: string, siren: string, opposer: boole
 export async function purgerMemoire(cle: string): Promise<number | null> {
   return appeler("purger_memoire", { p_cle: cle });
 }
+
+/** Une page publique affichée (compteur de visites sans cookie, lib/audience.ts). Ne bloque jamais la page. */
+export async function enregistrerVisite(v: { chemin: string; source: string; pays: string | null; ville: string | null; appareil: string; visiteur: string }): Promise<void> {
+  try {
+    await appeler<boolean>("enregistrer_visite", { p_chemin: v.chemin, p_source: v.source, p_pays: v.pays, p_ville: v.ville, p_appareil: v.appareil, p_visiteur: v.visiteur }, 4_000);
+  } catch {}
+}
+
+export type Audience = {
+  jours: { jour: string; visiteurs: number; pages: number }[];
+  pages: { chemin: string; vues: number; visiteurs: number }[];
+  sources: { source: string; visiteurs: number }[];
+  pays: { pays: string; visiteurs: number }[];
+  appareils: { appareil: string; visiteurs: number }[];
+  courtiers: { le: string; ville: string | null; pays: string | null; source: string; appareil: string; pages: number }[];
+  total: { visiteurs: number; pages: number; aujourdhui: number; sept: number };
+};
+
+/** Chiffres d'audience des pages publiques, jour par jour (heure de Bruxelles). Null si le code de pilotage est faux. */
+export async function lireAudience(code: string, jours = 30): Promise<Audience | null> {
+  if (!jetonValide(code)) return null;
+  return appeler<Audience | null>("lire_audience", { p_code: code, p_jours: jours });
+}

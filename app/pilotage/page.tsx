@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { lireEntonnoir, type Etape } from "@/lib/base";
+import { lireAudience, lireEntonnoir, type Etape } from "@/lib/base";
+import { Audience } from "./Audience";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Pilotage — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -44,7 +45,7 @@ function Etapes({ titre, etapes, chiffres }: { titre: string; etapes: [Etape, st
 /** Tableau de bord des fondateurs. L'adresse contient le code de pilotage : ne la partagez pas. */
 export default async function Page({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   const code = (await searchParams).c ?? "";
-  const chiffres = await lireEntonnoir(code).catch(() => null);
+  const [chiffres, audience] = await Promise.all([lireEntonnoir(code).catch(() => null), lireAudience(code).catch(() => null)]);
   return (
     <div className="page">
       <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
@@ -54,6 +55,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
             <><h1>Accès refusé.</h1><p className="sous">Cette page demande le code de pilotage.</p></>
           ) : (
             <>
+              {audience ? <Audience a={audience} /> : <p className="sous">Les chiffres d'audience ne sont pas disponibles pour le moment.</p>}
               <div>
                 <h1>Où le parcours perd du monde.</h1>
                 <p className="sous">Nombre de dossiers ayant atteint chaque étape sur les trente derniers jours. Un même dossier compte une fois par jour et par étape ; les essais internes sont inclus.</p>
