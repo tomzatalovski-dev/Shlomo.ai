@@ -15,7 +15,7 @@ describe("Règlement : qui l'agent peut traiter seul", () => {
 });
 
 describe("Seconde clé, règles fixes", () => {
-  const bon = "Dear Paul,\n\nThank you for coming back to me. Our terms are simple: 20% of your fee on a completed sale, nothing upfront, for introductions made in the previous 18 months. The sample pack is at https://shlomo.uk/sample-broker-pack.pdf. Would two times this week suit you for a 15 minute call?";
+  const bon = "Dear Paul,\n\nThank you for coming back to me. Our terms are simple: 20% of your fee on a completed sale, nothing upfront, for introductions made in the previous 18 months. The sample pack is at https://shlomo.uk/sample-broker-pack.pdf.";
   it("laisse passer une réponse dans le Règlement", () => {
     expect(fautesFixes(bon)).toEqual([]);
   });
@@ -29,6 +29,11 @@ describe("Seconde clé, règles fixes", () => {
     expect(fautesFixes(`${bon} See https://shlomo.uk.evil.example/x`).length).toBeGreaterThan(0);
     expect(fautesFixes(`${bon} Shlomo AI Ltd is registered in England.`).length).toBeGreaterThan(0);
     expect(fautesFixes("Thanks!").length).toBeGreaterThan(0);
+  });
+  it("pas d'appel proposé si le courtier n'en a pas demandé", () => {
+    const avec = `${bon} Would a short call suit you this week?`;
+    expect(fautesFixes(avec, "Thanks, how does it work?").join(" ")).toContain("appel");
+    expect(fautesFixes(avec, "Thanks. Can we have a call on Thursday?")).toEqual([]);
   });
 });
 
@@ -79,7 +84,7 @@ describe("Décision de l'agent", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ content: [{ type: "text", text: reponses[i++] ?? "" }], stop_reason: "end_turn", usage: {} }), { status: 200 })));
   };
   const courriel = { de: "paul@eddisons.com", sujet: "Re: Referral", texte: "Thanks Tom, how does it work exactly?" };
-  const bon = "Dear Paul,\n\nThank you for coming back to me. We find owners ready to sell, check them at Companies House and introduce them only once they agree in writing. You pay 20% of your fee on a completed sale, nothing upfront. The sample pack is at https://shlomo.uk/sample-broker-pack.pdf. Would a short call suit you?";
+  const bon = "Dear Paul,\n\nThank you for coming back to me. We find owners ready to sell, check them at Companies House and introduce them only once they agree in writing. You pay 20% of your fee on a completed sale, nothing upfront. The sample pack is at https://shlomo.uk/sample-broker-pack.pdf.";
 
   it("répond seul quand tout est dans le Règlement et que le relecteur accepte", async () => {
     process.env.ANTHROPIC_API_KEY = "x";

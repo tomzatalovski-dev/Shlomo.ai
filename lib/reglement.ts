@@ -33,7 +33,7 @@ export const FAITS = `- Shlomo AI finds owners of UK limited companies who are r
 - The owner pays Shlomo nothing.
 - Shlomo is paid by the broker, on success only: 20% of the broker's fee on a completed sale, nothing upfront, payable 14 days after the broker is paid, for introductions made in the previous 18 months.
 - A sample broker pack (anonymised, 3 pages) is at https://shlomo.uk/sample-broker-pack.pdf ; the page for brokers is https://shlomo.uk/brokers.
-- Tom is happy to have a short call (15 minutes): ask the broker for two times that suit them.
+- A call is never needed: a broker can agree to the terms by email. Only if the broker asks for a call, say Tom is happy to have one (15 minutes) and ask for two times that suit them.
 - Shlomo is at an early stage: no seller has been introduced to a broker yet. The first sellers will be introduced once a broker has agreed the terms in writing.`;
 
 /** Mention ajoutée à chaque réponse : la personne sait qu'une IA l'a préparée. */
@@ -41,11 +41,14 @@ export const MENTION_IA = "This reply was prepared with Shlomo's AI assistant an
 
 /**
  * Seconde clé, partie fixe : des règles, pas un modèle (un modèle peut être trompé par le courriel qu'il lit).
- * Rend la liste des fautes ; une seule suffit pour que la réponse attende une personne.
+ * Rend la liste des fautes ; une seule suffit pour que la réponse attende une personne. `courriel` : ce que le courtier a écrit.
  */
-export function fautesFixes(texte: string): string[] {
+export function fautesFixes(texte: string, courriel = ""): string[] {
   const t = texte.toLowerCase();
   const fautes: string[] = [];
+  // Auriane, 14 déc. 2026 : c'est le courtier qui demande un appel, l'agent n'en propose pas de lui-même.
+  const APPEL = /\b(call|phone|telephone|ring|zoom|teams|meet(ing)?|speak|chat|talk)\b/i;
+  if (APPEL.test(texte) && !APPEL.test(courriel)) fautes.push("Il propose un appel alors que le courtier n'en a pas demandé.");
   const pourcents = [...texte.matchAll(/(\d+(?:[.,]\d+)?)\s?%/g)].map((m) => Number(m[1].replace(",", ".")));
   if (pourcents.some((p) => p !== 20)) fautes.push("Un pourcentage autre que 20 % : c'est un engagement de prix.");
   if (/£\s?\d|\d\s?(?:k|000)\s?£|\bgbp\b|\bpounds?\b/i.test(texte)) fautes.push("Un montant en livres : c'est un engagement de prix.");
