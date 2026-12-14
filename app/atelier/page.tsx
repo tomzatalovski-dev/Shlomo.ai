@@ -15,7 +15,7 @@ type Ecran = { cible?: string; etat: string; actif: boolean; traces: Trace[] };
 const AGENTS = [1, 2, 3];
 
 const ETAT: Record<LigneAtelier["etat"], string> = {
-  a_faire: "En attente",
+  a_faire: "Waiting",
   pret: "Ready to send",
   refus: "Set aside",
   raye: "Struck off at your request",
@@ -239,7 +239,7 @@ function Atelier() {
             <p className="bilan" aria-live="polite">
               <b><Compteur valeur={decideurs} duree={400} /></b> decision-maker{decideurs > 1 ? "s" : ""} identified out of {utiles.length}
               {pagesLues > 0 && <>, <b><Compteur valeur={pagesLues} duree={300} /></b> pages read</>}
-              {faits > 0 && <>, <b><Compteur valeur={faits} duree={400} /></b> fait{faits > 1 ? "s" : ""} public{faits > 1 ? "s" : ""}</>}
+              {faits > 0 && <>, <b><Compteur valeur={faits} duree={400} /></b> public fact{faits > 1 ? "s" : ""}</>}
               , <b><Compteur valeur={messages} duree={400} /></b> message{messages > 1 ? "s" : ""} written
               {relus > 0 && <>, of which <Compteur valeur={relus} duree={400} /> reviewed by a second agent{corriges > 0 ? ` and ${corriges} corrected` : ""}</>}.
             </p>
@@ -257,7 +257,7 @@ function Atelier() {
                 <div key={n} className={ecran?.actif ? "agent-net actif" : "agent-net"}>
                   <span className="qui-net">Agent {n}</span>
                   <span className="quoi-net">
-                    <b>{ecran?.cible ?? "En attente"}</b>
+                    <b>{ecran?.cible ?? "Waiting"}</b>
                     <span className={ecran?.actif ? "fait-net vivant" : "fait-net"}>{ecran?.etat || "waiting for its first buyer"}</span>
                     {trace && <small>{trace.genre === "page" ? `${trace.texte} ${trace.detail ?? ""}` : trace.texte}</small>}
                   </span>
