@@ -6,6 +6,8 @@ import { repondre } from "@/lib/negociation/negociateur";
 import { conversation, dossierPour } from "@/lib/negociation/poste";
 import { classer, codeDeReponse, lireCourrielRecu, recuChezNous, signatureValide, texteUtile } from "@/lib/reponses";
 import { origineSure } from "@/lib/origine";
+import { annonce, preparerReponseCourtier, programmer, sceau } from "@/lib/agent-courtiers";
+import { agentCourtiersActif, courtierEnCours } from "@/lib/reglement";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,6 +50,27 @@ export async function POST(requete: Request) {
     const range = await recevoirCourriel(cle, { id: recu.id, de: recu.de, sujet: recu.sujet, texte, codeCourt: codeDeReponse(recu.a), classement, resume });
     // Un courriel que rien ne rattache (un courtier qui répond à tom@shlomo.uk, par exemple) : l'équipe le lit tout de suite.
     if (range && !("deja" in range) && range.genre === "inconnu") {
+      // Suite d'un échange avec un cabinet en cours : l'agent répond seul, en différé, sauf si Auriane dit stop (décision du 14 déc. 2026).
+      if (agentCourtiersActif() && iaActive() && courtierEnCours(recu.de) && recu.dmarc !== "fail" && !["stop", "absence"].includes(classement)) {
+        const origine = origineSure(requete);
+        try {
+          const d = await preparerReponseCourtier({ de: recu.de, sujet: recu.sujet, texte });
+          if (d.voie === "auto") {
+            const id = await programmer(recu.de, recu.sujet, d.texte, d.depart, recu.messageId);
+            if (id) {
+              const a = annonce(recu.de, recu.sujet, d.texte, d.depart, `${origine}/api/veto?id=${id}&s=${sceau(id)}`);
+              await prevenirEquipe(a.sujet, `${a.texte}\n\n— — —\nCe qu'il a écrit :\n${texte.slice(0, 3000)}`);
+              return Response.json({ fait: true, genre: "inconnu", agent: "programme", depart: d.depart.toISOString() });
+            }
+            await prevenirEquipe(`[Réponse à envoyer] ${recu.de} : ${recu.sujet || "(sans objet)"}`, `L'agent a écrit une réponse mais n'a pas pu la programmer. Rien n'est parti.\n\n${d.texte}\n\n— — —\nCe qu'il a écrit :\n${texte.slice(0, 3000)}`);
+          } else {
+            await prevenirEquipe(`[Une personne doit répondre] ${recu.de} : ${recu.sujet || "(sans objet)"}`, `Raison : ${d.raison}\nRien n'est parti.${d.brouillon ? `\n\nBrouillon de l'agent (non envoyé) :\n${d.brouillon}` : ""}\n\n— — —\nCe qu'il a écrit :\n${texte.slice(0, 3000)}`);
+          }
+          return Response.json({ fait: true, genre: "inconnu", agent: d.voie });
+        } catch (e) {
+          console.error("Agent courtiers :", e instanceof Error ? e.message : e);
+        }
+      }
       await prevenirEquipe(`Réponse reçue de ${recu.de} : ${recu.sujet || "(sans objet)"}`, `${texte.slice(0, 4000)}\n\n—\nReçu sur shlomo.uk, rangé dans le centre de commande (${origineSure(requete)}/leads), en attente : dites de qui il s'agit. Rien n'a été répondu.`);
     }
     if (!range || "deja" in range || range.genre !== "repreneur") return Response.json({ fait: true, genre: range && "genre" in range ? range.genre : null });
