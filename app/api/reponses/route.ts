@@ -64,7 +64,7 @@ export async function POST(requete: Request) {
             }
             await prevenirEquipe(`[Réponse à envoyer] ${recu.de} : ${recu.sujet || "(sans objet)"}`, `L'agent a écrit une réponse mais n'a pas pu la programmer. Rien n'est parti.\n\n${d.texte}\n\n— — —\nCe qu'il a écrit :\n${texte.slice(0, 3000)}`);
           } else {
-            await prevenirEquipe(`[Une personne doit répondre] ${recu.de} : ${recu.sujet || "(sans objet)"}`, `Raison : ${d.raison}\nRien n'est parti.${d.brouillon ? `\n\nBrouillon de l'agent (non envoyé) :\n${d.brouillon}` : ""}\n\n— — —\nCe qu'il a écrit :\n${texte.slice(0, 3000)}`);
+            await prevenirEquipe(`${/^courtier partant/i.test(d.raison) ? "[COURTIER PARTANT] " : ""}[Une personne doit répondre] ${recu.de} : ${recu.sujet || "(sans objet)"}`, `Raison : ${d.raison}\nRien n'est parti.${d.brouillon ? `\n\nBrouillon de l'agent (non envoyé) :\n${d.brouillon}` : ""}\n\n— — —\nCe qu'il a écrit :\n${texte.slice(0, 3000)}`);
           }
           return Response.json({ fait: true, genre: "inconnu", agent: d.voie });
         } catch (e) {
