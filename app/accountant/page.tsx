@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { Pied } from "../composants/Pied";
 
-export const metadata: Metadata = { title: "For the accountant of a business owner — Shlomo AI" };
+export const metadata: Metadata = {
+  title: "For the accountant of a business owner — Shlomo AI",
+  description: "Your client is looking for a buyer with Shlomo AI: what it does, what it does not do, and what remains with you as their accountant.",
+  alternates: { canonical: "/accountant" },
+};
 
 /** Ce que l'expert-comptable d'un cédant doit savoir : ce que fait Shlomo, ce qui reste de son ressort, ce que son client paie. */
 export default function Page() {

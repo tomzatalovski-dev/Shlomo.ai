@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { Pied } from "../composants/Pied";
 
-export const metadata: Metadata = { title: "About us — Shlomo AI" };
+export const metadata: Metadata = {
+  title: "About us — Shlomo AI",
+  description: "Who is behind Shlomo AI, what it does for UK business owners who want to sell, and the rules it holds itself to.",
+  alternates: { canonical: "/a-propos" },
+};
 
 export default function Page() {
   return (

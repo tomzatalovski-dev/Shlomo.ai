@@ -6,6 +6,13 @@ import Partenaire from "./Partenaire";
 export const metadata: Metadata = {
   title: "For business brokers — Shlomo AI",
   description: "Shlomo finds UK owners who want to sell, checks the signatory and prepares the deal file. You complete the sale and share part of your fee only on completion.",
+  alternates: { canonical: "/brokers" },
+  openGraph: {
+    title: "For business brokers — Shlomo AI",
+    description: "UK owners who want to sell, with the file already done. Paid only on completion.",
+    url: "/brokers",
+    images: ["/opengraph-image"],
+  },
 };
 
 /**
