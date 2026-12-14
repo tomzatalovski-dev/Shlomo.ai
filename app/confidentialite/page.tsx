@@ -37,6 +37,7 @@ export default function Page() {
       <section>
         <h2>Cookies</h2>
         <p>This site sets no advertising or analytics cookies.</p>
+        <p>We count visits to our public pages without cookies and without storing anything on your device: for each page we keep the page, the website you came from, your country and city as estimated from your connection, the type of device, and a fingerprint that changes every day and cannot be traced back to you. Your connection address is never stored.</p>
       </section>
     </PageLegale>
   );

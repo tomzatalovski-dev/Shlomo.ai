@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { Compteur } from "./composants/Compteur";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://shlomo.uk"),
@@ -13,7 +14,10 @@ export default function Racine({ children }: { children: React.ReactNode }) {
       <head>
         <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Compteur />
+      </body>
     </html>
   );
 }
