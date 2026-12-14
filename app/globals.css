@@ -1507,7 +1507,7 @@ a.lead:hover { border-color: var(--encre); }
 }
 
 /* Audience du site sur /pilotage (14 déc. 2026) : une seule encre, pas de couleur d'alerte. */
-.aud-tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.aud-tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
 .aud-tuiles .chiffre b { font-size: 30px; font-variant-numeric: tabular-nums; }
 .aud-barres { display: flex; align-items: flex-end; gap: 2px; height: 140px; border-bottom: 1px solid var(--trait); }
 .aud-col { flex: 1; height: 100%; display: flex; align-items: flex-end; cursor: default; }

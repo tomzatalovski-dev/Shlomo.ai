@@ -15,7 +15,7 @@ const nomPays = (code: string) => {
 };
 const heure = (iso: string) => new Date(iso).toLocaleString("fr-BE", { timeZone: "Europe/Brussels", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const jourCourt = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-BE", { day: "numeric", month: "short", timeZone: "UTC" });
-const source = (s: string) => (s === "direct" ? "Direct (lien dans un courriel, favori, adresse tapée)" : s);
+const source = (s: string) => (s === "direct" ? "Direct ou courriel" : s);
 
 function Liste({ titre, lignes }: { titre: string; lignes: [string, number][] }) {
   const max = Math.max(1, ...lignes.map(([, n]) => n));
@@ -68,7 +68,7 @@ export function Audience({ a }: { a: Donnees }) {
             <thead><tr><th>Quand</th><th>D'où</th><th>Arrivé par</th><th>Appareil</th><th>Pages vues</th></tr></thead>
             <tbody>
               {a.courtiers.map((c, i) => (
-                <tr key={i}><td>{heure(c.le)}</td><td>{[c.ville, c.pays && nomPays(c.pays)].filter(Boolean).join(", ") || "Inconnu"}</td><td>{c.source === "direct" ? "Direct" : c.source}</td><td>{c.appareil}</td><td>{c.pages}</td></tr>
+                <tr key={i}><td>{heure(c.le)}</td><td>{[c.ville, c.pays && nomPays(c.pays)].filter(Boolean).join(", ") || "Inconnu"}</td><td>{c.source === "direct" ? "Direct ou courriel" : c.source}</td><td>{c.appareil}</td><td>{c.pages}</td></tr>
               ))}
             </tbody>
           </table>
