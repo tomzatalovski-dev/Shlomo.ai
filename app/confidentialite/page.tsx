@@ -8,7 +8,7 @@ export default function Page() {
     <PageLegale titre="Privacy." chapeau="What we hold about you, why, for how long, and how to object.">
       <section>
         <h2>Data controller</h2>
-        <p>[Company name], [registered office address]. For any question: [contact address].</p>
+        <p>[Company name], [registered office address]. For any question: tom@shlomo.uk.</p>
       </section>
       <section>
         <h2>If you are selling your company</h2>
@@ -17,7 +17,7 @@ export default function Page() {
       <section>
         <h2>If we wrote to you about a possible acquisition</h2>
         <p>We found your company's name, your name and your role on the public register at Companies House. Your business address may have been supplied to us by [contact data provider]. We write to you because your company is in the same trade as, or a trade related to, a company for sale: that is our legitimate interest in contacting you.</p>
-        <p>You can object at any time by replying STOP to one of our messages or by writing to [contact address]. Your company is then placed on our do-not-contact list and receives no further message, for any file.</p>
+        <p>You can object at any time by replying STOP to one of our messages or by writing to tom@shlomo.uk. Your company is then placed on our do-not-contact list and receives no further message, for any file.</p>
         <p>Your contact details are never shown to the seller.</p>
         <p>If you reply, we keep a short note of what you told us, attached to your company: for example that the business was not in your trade, too small for you, or that we should come back in six months, and what you would rather buy. We use it so that we do not write to you again about businesses you have already turned down, and so that we can tell you first about one that matches what you are looking for. This note names no one.</p>
       </section>
@@ -32,7 +32,7 @@ export default function Page() {
       </section>
       <section>
         <h2>Your rights</h2>
-        <p>You can ask for access to your data, for it to be corrected or erased, for its processing to be restricted, and you can object to its use, by writing to [contact address]. We reply within one month. You can also complain to the Information Commissioner's Office, at ico.org.uk.</p>
+        <p>You can ask for access to your data, for it to be corrected or erased, for its processing to be restricted, and you can object to its use, by writing to tom@shlomo.uk. We reply within one month. You can also complain to the Information Commissioner's Office, at ico.org.uk.</p>
       </section>
       <section>
         <h2>Cookies</h2>

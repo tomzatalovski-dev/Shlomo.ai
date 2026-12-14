@@ -10,7 +10,7 @@ export default function Page() {
         <h2>Publisher</h2>
         <p>The site shlomo.uk is published by [company name], [company type], registered in [country] under number [registration number], whose registered office is at [registered office address].</p>
         <p>VAT number: [number].</p>
-        <p>Email: [contact address]. Telephone: [number].</p>
+        <p>Email: tom@shlomo.uk. Telephone: [number].</p>
       </section>
       <section>
         <h2>Regulatory status</h2>
@@ -27,7 +27,7 @@ export default function Page() {
       </section>
       <section>
         <h2>Sources of information</h2>
-        <p>Company information comes from Companies House, and from web pages whose address is shown next to each fact. Contains public sector information licensed under the Open Government Licence v3.0. To have information about you corrected, write to [contact address].</p>
+        <p>Company information comes from Companies House, and from web pages whose address is shown next to each fact. Contains public sector information licensed under the Open Government Licence v3.0. To have information about you corrected, write to tom@shlomo.uk.</p>
       </section>
     </PageLegale>
   );

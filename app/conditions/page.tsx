@@ -16,7 +16,7 @@ export default function Page() {
       </section>
       <section>
         <h2>The mandate</h2>
-        <p>Active searching only starts once a written mandate, carrying a reference number, has been signed. It runs for twelve months. The fee remains due for 24 months after each recorded introduction. [Clause to be approved by our solicitor.]</p>
+        <p>Active searching only starts once a written mandate, carrying a reference number, has been signed. It runs for twelve months. Every buyer Shlomo introduces is recorded with its date. [Clause to be approved by our solicitor.]</p>
       </section>
       <section>
         <h2>Indicative figures</h2>
@@ -32,7 +32,7 @@ export default function Page() {
       </section>
       <section>
         <h2>Ending the service</h2>
-        <p>You can ask for your file to be withdrawn by writing to [contact address]. Introductions already made remain covered by the mandate. [Governing law and jurisdiction to be specified by our solicitor.]</p>
+        <p>You can ask for your file to be withdrawn by writing to tom@shlomo.uk. Introductions already made remain covered by the mandate. [Governing law and jurisdiction to be specified by our solicitor.]</p>
       </section>
     </PageLegale>
   );

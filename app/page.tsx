@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { Pied } from "./composants/Pied";
 import { Recherche } from "./composants/Recherche";
+
+export const metadata: Metadata = { alternates: { canonical: "/" }, openGraph: { url: "/" } };
 
 /** Les craintes du dirigeant, auxquelles les meilleurs courtiers répondent dès l'accueil. Chaque réponse est vraie du code d'aujourd'hui. */
 const QUESTIONS: [string, string][] = [
