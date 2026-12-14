@@ -104,7 +104,7 @@ export function signatureValide(secret: string, id: string, horodatage: string, 
   });
 }
 
-export type CourrielRecu = { id: string; de: string; a: string[]; sujet: string; texte: string; dmarc?: string | null; recuLe?: string | null };
+export type CourrielRecu = { id: string; de: string; a: string[]; sujet: string; texte: string; dmarc?: string | null; recuLe?: string | null; messageId?: string | null };
 
 /**
  * Sans signature valable, un appel n'est cru que si le courriel existe vraiment dans le compte Resend de Shlomo
@@ -125,7 +125,7 @@ export async function lireCourrielRecu(id: string): Promise<CourrielRecu | null>
   if (!cle || !/^[0-9a-zA-Z-]{8,80}$/.test(id)) return null;
   const rep = await fetch(`https://api.resend.com/emails/receiving/${id}`, { headers: { authorization: `Bearer ${cle}` }, signal: AbortSignal.timeout(8_000), cache: "no-store" }).catch(() => null);
   if (!rep?.ok) return null;
-  const c = (await rep.json()) as { created_at?: string; from?: string; to?: string[]; received_for?: string[]; subject?: string; text?: string | null; html?: string | null; authentication?: { dmarc?: string | null } | null };
+  const c = (await rep.json()) as { created_at?: string; from?: string; to?: string[]; received_for?: string[]; subject?: string; message_id?: string | null; text?: string | null; html?: string | null; authentication?: { dmarc?: string | null } | null };
   const texte = c.text ?? (c.html ? c.html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, "").replace(/<br\s*\/?>|<\/p>|<\/div>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">") : "");
-  return { id, de: adresseNue(c.from ?? ""), a: [...(c.to ?? []), ...(c.received_for ?? [])], sujet: c.subject ?? "", texte, dmarc: c.authentication?.dmarc ?? null, recuLe: c.created_at ?? null };
+  return { id, de: adresseNue(c.from ?? ""), a: [...(c.to ?? []), ...(c.received_for ?? [])], sujet: c.subject ?? "", texte, dmarc: c.authentication?.dmarc ?? null, recuLe: c.created_at ?? null, messageId: c.message_id ?? null };
 }
