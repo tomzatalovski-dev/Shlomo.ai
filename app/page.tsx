@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Pied } from "./composants/Pied";
 import { Recherche } from "./composants/Recherche";
+import { Icone } from "./composants/Icone";
 
 export const metadata: Metadata = { alternates: { canonical: "/" }, openGraph: { url: "/" } };
 
@@ -54,9 +55,9 @@ export default function Accueil() {
         <Recherche />
 
         <ul className="garanties">
-          <li>No commission to Shlomo</li>
-          <li>Your name stays hidden from buyers</li>
-          <li>Nothing is sent without your yes</li>
+          <li><Icone nom="livre" />No commission to Shlomo</li>
+          <li><Icone nom="cache" />Your name stays hidden from buyers</li>
+          <li><Icone nom="accord" />Nothing is sent without your yes</li>
         </ul>
       </main>
 
@@ -104,18 +105,22 @@ export default function Accueil() {
           <h2>Everything Shlomo tells you can be checked.</h2>
           <ul className="preuves">
             <li>
+              <Icone nom="registre" taille={22} />
               <b>Real companies only</b>
               <p>Every buyer comes from Companies House, the official register of UK companies. Every fact shows its source.</p>
             </li>
             <li>
+              <Icone nom="signature" taille={22} />
               <b>Only you can sign for your company</b>
               <p>Before a mandate is accepted, the signer's name is checked against the directors and owners listed on the register.</p>
             </li>
             <li>
+              <Icone nom="cache" taille={22} />
               <b>Your name stays hidden</b>
               <p>It is only given to a buyer who has signed a confidentiality agreement, and only if you say yes.</p>
             </li>
             <li>
+              <Icone nom="relu" taille={22} />
               <b>A person reviews every message</b>
               <p>Nothing leaves without your agreement, and you see who has opened your documents.</p>
             </li>

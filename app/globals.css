@@ -51,7 +51,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .aide { margin: -12px 0 0; font-size: 14px; color: var(--gris); }
 .garanties { display: flex; gap: 12px 36px; flex-wrap: wrap; justify-content: center; list-style: none; margin: 8px 0 0; padding: 0; font-size: 15px; }
-.garanties li::before { content: "✓"; color: var(--vert); margin-right: 8px; font-size: 13px; }
+.garanties li { display: inline-flex; align-items: center; gap: 9px; }
+.garanties .icone { flex: none; color: var(--encre); }
 .suite { border-top: 1px solid var(--trait); padding: 48px 64px 56px; }
 .suite b { display: block; font-size: 14px; font-weight: 500; color: var(--gris); margin-bottom: 28px; text-align: center; }
 .six { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 28px; list-style: none; margin: 0 auto; padding: 0; max-width: 1240px; counter-reset: s; }
@@ -1385,7 +1386,7 @@ a.lead:hover { border-color: var(--encre); }
 .trois p { font-size: 15px; }
 .accueil .preuves { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; }
 .accueil .preuves li { background: none; border: 1px solid var(--trait); border-radius: 20px; padding: 28px 32px; }
-.accueil .preuves li b::before { content: "✓"; margin-right: 10px; font-size: 15px; }
+.accueil .preuves .icone { color: var(--encre); margin-bottom: 4px; }
 .exemple-prix { margin: 8px 0 0; display: grid; border-top: 1px solid var(--trait); }
 .exemple-prix div { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 16px 0; border-bottom: 1px solid var(--trait); }
 .exemple-prix dt { font-size: 16px; color: var(--gris); }
