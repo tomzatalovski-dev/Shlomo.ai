@@ -1,3 +1,4 @@
+import { parPlanificateur } from "@/lib/limite";
 import { BaseIndisponible, cleServeurValide, coordonneesAChercher, lireDossierServeur, lireFiche, lireOrchestre, lirePoste, noterCoordonneesCherchees, noterEnvoi, proposerReponseServeur, purgerMemoire, type DossierOrchestre, type DossierPoste } from "@/lib/base";
 import { iaActive } from "@/lib/ia";
 import { VERSION } from "@/lib/negociation/manuel";
@@ -24,11 +25,11 @@ export const maxDuration = 120;
 export async function GET(requete: Request) {
   const url = new URL(requete.url);
   const secret = process.env.CRON_SECRET;
-  const parPlanificateur = Boolean(secret) && requete.headers.get("authorization") === `Bearer ${secret}`;
+  const planificateur = parPlanificateur(requete);
   const code = url.searchParams.get("c") ?? "";
   const cle = process.env.CLE_SERVEUR ?? "";
   try {
-    if (!parPlanificateur && !(code && (await lirePoste(code)) !== null)) return Response.json({ erreur: "Accès refusé." }, { status: 401 });
+    if (!planificateur && !(code && (await lirePoste(code)) !== null)) return Response.json({ erreur: "Accès refusé." }, { status: 401 });
     if (!cle || !(await cleServeurValide(cle))) return Response.json({ erreur: "La clé du serveur manque ou n'est pas la bonne." }, { status: 503 });
     // D'abord, l'adresse des décideurs qui n'en ont pas : une seule tentative chacun, quelques-uns par tour.
     const adresses = await chercherAdressesManquantes(cle);
@@ -68,7 +69,7 @@ export async function GET(requete: Request) {
 
     // Le courriel du matin ne part que par le planificateur : un tour lancé à la main se lit à l'écran.
     const resume = resumeDuJour(faites, restantes, `${origineSure(requete)}/poste`);
-    const ecrit = parPlanificateur && resume && equipe() ? await envoyer(equipe(), resume.sujet, resume.texte) : false;
+    const ecrit = planificateur && resume && equipe() ? await envoyer(equipe(), resume.sujet, resume.texte) : false;
     return Response.json({ dossiers: dossiers.length, faites, restantes, courriel_equipe: ecrit, adresses, memoire_effacee, reglages: { courriel: courrielActif(), equipe: Boolean(equipe()), envoi_reel: envoiReel(), relances_auto: relancesAuto(), planificateur: Boolean(secret) } });
   } catch (e) {
     return Response.json({ erreur: "Le tour a échoué." }, { status: e instanceof BaseIndisponible ? 503 : 500 });

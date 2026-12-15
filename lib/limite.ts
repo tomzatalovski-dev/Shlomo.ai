@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { sousLePlafond } from "./base";
 
 /**
@@ -12,7 +12,20 @@ export function tropDappels(cle: string, maximum = 10, fenetreMs = 60_000): bool
   const recents = (appels.get(cle) ?? []).filter((t) => maintenant - t < fenetreMs);
   recents.push(maintenant);
   appels.set(cle, recents);
+  // Ménage : un serveur qui reste allumé longtemps ne garde pas indéfiniment toutes les adresses vues.
+  if (appels.size > 5_000) for (const [k, v] of appels) if (!v.some((t) => maintenant - t < 600_000)) appels.delete(k);
   return recents.length > maximum;
+}
+
+/**
+ * L'appel vient-il du planificateur de Vercel (en-tête `Authorization: Bearer CRON_SECRET`) ?
+ * Comparaison à temps constant : la durée de la réponse ne dit rien du secret.
+ */
+export function parPlanificateur(requete: Request, secret = process.env.CRON_SECRET ?? ""): boolean {
+  if (!secret) return false;
+  const recu = Buffer.from(requete.headers.get("authorization") ?? "");
+  const attendu = Buffer.from(`Bearer ${secret}`);
+  return recu.length === attendu.length && timingSafeEqual(recu, attendu);
 }
 
 export function adresseDe(requete: Request): string {

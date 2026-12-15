@@ -9,7 +9,7 @@ import { envoyer } from "@/lib/courriel";
 import { COURRIEL } from "@/lib/qualite";
 import { lireMetiers } from "@/lib/metiers";
 import { RAISONS } from "@/lib/fiche";
-import { adresseDe, tropDappels } from "@/lib/limite";
+import { adresseDe, messagePlafond, plafondAtteint, tropDappels } from "@/lib/limite";
 import { lireCarte, stripeActif } from "@/lib/stripe";
 import { evaluer, lireChangementsDeSiege } from "@/lib/securite";
 import { origineSure } from "@/lib/origine";
@@ -22,7 +22,7 @@ export const maxDuration = 180;
 const refus = (message: string, statut = 400) => Response.json({ erreur: message }, { status: statut });
 
 /**
- * Signature du mandat (version de test, sans valeur juridique).
+ * Signature du mandat.
  * Le serveur refait lui-même la recherche : la liste enregistrée ne vient jamais du navigateur.
  */
 export async function POST(requete: Request) {
@@ -41,6 +41,10 @@ export async function POST(requete: Request) {
   if (!COURRIEL.test(courriel)) return refus("Enter an email address: we send your dashboard link there.");
 
   try {
+    // La signature relance toute la recherche de repreneurs (registre, web, IA) : elle a son plafond en base, comme l'analyse,
+    // pour qu'un robot qui connaît le nom public d'un dirigeant ne puisse pas la faire tourner en boucle.
+    const plafond = await plafondAtteint("mandat", requete, 6, 60);
+    if (plafond) return refus(messagePlafond(plafond), 429);
     // Avec Stripe branché, la signature passe par l'empreinte de carte, vérifiée ici auprès de Stripe. Rien n'est débité.
     const fiche = await chercherSociete(saisie.siren);
     if (!fiche) return refus("Companies House does not know this company.", 404);
@@ -53,7 +57,7 @@ export async function POST(requete: Request) {
     }
     let carte: { client: string; moyen: string } | null = null;
     if (stripeActif()) {
-      carte = typeof corps?.carte === "string" ? await lireCarte(corps.carte).catch(() => null) : null;
+      carte = typeof corps?.carte === "string" ? await lireCarte(corps.carte, saisie.siren).catch(() => null) : null;
       if (!carte) return refus("Your card could not be confirmed. Nothing has been charged: please try again.", 402);
     }
     // Même taille que celle de la recherche montrée au vendeur : la liste signée est celle qu'il a vue.

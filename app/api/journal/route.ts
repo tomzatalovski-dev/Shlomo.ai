@@ -1,3 +1,4 @@
+import { parPlanificateur } from "@/lib/limite";
 import { BaseIndisponible, cleServeurValide, lireDossiersChasse, lirePoste, lireSuivi } from "@/lib/base";
 import { courrielDeChasse, journalDeChasse } from "@/lib/chasse";
 import { courrielActif, envoyer } from "@/lib/courriel";
@@ -17,12 +18,11 @@ export const maxDuration = 120;
  */
 export async function GET(requete: Request) {
   const url = new URL(requete.url);
-  const secret = process.env.CRON_SECRET;
-  const parPlanificateur = Boolean(secret) && requete.headers.get("authorization") === `Bearer ${secret}`;
+  const planificateur = parPlanificateur(requete);
   const code = url.searchParams.get("c") ?? "";
   const cle = process.env.CLE_SERVEUR ?? "";
   try {
-    if (!parPlanificateur && !(code && (await lirePoste(code)) !== null)) return Response.json({ erreur: "Accès refusé." }, { status: 401 });
+    if (!planificateur && !(code && (await lirePoste(code)) !== null)) return Response.json({ erreur: "Accès refusé." }, { status: 401 });
     if (!cle || !(await cleServeurValide(cle))) return Response.json({ erreur: "La clé du serveur manque ou n'est pas la bonne." }, { status: 503 });
     const sec = url.searchParams.get("sec") === "1" || !courrielActif();
     const origine = origineSure(requete);

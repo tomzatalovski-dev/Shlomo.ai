@@ -35,23 +35,29 @@ Copier `.env.example` en `.env.local` et y mettre au moins `COMPANIES_HOUSE_API_
 ## Limites connues
 
 - Le registre accepte 600 appels par cinq minutes ; une recherche en fait une centaine. Cinq recherches simultanées peuvent donc le saturer.
-- Jamais essayé contre le registre réel au moment de cette version : les tests rejouent des réponses calquées sur un dépôt réel.
+- Les tests rejouent des réponses calquées sur des dépôts réels ; le registre réel n'est interrogé qu'en ligne (la clé n'est pas sur les versions de test Vercel).
 
 ## Organisation
 
 | Dossier | Contenu |
 | --- | --- |
 | `app/page.tsx` | Page d'accueil |
-| `app/dossier/page.tsx` | Écran de l'agent : journal à gauche, fiche à droite |
+| `app/explore/page.tsx` | Tout le parcours du vendeur sur un écran : analyse, repreneurs, fenêtre du mandat, rapport |
 | `app/api/analyse/route.ts` | L'analyse, envoyée au navigateur ligne par ligne |
-| `app/repreneurs/page.tsx` | Écran des repreneurs, noms masqués |
 | `app/api/repreneurs/route.ts` | La recherche de repreneurs, envoyée ligne par ligne |
+| `app/api/mandat/route.ts` | Signature du mandat : contrôle du signataire au registre, recherche refaite côté serveur |
+| `app/suivi/` | Tableau de bord du vendeur (lien secret) |
+| `app/accord/`, `app/fiche/` | Pages du repreneur : fiche anonyme, accord de confidentialité, offre |
+| `app/leads`, `app/poste`, `app/pilotage`, `app/memoire`, `app/banc` | Pages internes des fondateurs (code de pilotage) |
+| `app/api/orchestre`, `app/api/plancher`, `app/api/journal` | Tâches planifiées (vercel.json), protégées par `CRON_SECRET` |
+| `app/api/reponses/route.ts` | Réception des courriels (webhook Resend signé) et agent de réponse aux courtiers |
 | `lib/repreneurs.ts` | Filtrage, notation, classement et masquage des repreneurs |
-| `lib/limite.ts` | Limite du nombre de recherches par adresse |
+| `lib/limite.ts` | Limites par adresse (mémoire) et plafonds en base |
 | `lib/saisie.ts` | Compréhension de la saisie |
 | `lib/registre.ts` | Le registre du produit : façade sur `lib/uk/registre.ts` (Companies House) |
 | `lib/site.ts` | Lecture d'un site public |
 | `lib/ia.ts` | Seul fichier qui appelle un modèle d'IA |
+| `lib/base.ts` | Seul fichier qui parle à la base |
 | `tests/` | Tests automatiques : `npm test` |
 
 ## Règles tenues par le code
@@ -67,16 +73,17 @@ La vérification qu'un site est public se fait juste avant la lecture. Un attaqu
 
 ## Mémoire, mandat et suivi
 
-Depuis cette version, le site garde en mémoire ce qui suit la signature du mandat, dans une base Supabase (projet « Shlomo.ai », région Paris).
+Depuis cette version, le site garde en mémoire ce qui suit la signature du mandat, dans une base Supabase (projet « Shlomo.ai », région Paris, eu-west-3).
 
-- `app/mandat/page.tsx` et `app/api/mandat/route.ts` : la signature. Le serveur refait lui-même la recherche, puis enregistre le mandat et la liste des repreneurs présentés, chacun daté.
+- `app/api/mandat/route.ts` : la signature (la fenêtre est dans `app/explore`). Le serveur refait lui-même la recherche, puis enregistre le mandat et la liste des repreneurs présentés, chacun daté.
 - `app/suivi/page.tsx` : la page du vendeur après signature. Compteurs, liste nominative, fil d'actualité, et un bouton pour rayer un repreneur tant qu'il n'a pas été contacté.
 - `lib/base.ts` : seul fichier qui parle à la base.
 
 Règles tenues par la base elle-même :
 
-- Aucune table n'est lisible directement. Trois fonctions seulement sont ouvertes, et deux exigent le jeton secret du dossier, qui figure dans l'adresse de la page de suivi.
-- Le nom, le SIREN et la date d'une présentation ne peuvent plus être modifiés une fois enregistrés.
+- Aucune table n'est lisible directement, et aucune fonction n'est appelable par un visiteur anonyme : le serveur seul appelle la base, avec la clé secrète (`SUPABASE_SECRET_KEY`). Chaque fonction exige en plus le jeton du dossier, le code de pilotage ou la clé du serveur.
+- Le dossier `supabase/migrations` ne contient que les migrations écrites depuis le 3 déc. 2026 : les premières (novembre) n'existent que dans la base. Pour reconstruire la base ailleurs, partir d'un export du schéma (`supabase db dump`).
+- Le nom, le numéro de société et la date d'une présentation ne peuvent plus être modifiés une fois enregistrés.
 - Chaque changement de statut d'un repreneur ajoute une ligne au fil d'actualité du vendeur.
 
 Pour faire avancer un dossier à la main : dans Supabase, table `presentations`, changer la colonne `statut` (`contacte`, `relance`, `a_repondu`, `interesse`, `confidentialite_signee`, `rendez_vous`, `sans_suite`). La page de suivi du vendeur se met à jour au rechargement.

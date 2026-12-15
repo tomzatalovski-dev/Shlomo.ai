@@ -1,3 +1,4 @@
+import { parPlanificateur } from "@/lib/limite";
 import { ajouterRepreneurs, BaseIndisponible, cleServeurValide, lireACompleter, lireConcurrents, lireOrchestre, lirePoste, reveillerPistes } from "@/lib/base";
 import { ajusterRecherche } from "@/lib/refus";
 import { relireConcurrents } from "@/lib/concurrents";
@@ -25,12 +26,11 @@ const DOSSIERS_PAR_TOUR = 1;
  */
 export async function GET(requete: Request) {
   const url = new URL(requete.url);
-  const secret = process.env.CRON_SECRET;
-  const parPlanificateur = Boolean(secret) && requete.headers.get("authorization") === `Bearer ${secret}`;
+  const planificateur = parPlanificateur(requete);
   const code = url.searchParams.get("c") ?? "";
   const cle = process.env.CLE_SERVEUR ?? "";
   try {
-    if (!parPlanificateur && !(code && (await lirePoste(code)) !== null)) return Response.json({ erreur: "Accès refusé." }, { status: 401 });
+    if (!planificateur && !(code && (await lirePoste(code)) !== null)) return Response.json({ erreur: "Accès refusé." }, { status: 401 });
     if (!cle || !(await cleServeurValide(cle))) return Response.json({ erreur: "La clé du serveur manque ou n'est pas la bonne." }, { status: 503 });
     // D'abord, les repreneurs dont la date de retour est venue : ils repassent dans la liste « à préparer », et comptent de nouveau comme des pistes.
     const reveilles = await reveillerPistes(cle).catch(() => []);
