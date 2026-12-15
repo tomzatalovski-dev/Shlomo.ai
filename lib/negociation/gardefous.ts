@@ -28,9 +28,11 @@ export type Dossier = {
   rendezVousPris?: string;
   /** Sa dernière offre, ce qu'il y a écrit, et la réponse du cédant si elle est donnée. Le négociateur ne redemande pas ce qui y figure. */
   derniereOffre?: { prix: number; financement?: string; calendrier?: string; conditions?: string; reponse?: string };
+  /** Le lien court de la page écrite pour ce repreneur (raisons, accord de confidentialité, puis nom, dossier et offres). Posé par le code sous chaque réponse. */
+  lienPage?: string;
 };
 
-export type Faute = { regle: "identite" | "prix" | "concurrence" | "echeance" | "civilite" | "promesse" | "longueur"; grave: boolean; detail: string };
+export type Faute = { regle: "identite" | "prix" | "concurrence" | "echeance" | "civilite" | "promesse" | "longueur" | "lien"; grave: boolean; detail: string };
 
 /** Montants cités dans un texte, en livres ou en euros : « £600,000 », « £1.2m », « £450k », « 600 000 € », « 1,2 M€ », « 800000 pounds ». */
 export function montants(texte: string): number[] {
@@ -80,6 +82,10 @@ export function verifier(reponse: string, dossier: Dossier, messageRepreneur = "
   if (dossier.repreneursActifs < 2 && AUTRES.test(reponse)) fautes.push({ regle: "concurrence", grave: true, detail: "The message mentions other buyers although the file has none." });
   if (dossier.offresRecues === 0 && OFFRE.test(reponse)) fautes.push({ regle: "concurrence", grave: true, detail: "The message mentions an offer received although the file has none." });
   if (!dossier.echeance && LIMITE.test(reponse)) fautes.push({ regle: "echeance", grave: true, detail: "The message announces a deadline that is not in the file." });
+
+  // Le seul lien permis est celui de la page du repreneur, posé par le code : toute autre adresse peut mener au vendeur ou ailleurs.
+  const liens = reponse.match(/\bhttps?:\/\/[^\s)>\]]+|\bwww\.[^\s)>\]]+/gi) ?? [];
+  if (liens.some((l) => !dossier.lienPage || l.replace(/[.,;:!?]+$/, "") !== dossier.lienPage)) fautes.push({ regle: "lien", grave: true, detail: "The message contains a web address other than the buyer's own page." });
 
   if (/\b(Monsieur|Madame|Sir|Madam|Mr|Mrs|Ms)\b/.test(reponse)) fautes.push({ regle: "civilite", grave: false, detail: "Guessed title." });
   if (/\b(garanti[es]?|sans (aucun )?risque|affaire en or|occasion unique|guaranteed?|risk[- ]free|no[- ]risk|unique opportunity|once[- ]in[- ]a[- ]lifetime|great investment|bargain|you should (?:buy|invest))\b/i.test(reponse)) fautes.push({ regle: "promesse", grave: false, detail: "A promise, a sales line or investment advice." });

@@ -12,7 +12,7 @@ export default function Demande({ jeton }: { jeton: string }) {
   if (etat === "recu") {
     return (
       <div className="carte apparait">
-        <p className="message"><b>Request received.</b> The Shlomo team will get back to you to arrange a call. Nothing is passed to the seller without your agreement.</p>
+        <p className="message"><b>Request received.</b> The Shlomo team will reply by email with the next step: a short confidentiality agreement, then the name once the seller agrees. Nothing is passed to the seller without your agreement.</p>
       </div>
     );
   }
@@ -27,7 +27,7 @@ export default function Demande({ jeton }: { jeton: string }) {
         setEtat(rep?.ok ? "recu" : "echec");
       }}
     >
-      <p className="message"><b>Find out more.</b> Leave your details: a fifteen-minute call, with no commitment.</p>
+      <p className="message"><b>Find out more.</b> Leave your details, with no commitment: we reply by email.</p>
       <div className="champ"><label htmlFor="nom">Your name</label><input id="nom" value={nom} onChange={(e) => setNom(e.target.value)} required minLength={3} maxLength={120} autoComplete="name" /></div>
       <div className="champ"><label htmlFor="societe">Your company</label><input id="societe" value={societe} onChange={(e) => setSociete(e.target.value)} maxLength={160} autoComplete="organization" /></div>
       <div className="champ"><label htmlFor="contact">Email or phone</label><input id="contact" value={contact} onChange={(e) => setContact(e.target.value)} required minLength={5} maxLength={160} /></div>

@@ -171,7 +171,7 @@ export function messageModele(f: FaitsApproche): string {
     `I am writing in confidence on behalf of the owner of ${quoi}, ${lieuDe(f.profil)}${taille ? `, with ${taille}` : ""}. They are considering a sale.`,
     f.interet ?? gainParDefaut(f),
     ...(atout && RAISON_RACHAT.test(atout) ? ["Companies House shows you have already taken over a company in this trade, so you will know the ground."] : []),
-    "If you would like the anonymous profile of the business, simply reply \"yes\". There is no commitment, and the name is shared once a confidentiality agreement is signed.",
+    "The page written for you, linked below, shows why we thought of your company. If you would like to go further, simply reply \"yes\". There is no commitment, and the name is shared once a confidentiality agreement is signed.",
     "The Shlomo team",
   ].join("\n\n");
 }
@@ -242,7 +242,7 @@ Plan, in this order:
 2. One sentence: you write in confidence for the owner of a business, with its trade if given, its link to the reader (same trade, or an activity next to theirs), its location and its size as given; they are considering a sale.
 3. The heart of the message, in one or two sentences: "ce_que_le_destinataire_y_gagnerait", what the reader would gain by buying it, in your own words, as the reason you are writing to them in particular. Do not add to it and do not weaken it. Beware: that sentence was written for the client, so in it "your" means the client's business and "it" means the reader's company. Turn it round for the reader: the client's products, skills and customers become "its" (the business for sale), the reader's company becomes "you" or "your company". Never write "your" before something the client has. Example: "It would gain your meat boxes" becomes "You would gain its meat boxes".
 4. Only if "raison_de_lui_ecrire" is given: one short sentence saying it, addressed to the reader, deducing nothing about their intentions. If a public fact about their company is given and makes an acquisition plausible (a past acquisition, an opening), you may quote it instead, as written.
-5. The request: if they would like the anonymous profile of the business, they simply reply "yes"; no commitment; the name is shared once a confidentiality agreement is signed. Do not ask for a call.
+5. The request: a page written for them is linked just below your message (it is added afterwards: never write a web address); it shows why their company was chosen. If they would like to go further, they simply reply "yes"; no commitment; the name is shared once a confidentiality agreement is signed. Do not ask for a call.
 6. Sign "The Shlomo team".
 If "deja_contacte" is given, this is NOT a first message: right after the greeting, say in one sentence that Shlomo wrote to them about this business before, as stated there (never more), and that you are coming back to them now; then follow the plan. Never present it as a first contact.
 Answer with the message alone, with no subject line, no comment and no formatting.`;

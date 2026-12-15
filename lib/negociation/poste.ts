@@ -25,8 +25,9 @@ const EN_DISCUSSION: StatutPresentation[] = ["a_repondu", "interesse", "confiden
  * Tout vient de la base : le nombre de repreneurs en discussion et d'offres est compté, jamais supposé.
  * La fourchette est celle que le vendeur a validée lui-même ; sans elle, aucun montant ne peut partir.
  * Le nom du vendeur n'est permis que si ce repreneur a signé l'accord et que le vendeur a donné son feu vert.
+ * `lienPage` : le lien court de la page du repreneur (lib/envoi.ts, lienCourt), posé sous chaque réponse.
  */
-export function dossierPour(d: DossierPoste, siren: string, presentation?: string | null): Dossier | null {
+export function dossierPour(d: DossierPoste, siren: string, presentation?: string | null, lienPage?: string | null): Dossier | null {
   const lui = d.presentations.find((p) => p.siren === siren && !p.exclu);
   if (!lui) return null;
   const autres = d.presentations.filter((p) => !p.exclu && p.siren !== siren);
@@ -49,6 +50,7 @@ export function dossierPour(d: DossierPoste, siren: string, presentation?: strin
     offresDuRepreneur: (lui.offres ?? []).map((o) => o.prix),
     ...(lui.rendez_vous && lui.revelation === "autorisee" ? { rendezVousPris: direCreneau(lui.rendez_vous) } : {}),
     ...(derniere ? { derniereOffre: derniere } : {}),
+    ...(lienPage ? { lienPage } : {}),
   };
 }
 

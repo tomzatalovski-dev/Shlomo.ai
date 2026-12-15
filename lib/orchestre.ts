@@ -137,16 +137,18 @@ const nommer = (decideur?: string | null) => (decideur && !/\b(ltd|limited|plc|l
  * La relance d'une conversation qui se tait, écrite sans IA et selon l'étape : elle ne dit rien que le dossier ne contienne déjà.
  * Elle n'est pas envoyée : elle est proposée dans le poste, comme une réponse du négociateur, et une personne l'envoie.
  */
-export function composerRelanceConversation(statut: string, numero: number, decideur?: string | null): string {
+export function composerRelanceConversation(statut: string, numero: number, decideur?: string | null, lien?: string | null): string {
   const corps: Record<string, string> = {
-    a_repondu: "I am following up on my last message about the business for sale. If anything is unclear, or if a fifteen-minute call would be easier, just tell me when suits you.",
-    interesse: "I am following up on the business for sale you were interested in. The next step is a short confidentiality agreement, after which you receive the name and the full file. Would you like me to send it again?",
-    confidentialite_signee: "Thank you again for signing the confidentiality agreement. Is there anything in the file you would like to discuss, or shall I arrange a meeting with the owner?",
+    a_repondu: "I am following up on my last message about the business for sale. If anything is unclear, just reply with your question and I will answer it in writing.",
+    interesse: "I am following up on the business for sale you were interested in. The next step is a short confidentiality agreement, after which you receive the name and the full file once the owner agrees. It takes a minute on your page.",
+    confidentialite_signee: "Thank you again for signing the confidentiality agreement. Is there anything in the file you would like me to clarify, or would you like to meet the owner? Their available times are on your page when they have given them.",
     rendez_vous: "I hope your meeting with the owner was useful. What did you think, and is there anything you need before deciding whether to make an offer?",
     offre: "I am following up on your offer. Is there anything you would like to add or clarify for the owner?",
   };
   const fin = numero >= 2 ? "\n\nIf the timing is not right, a word is enough and I will not write again." : "";
-  return `${nommer(decideur)}\n\n${corps[statut] ?? corps.a_repondu}${fin}`;
+  // Avant l'accord, la page mène à l'accord de confidentialité ; après, au nom, au dossier et aux offres.
+  const page = lien ? `\n\nYour page: ${lien}` : "";
+  return `${nommer(decideur)}\n\n${corps[statut] ?? corps.a_repondu}${page}${fin}`;
 }
 
 /** Le message au repreneur qui a signé, quand le cédant ne se nomme pas auprès de lui. Poli, définitif, sans raison inventée. */

@@ -53,7 +53,7 @@ export async function GET(requete: Request) {
       const p = d?.presentations.find((y) => y.siren === x.siren);
       // Ce qui demande une réponse écrite est préparé dans le poste ; une personne la relit et l'envoie.
       if (d && p && !sec && (x.action === "relance_conversation" || x.action === "prevenir_refus_cedant" || x.action === "repondre_au_repreneur")) {
-        await preparer(cle, x.action, d.id, p, complets.get(d.id) ?? null).catch(() => false);
+        await preparer(cle, x.action, d.id, p, complets.get(d.id) ?? null, lienCourt(origineSure(requete), p.code_court)).catch(() => false);
         restantes.push(x);
         continue;
       }
@@ -77,14 +77,14 @@ export async function GET(requete: Request) {
 }
 
 /** Prépare dans le poste le message qu'appelle l'action : relance de conversation, refus du cédant, ou réponse du négociateur. */
-async function preparer(cle: string, action: AFaire["action"], dossier: string, p: DossierOrchestre["presentations"][number], complet: DossierPoste | null): Promise<boolean> {
+async function preparer(cle: string, action: AFaire["action"], dossier: string, p: DossierOrchestre["presentations"][number], complet: DossierPoste | null, lien: string): Promise<boolean> {
   if (action === "relance_conversation" || action === "prevenir_refus_cedant") {
-    const corps = action === "prevenir_refus_cedant" ? composerRefusCedant(p.decideur) : composerRelanceConversation(p.statut, (p.conversation?.nos_messages_sans_reponse ?? 1), p.decideur);
+    const corps = action === "prevenir_refus_cedant" ? composerRefusCedant(p.decideur) : composerRelanceConversation(p.statut, (p.conversation?.nos_messages_sans_reponse ?? 1), p.decideur, lien);
     return (await proposerReponseServeur(cle, dossier, p.siren, { texte: `${corps}\n\n${SIGNATURE}`, situation: action === "prevenir_refus_cedant" ? "Owner declines" : "Silence after a reply", lecture: "", version: VERSION, fautes: [], repli: false })) !== null;
   }
   if (!iaActive() || !complet) return false;
   const lui = complet.presentations.find((x) => x.siren === p.siren);
-  const faits = lui && dossierPour(complet, p.siren, complet.jeton_fiche ? (await lireFiche(complet.jeton_fiche).catch(() => null))?.presentation : null);
+  const faits = lui && dossierPour(complet, p.siren, complet.jeton_fiche ? (await lireFiche(complet.jeton_fiche).catch(() => null))?.presentation : null, lien);
   if (!lui || !faits) return false;
   const r = await repondre(faits, conversation(lui));
   const fautes = [...r.fautes.map((f) => ({ ...f, arretee: false })), ...r.arretees.map((f) => ({ ...f, arretee: true }))];

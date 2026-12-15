@@ -143,7 +143,7 @@ export async function POST(requete: Request) {
       const [d, envois, liste] = await Promise.all([lirePosteDossier(code, dossier), lireEnvois(code, dossier), lirePoste(code)]);
       const lui = d?.presentations.find((p) => p.siren === siren && !p.exclu);
       const e = envois?.[siren];
-      const faits = d && dossierPour(d, siren, d.jeton_fiche ? (await lireFiche(d.jeton_fiche).catch(() => null))?.presentation : null);
+      const faits = d && e && dossierPour(d, siren, d.jeton_fiche ? (await lireFiche(d.jeton_fiche).catch(() => null))?.presentation : null, lienCourt(origineSure(requete), e.code_court));
       if (!d || !lui || !e || !faits) return refus("Accès refusé ou repreneur introuvable.", 403);
       if (d.qualite !== "validee") return refus("Envoi verrouillé : validez d'abord la qualité du signataire du mandat, en haut du dossier.", 423);
       if (lui.canal === "refus_demarchage") return refus("Ce repreneur a demandé à ne plus être contacté.", 409);
@@ -162,8 +162,9 @@ export async function POST(requete: Request) {
     if (action === "envoye") {
       // Le texte a pu être retouché à la main : il repasse par les mêmes garde-fous que celui de l'IA.
       const envoye = texte(c?.texte, 6000);
-      const d = await lirePosteDossier(code, dossier);
-      const faits = d && dossierPour(d, siren, d.jeton_fiche ? (await lireFiche(d.jeton_fiche).catch(() => null))?.presentation : null);
+      const [d, envois] = await Promise.all([lirePosteDossier(code, dossier), lireEnvois(code, dossier)]);
+      const e = envois?.[siren];
+      const faits = d && dossierPour(d, siren, d.jeton_fiche ? (await lireFiche(d.jeton_fiche).catch(() => null))?.presentation : null, e ? lienCourt(origineSure(requete), e.code_court) : null);
       if (!d || !faits) return refus("Accès refusé ou repreneur introuvable.", 403);
       if (d.qualite !== "validee") return refus("Envoi verrouillé : validez d'abord la qualité du signataire du mandat, en haut du dossier.", 423);
       const recu = [...conversation(d.presentations.find((p) => p.siren === siren)!)].reverse().find((t) => t.de === "repreneur")?.texte ?? "";
@@ -178,9 +179,10 @@ export async function POST(requete: Request) {
       if (!iaActive()) return refus("La clé d'IA n'est pas configurée.", 503);
       if ((await recevoirReponse(code, dossier, siren, recu)) === null) return refus("Accès refusé ou repreneur introuvable.", 403);
       // Relecture après l'enregistrement : les faits (étape, nombre de repreneurs en discussion) tiennent compte de cette réponse.
-      const d = await lirePosteDossier(code, dossier);
+      const [d, envois] = await Promise.all([lirePosteDossier(code, dossier), lireEnvois(code, dossier)]);
       const lui = d?.presentations.find((p) => p.siren === siren);
-      const faits = d && dossierPour(d, siren, d.jeton_fiche ? (await lireFiche(d.jeton_fiche).catch(() => null))?.presentation : null);
+      const e = envois?.[siren];
+      const faits = d && dossierPour(d, siren, d.jeton_fiche ? (await lireFiche(d.jeton_fiche).catch(() => null))?.presentation : null, e ? lienCourt(origineSure(requete), e.code_court) : null);
       if (!d || !lui || !faits) return refus("Repreneur introuvable.", 404);
       // Le cédant apprend qu'une réponse est arrivée : c'est un fait réel, il le retrouve sur sa page.
       if (lui.jeton_accord) await prevenirVendeur(lui.jeton_accord, origineSure(requete), (n) => `${n} has replied`, (n) => `${n} has replied to our message. Shlomo is preparing the next step; the exchange is on your dashboard.`);
