@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Pied } from "./composants/Pied";
 import { Recherche } from "./composants/Recherche";
 import { Icone } from "./composants/Icone";
+import { enJsonLd, faq, service } from "@/lib/donnees-structurees";
 
 export const metadata: Metadata = { alternates: { canonical: "/" }, openGraph: { url: "/" } };
 
@@ -33,6 +34,20 @@ const ETAPES_RELEVE = [
 export default function Accueil() {
   return (
     <div className="page accueil">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: enJsonLd(faq(QUESTIONS)) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: enJsonLd(
+            service({
+              nom: "Find buyers for a UK company",
+              description: "From a website or Companies House number, Shlomo profiles a UK company, ranks the companies with a reason to buy it and finds the person who decides at each one. Free for the owner; no commission to Shlomo.",
+              chemin: "/",
+              public: "Owners of UK limited companies who are thinking of selling",
+            }),
+          ),
+        }}
+      />
       <header className="haut haut-accueil">
         <a className="logo" href="/">Shlomo<span> AI</span></a>
         <nav aria-label="Main">

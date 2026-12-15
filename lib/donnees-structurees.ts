@@ -1,0 +1,55 @@
+/**
+ * Données structurées (schema.org, JSON-LD) des pages publiques (15 déc. 2026).
+ * Elles disent à Google, Bing et aux IA de recherche, sans ambiguïté, qui est Shlomo et ce qu'il fait.
+ * Règle : n'y mettre que ce qui est vrai et visible sur la page (aucune note, aucun avis, aucune vente inventés,
+ * pas de raison sociale tant que la société n'est pas créée).
+ */
+const SITE = "https://shlomo.uk";
+
+export const ORGANISATION = {
+  "@type": "Organization",
+  "@id": `${SITE}/#organisation`,
+  name: "Shlomo AI",
+  url: SITE,
+  logo: `${SITE}/icon.svg`,
+  email: "tom@shlomo.uk",
+  description:
+    "Shlomo AI helps owners of UK companies who want to sell: from a website or company number it finds the companies with a reason to buy, the person who decides at each one, and prepares the deal file. An established UK broker approved by the owner completes the sale.",
+  areaServed: { "@type": "Country", name: "United Kingdom" },
+  founder: { "@type": "Person", name: "Tom Zatalovski", jobTitle: "CEO" },
+};
+
+export function grapheDuSite() {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      ORGANISATION,
+      { "@type": "WebSite", "@id": `${SITE}/#site`, url: SITE, name: "Shlomo AI", inLanguage: "en-GB", publisher: { "@id": `${SITE}/#organisation` } },
+    ],
+  };
+}
+
+/** Questions-réponses visibles sur la page, reprises mot pour mot. */
+export function faq(questions: readonly (readonly [string, string])[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: questions.map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r } })),
+  };
+}
+
+export function service(s: { nom: string; description: string; chemin: string; public: string }) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: s.nom,
+    description: s.description,
+    url: `${SITE}${s.chemin}`,
+    provider: { "@id": `${SITE}/#organisation` },
+    areaServed: { "@type": "Country", name: "United Kingdom" },
+    audience: { "@type": "BusinessAudience", audienceType: s.public },
+  };
+}
+
+/** Balise <script type="application/ld+json"> sûre : « < » échappé pour qu'aucun texte ne ferme la balise. */
+export const enJsonLd = (donnees: unknown) => JSON.stringify(donnees).replace(/</g, "\\u003c");
