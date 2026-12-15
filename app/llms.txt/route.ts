@@ -26,7 +26,7 @@ Key facts:
 - [For the owner's accountant](https://shlomo.uk/accountant): what Shlomo does and what remains with the accountant
 - [About us](https://shlomo.uk/a-propos): who is behind Shlomo and the rules it holds itself to
 - [Run an analysis](https://shlomo.uk/explore): enter a website or company number
-- [Blog](https://shlomo.uk/blog): AI, business and the biggest company sales in the UK and US, every figure sourced
+- [Blog](https://shlomo.uk/blog): practical articles on selling a UK company (buyers, tax deadlines, deals, AI), every figure sourced
 
 ## Blog articles
 ${ARTICLES.map((a) => `- [${a.titre}](https://shlomo.uk/blog/${a.slug}): ${a.description}`).join("\n")}
