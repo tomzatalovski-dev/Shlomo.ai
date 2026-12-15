@@ -10,7 +10,7 @@ import { iaActive, lireNom, resumer } from "@/lib/ia";
 import { choisirSociete, nomsCandidats, rangerParRessemblance, ressemblance } from "@/lib/identite";
 import { composerMetiers } from "@/lib/metiers";
 import { mesurer } from "@/lib/base";
-import { messagePlafond, plafondAtteint } from "@/lib/limite";
+import { adresseDe, messagePlafond, plafondAtteint, tropDappels } from "@/lib/limite";
 import { enqueter, siteConfirme } from "@/lib/enquete";
 import { retrouverParLeWeb, retrouverParNom } from "@/lib/retrouver";
 import { messageEtranger, messagePaysEtranger, paysDuDomaine } from "@/lib/exploitant";
@@ -22,16 +22,6 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-/** Limite simple par adresse : 10 analyses par minute. À remplacer par un stockage partagé en production. */
-const appels = new Map<string, number[]>();
-function tropDappels(ip: string): boolean {
-  const maintenant = Date.now();
-  const recents = (appels.get(ip) ?? []).filter((t) => maintenant - t < 60_000);
-  recents.push(maintenant);
-  appels.set(ip, recents);
-  return recents.length > 10;
-}
-
 /** Au-delà, une activité voisine est un fourre-tout (« autres travaux de finition ») : elle noie les vrais repreneurs. */
 const VOISIN_MAXIMUM = 40_000;
 
@@ -39,7 +29,6 @@ export async function GET(requete: Request) {
   const parametres = new URL(requete.url).searchParams;
   const q = parametres.get("q") ?? "";
   const siteDonne = parametres.get("site") ?? "";
-  const ip = requete.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
   const encodeur = new TextEncoder();
 
   const flux = new ReadableStream<Uint8Array>({
@@ -47,7 +36,7 @@ export async function GET(requete: Request) {
       const releve = ouvrir();
       const dire = (e: Evenement) => controleur.enqueue(encodeur.encode(`data: ${JSON.stringify(e)}\n\n`));
       try {
-        if (tropDappels(ip)) {
+        if (tropDappels(`analyse:${adresseDe(requete)}`, 10)) {
           dire({ type: "erreur", message: "Too many searches in a short time. Try again in a minute." });
           return;
         }
