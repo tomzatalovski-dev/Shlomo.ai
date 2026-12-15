@@ -2,18 +2,27 @@ import { contact } from "@/lib/contact";
 import type { Metadata } from "next";
 import { Pied } from "../composants/Pied";
 import Partenaire from "./Partenaire";
+import { enJsonLd, faq, service } from "@/lib/donnees-structurees";
 
 export const metadata: Metadata = {
-  title: "For business brokers — Shlomo AI",
+  title: "Sell-side introductions for UK business brokers — Shlomo AI",
   description: "Shlomo finds UK owners who want to sell, checks the signatory and prepares the deal file. You complete the sale and share part of your fee only on completion.",
   alternates: { canonical: "/brokers" },
   openGraph: {
-    title: "For business brokers — Shlomo AI",
+    title: "Sell-side introductions for UK business brokers — Shlomo AI",
     description: "UK owners who want to sell, with the file already done. Paid only on completion.",
     url: "/brokers",
     images: ["/opengraph-image"],
   },
 };
+
+const QUESTIONS_COURTIERS: [string, string][] = [
+  ["How do we pay Shlomo?", "No retainer, no monthly fee, no charge per introduction. If a business we introduced to you is sold, you pay Shlomo a share of the fee you earn on that sale, after completion. The share, and how long an introduction counts, are agreed in writing with each broker before the first introduction."],
+  ["Does the owner pay Shlomo as well?", "No. Shlomo takes no commission from the owner, and its research and file are free to them. Your fee, agreed with the owner before any work starts, is the only commission the owner pays on the sale."],
+  ["Do you approach anyone in our name?", "No. Shlomo writes to owners and buyers in its own name only, and never uses your firm's name without your written agreement."],
+  ["Who owns the client relationship?", "Once the owner agrees to be introduced, you deal with them directly and agree your own terms. Shlomo stays available for the file and the buyers it has found, and never decides the price."],
+  ["Who checks the owner's identity?", "Shlomo matches the signatory to the Companies House register before accepting a mandate, and a person reviews each file. That check does not prove on its own who signed, so your usual client due diligence still applies."],
+];
 
 /**
  * Page publique pour les courtiers britanniques (modèle apporteur d'affaires, 7 déc. 2026).
@@ -24,6 +33,20 @@ export default function Page() {
   const c = contact();
   return (
     <div className="page blanc">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: enJsonLd(faq(QUESTIONS_COURTIERS)) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: enJsonLd(
+            service({
+              nom: "Sell-side introductions for UK business brokers",
+              description: "Shlomo finds owners of UK companies who want to sell, checks the signatory against Companies House, prepares the deal file and identifies the buyers. The broker completes the sale and shares part of their fee only on completion. No upfront fee.",
+              chemin: "/brokers",
+              public: "UK business brokers and M&A advisers",
+            }),
+          ),
+        }}
+      />
       <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
 
       <main className="hero">
@@ -103,26 +126,12 @@ export default function Page() {
 
         <div className="bloc questions">
           <h2>What brokers ask first</h2>
-          <details>
-            <summary>How do we pay Shlomo?</summary>
-            <p>No retainer, no monthly fee, no charge per introduction. If a business we introduced to you is sold, you pay Shlomo a share of the fee you earn on that sale, after completion. The share, and how long an introduction counts, are agreed in writing with each broker before the first introduction.</p>
-          </details>
-          <details>
-            <summary>Does the owner pay Shlomo as well?</summary>
-            <p>No. Shlomo takes no commission from the owner, and its research and file are free to them. Your fee, agreed with the owner before any work starts, is the only commission the owner pays on the sale.</p>
-          </details>
-          <details>
-            <summary>Do you approach anyone in our name?</summary>
-            <p>No. Shlomo writes to owners and buyers in its own name only, and never uses your firm's name without your written agreement.</p>
-          </details>
-          <details>
-            <summary>Who owns the client relationship?</summary>
-            <p>Once the owner agrees to be introduced, you deal with them directly and agree your own terms. Shlomo stays available for the file and the buyers it has found, and never decides the price.</p>
-          </details>
-          <details>
-            <summary>Who checks the owner's identity?</summary>
-            <p>Shlomo matches the signatory to the Companies House register before accepting a mandate, and a person reviews each file. That check does not prove on its own who signed, so your usual client due diligence still applies.</p>
-          </details>
+          {QUESTIONS_COURTIERS.map(([q, r]) => (
+            <details key={q}>
+              <summary>{q}</summary>
+              <p>{r}</p>
+            </details>
+          ))}
         </div>
 
         <div className="bloc">

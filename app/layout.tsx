@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Compteur } from "./composants/Compteur";
+import { enJsonLd, grapheDuSite } from "@/lib/donnees-structurees";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://shlomo.uk"),
-  title: "Shlomo AI — Selling your business has never been this simple",
-  description: "Selling your business has never been this simple. Enter your website or company number: Shlomo finds the companies with a real reason to buy yours, in minutes.",
+  title: "Sell your UK business: find your buyers in minutes — Shlomo AI",
+  description: "Thinking of selling your UK company? Enter your website or company number: Shlomo finds the companies with a real reason to buy yours, and the person who decides at each one. Free, and no commission to Shlomo.",
   openGraph: {
     type: "website",
     siteName: "Shlomo AI",
@@ -21,6 +22,8 @@ export default function Racine({ children }: { children: React.ReactNode }) {
     <html lang="en-GB">
       <head>
         <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="alternate" type="text/plain" href="/llms.txt" title="Shlomo AI for AI assistants" />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: enJsonLd(grapheDuSite()) }} />
       </head>
       <body>
         {children}

@@ -4,6 +4,7 @@ export function Pied() {
     <nav className="liens-pied" aria-label="Legal information">
       <a href="/a-propos">About us</a>
       <a href="/brokers">For brokers</a>
+      <a href="/accountant">For accountants</a>
       <a href="/mentions-legales">Legal notice</a>
       <a href="/confidentialite">Privacy</a>
       <a href="/conditions">Terms of use</a>
