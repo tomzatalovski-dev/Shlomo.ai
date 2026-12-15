@@ -1,0 +1,79 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Pied } from "../../composants/Pied";
+import { ARTICLES, articleDe, dateLisible } from "@/lib/blog";
+import { enJsonLd } from "@/lib/donnees-structurees";
+
+export const dynamicParams = false;
+export const generateStaticParams = () => ARTICLES.map((a) => ({ slug: a.slug }));
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const a = articleDe((await params).slug);
+  if (!a) return {};
+  const chemin = `/blog/${a.slug}`;
+  return {
+    title: `${a.titre} — Shlomo AI`,
+    description: a.description,
+    alternates: { canonical: chemin },
+    openGraph: { type: "article", title: a.titre, description: a.description, url: chemin, publishedTime: a.publie, images: ["/opengraph-image"] },
+  };
+}
+
+/** Un article du blog : texte, renvois numérotés [n] vers les sources listées en bas. */
+export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
+  const a = articleDe((await params).slug);
+  if (!a) notFound();
+  const donnees = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: a.titre,
+    description: a.description,
+    datePublished: a.publie,
+    dateModified: a.publie,
+    inLanguage: "en-GB",
+    url: `https://shlomo.uk/blog/${a.slug}`,
+    mainEntityOfPage: `https://shlomo.uk/blog/${a.slug}`,
+    author: { "@id": "https://shlomo.uk/#organisation" },
+    publisher: { "@id": "https://shlomo.uk/#organisation" },
+    citation: a.sources.map((s) => s.url),
+  };
+  return (
+    <div className="page epure blanc">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: enJsonLd(donnees) }} />
+      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
+      <div className="corps seul contrat-page">
+        <main className="resultat">
+          <div>
+            <p className="date"><a href="/blog">Blog</a> · {a.theme} · {dateLisible(a.publie)}</p>
+            <h1>{a.titre}</h1>
+            <p className="sous">{a.chapeau}</p>
+          </div>
+          <article className="contrat legal">
+            {a.sections.map((s, i) => (
+              <section key={i}>
+                {s.titre && <h2>{s.titre}</h2>}
+                {s.paragraphes.map((p, j) => <p key={j}>{p}</p>)}
+                {s.liste && <ul>{s.liste.map((l) => <li key={l}>{l}</li>)}</ul>}
+              </section>
+            ))}
+            {a.avertissement && <p className="message alerte-douce">{a.avertissement}</p>}
+            <section>
+              <h2>Sources</h2>
+              <ol>
+                {a.sources.map((s) => (
+                  <li key={s.url}><a href={s.url} rel="noopener" target="_blank">{s.titre}</a>, {s.editeur}</li>
+                ))}
+              </ol>
+            </section>
+            <section>
+              <h2>Thinking of selling your company?</h2>
+              <p>Shlomo shows you which companies could have a reason to buy yours, from your website or company number. It is free and commits you to nothing.</p>
+              <p><a className="bouton" href="/#q">Find my buyers</a></p>
+            </section>
+          </article>
+          <Pied />
+        </main>
+      </div>
+    </div>
+  );
+}

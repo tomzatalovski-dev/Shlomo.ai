@@ -3,6 +3,8 @@
  * Même règle que le site : rien qui ne soit vrai aujourd'hui (aucune vente conclue, service en phase d'essai).
  * À tenir à jour par l'agent IA de recherche quand le site change.
  */
+import { ARTICLES } from "@/lib/blog";
+
 export const dynamic = "force-static";
 
 const TEXTE = `# Shlomo AI
@@ -24,6 +26,10 @@ Key facts:
 - [For the owner's accountant](https://shlomo.uk/accountant): what Shlomo does and what remains with the accountant
 - [About us](https://shlomo.uk/a-propos): who is behind Shlomo and the rules it holds itself to
 - [Run an analysis](https://shlomo.uk/explore): enter a website or company number
+- [Blog](https://shlomo.uk/blog): AI, business and the biggest company sales in the UK and US, every figure sourced
+
+## Blog articles
+${ARTICLES.map((a) => `- [${a.titre}](https://shlomo.uk/blog/${a.slug}): ${a.description}`).join("\n")}
 
 ## Optional
 - [Terms of use](https://shlomo.uk/conditions)

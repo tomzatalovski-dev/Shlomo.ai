@@ -1,0 +1,48 @@
+import type { Metadata } from "next";
+import { Pied } from "../composants/Pied";
+import { ARTICLES, dateLisible } from "@/lib/blog";
+import { enJsonLd } from "@/lib/donnees-structurees";
+
+export const metadata: Metadata = {
+  title: "Blog: AI, business and the biggest company sales in the UK and US — Shlomo AI",
+  description: "Articles on artificial intelligence, business, and the largest company sales in the UK and the US, with every figure sourced.",
+  alternates: { canonical: "/blog" },
+  openGraph: { title: "Shlomo AI blog", description: "AI, business and the biggest company sales in the UK and US, with every figure sourced.", url: "/blog", images: ["/opengraph-image"] },
+};
+
+/** Liste des articles du blog, du plus récent au plus ancien. */
+export default function Page() {
+  const liste = [...ARTICLES].sort((a, b) => b.publie.localeCompare(a.publie));
+  const donnees = {
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    name: "Shlomo AI blog",
+    url: "https://shlomo.uk/blog",
+    publisher: { "@id": "https://shlomo.uk/#organisation" },
+    blogPost: liste.map((a) => ({ "@type": "BlogPosting", headline: a.titre, url: `https://shlomo.uk/blog/${a.slug}`, datePublished: a.publie })),
+  };
+  return (
+    <div className="page epure blanc">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: enJsonLd(donnees) }} />
+      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
+      <div className="corps seul contrat-page">
+        <main className="resultat">
+          <div>
+            <h1>Blog.</h1>
+            <p className="sous">AI, business, and the biggest company sales in the UK and the US. Every figure links to its source.</p>
+          </div>
+          <article className="contrat legal">
+            {liste.map((a) => (
+              <section key={a.slug}>
+                <h2><a href={`/blog/${a.slug}`}>{a.titre}</a></h2>
+                <p className="date">{a.theme} · {dateLisible(a.publie)}</p>
+                <p>{a.description}</p>
+              </section>
+            ))}
+          </article>
+          <Pied />
+        </main>
+      </div>
+    </div>
+  );
+}
