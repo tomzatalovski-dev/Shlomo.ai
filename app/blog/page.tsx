@@ -4,8 +4,8 @@ import { ARTICLES, dateLisible } from "@/lib/blog";
 import { enJsonLd } from "@/lib/donnees-structurees";
 
 export const metadata: Metadata = {
-  title: "Blog: AI, business and the biggest company sales in the UK and US — Shlomo AI",
-  description: "Articles on artificial intelligence, business, and the largest company sales in the UK and the US, with every figure sourced.",
+  title: "Blog: selling a UK company, buyers, tax and AI — Shlomo AI",
+  description: "Practical articles for owners of UK companies who are thinking of selling, and for business brokers: buyers, tax deadlines, deals and AI. Every figure sourced.",
   alternates: { canonical: "/blog" },
   openGraph: { title: "Shlomo AI blog", description: "AI, business and the biggest company sales in the UK and US, with every figure sourced.", url: "/blog", images: ["/opengraph-image"] },
 };
@@ -29,7 +29,7 @@ export default function Page() {
         <main className="resultat">
           <div>
             <h1>Blog.</h1>
-            <p className="sous">AI, business, and the biggest company sales in the UK and the US. Every figure links to its source.</p>
+            <p className="sous">For owners of UK companies who are thinking of selling, and for the brokers who sell them. Every figure links to its source.</p>
           </div>
           <article className="contrat legal">
             {liste.map((a) => (

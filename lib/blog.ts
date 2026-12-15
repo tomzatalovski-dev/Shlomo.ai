@@ -6,6 +6,9 @@
  * - chaque chiffre vient d'une source publique listée en bas de l'article (numéro entre crochets dans le texte) ;
  * - aucune vente citée n'a de lien avec Shlomo, et chaque article sur des ventes réelles le dit ;
  * - rien sur Shlomo qui ne soit vrai aujourd'hui (aucune vente conclue, service en essai).
+ * Ligne éditoriale (Auriane, 15 déc. 2026 : « des articles en corrélation avec notre business et que ce soit intéressant ») :
+ * chaque article répond à une vraie question d'un dirigeant de société britannique qui pense à vendre, ou d'un courtier
+ * qui cherche des mandats ; un angle concret (un chiffre, une date, un calcul) dès le titre ; pas de sujet général.
  * Les agents SEO et IA de recherche ajoutent les articles suivants ici, en tête de liste.
  */
 
@@ -16,7 +19,7 @@ export type Article = {
   titre: string;
   description: string;
   publie: string; // AAAA-MM-JJ
-  theme: "UK deals" | "US deals" | "AI and business";
+  theme: "Selling your company" | "For brokers" | "UK deals" | "AI and business";
   chapeau: string;
   sections: Section[];
   sources: Source[];
@@ -27,6 +30,162 @@ export type Article = {
 const SANS_LIEN = "Shlomo AI was not involved in any of the transactions described in this article. Figures are those reported by the sources listed below at the time of writing.";
 
 export const ARTICLES: Article[] = [
+  {
+    slug: "selling-before-april-2027",
+    titre: "Selling your UK company? The tax relief that halves on 6 April 2027",
+    description: "Business Asset Disposal Relief is going from a £1 million to a £500,000 lifetime limit on 6 April 2027. What it costs an owner who sells a few months too late, with the official sources.",
+    publie: "2026-12-15",
+    theme: "Selling your company",
+    chapeau:
+      "If you own a UK trading company and expect a gain of more than £500,000 when you sell, one date now matters more than most: 6 April 2027. From that day, the lifetime limit of Business Asset Disposal Relief falls from £1 million to £500,000 [1]. On a £1 million gain, selling after that date can cost a higher-rate taxpayer around £30,000 more in tax.",
+    sections: [
+      {
+        titre: "What Business Asset Disposal Relief is",
+        paragraphes: [
+          "Business Asset Disposal Relief (formerly Entrepreneurs' Relief) lowers the Capital Gains Tax an owner pays when they sell shares in their own trading company. To qualify, you must usually have held at least 5% of the shares and voting rights, and been an officer or employee of the company, for the two years before the sale [2].",
+          "The relief has already become less generous. Its rate was 10% for disposals up to 5 April 2025, 14% from 6 April 2025, and 18% from 6 April 2026 [2]. Without the relief, a higher-rate taxpayer pays 24% [3].",
+        ],
+      },
+      {
+        titre: "What changes on 6 April 2027",
+        paragraphes: [
+          "The 18% rate stays, but it will only apply to the first £500,000 of qualifying gains over your lifetime, instead of the first £1 million. The change was announced at Budget 2026 and published by the government on 29 October 2026; it applies to disposals made on or after 6 April 2027 [1].",
+          "The government also added rules against signing a contract early only to beat the deadline: where an unconditional contract is signed before 6 April 2027 but completes afterwards, the gain is capped at £500,000 unless the parties can show the contract was not made to take advantage of the timing [1].",
+        ],
+      },
+      {
+        titre: "What it costs, on a simple example",
+        paragraphes: [
+          "Take an owner who pays higher-rate tax, has never used the relief, and makes a gain of £1,000,000 on selling their company. These figures ignore the annual exemption and any other reliefs.",
+          "Sale completed before 6 April 2027: the whole £1,000,000 qualifies at 18%, so the tax is £180,000. Sale completed on or after 6 April 2027: £500,000 at 18% (£90,000) plus £500,000 at 24% (£120,000), so £210,000. The difference is £30,000, for the same company sold a few weeks later.",
+        ],
+      },
+      {
+        titre: "Why the timing is tight",
+        paragraphes: [
+          "A sale is not decided in a week. Finding the right buyer, agreeing heads of terms, due diligence and legal work usually take months. An owner who starts looking for a buyer in the spring of 2027 is already too late for this deadline.",
+          "That does not mean you should sell in a hurry: a better buyer at a better price is worth far more than £30,000. But if you were planning to sell in the next year or two anyway, it is worth knowing now who could buy your company.",
+        ],
+        liste: [
+          "Check with your accountant whether your shares qualify, and how much of your lifetime limit you have already used.",
+          "Find out early who the realistic buyers are; that is the step that takes the longest.",
+          "Do not sign anything only to beat the date: the anti-forestalling rules exist for exactly that [1].",
+        ],
+      },
+    ],
+    sources: [
+      { titre: "Capital Gains Tax: new Business Asset Disposal Relief lifetime limit (policy paper, 29 October 2026)", editeur: "GOV.UK", url: "https://www.gov.uk/government/publications/capital-gains-tax-reduction-in-the-business-asset-disposal-relief-lifetime-limit/capital-gains-tax-new-business-asset-disposal-relief-lifetime-limit" },
+      { titre: "HS275 Business Asset Disposal Relief (2026)", editeur: "GOV.UK", url: "https://www.gov.uk/government/publications/entrepreneurs-relief-hs275-self-assessment-helpsheet/hs275-business-asset-disposal-relief-2026" },
+      { titre: "Business Asset Disposal Relief: effective tax rate rises to 18%", editeur: "TaxAssist Accountants", url: "https://www.taxassist.co.uk/resources/articles/business-asset-disposal-relief-effective-tax-rate-rises-to-18" },
+    ],
+    avertissement: "This article explains the rules in general terms and is not tax advice. Your own position depends on your shares, your income and the reliefs you have already used: check it with your accountant.",
+  },
+  {
+    slug: "who-buys-a-uk-company",
+    titre: "Who actually buys a £1m to £10m UK company? The six buyers to look for",
+    description: "Competitors, suppliers, private equity, foreign groups, your managers or your employees: the six kinds of buyer for an owner-managed UK company, what each looks for, and recent figures.",
+    publie: "2026-12-15",
+    theme: "Selling your company",
+    chapeau:
+      "Most owners imagine one buyer: a bigger competitor. In practice the person who pays the most for a company is the one who gains the most from owning it, and that is often someone the owner has never thought of. Here are the six kinds of buyer for an owner-managed UK company, and what each one is really paying for.",
+    sections: [
+      {
+        titre: "1. The competitor next door",
+        paragraphes: [
+          "A company in the same trade buys your customers, your team and sometimes your premises, and can often cut shared costs. It knows your market, so it moves fast, but it also knows exactly where to push on price. It is a good buyer when your customer list is the asset.",
+        ],
+      },
+      {
+        titre: "2. The supplier or the customer",
+        paragraphes: [
+          "A supplier buying you secures an outlet for its products; a large customer buying you secures its supply. Both can justify a higher price than a pure competitor, because the value to them is strategic rather than only financial. They are also the buyers owners most often forget to approach.",
+        ],
+      },
+      {
+        titre: "3. The group expanding into a new region or service",
+        paragraphes: [
+          "A company that does what you do in another region, or a related service in yours, may see you as the quickest way in. Buying is faster than building a branch from nothing, and your reputation comes with you.",
+        ],
+      },
+      {
+        titre: "4. The foreign buyer",
+        paragraphes: [
+          "Do not assume your buyer is British. In the first half of 2026, foreign bidders accounted for 86% of the value of takeovers of UK companies, and US bidders for more than half of that, according to LSEG data reported by Reuters [1]. Those figures are driven by very large deals, but the logic holds lower down: a foreign group entering the UK often prefers buying an established company to starting one.",
+        ],
+      },
+      {
+        titre: "5. Private equity and buy-and-build groups",
+        paragraphes: [
+          "Investment firms and the groups they back buy companies with steady profits, often to combine several small firms into one larger one. They usually want the owner or the management to stay for a period after the sale, and they will look closely at how much of the business depends on you personally.",
+        ],
+      },
+      {
+        titre: "6. Your managers, or all your employees",
+        paragraphes: [
+          "A management buy-out sells the company to the people who already run it. An employee ownership trust sells it to a trust held for all employees. The UK had about 2,824 employee-owned businesses in March 2026, according to the Employee Owned Business Register [2].",
+          "The tax advantage of selling to an employee ownership trust was reduced at the 2025 Budget: for disposals on or after 26 November 2025, half of the gain is now taxed at the time of the sale [3]. It remains an option worth comparing, especially when the owner cares about keeping the company independent.",
+        ],
+      },
+      {
+        titre: "How to find them",
+        paragraphes: [
+          "Every UK limited company is listed at Companies House, the official register, with its activity code, its directors and its accounts. That makes it possible to draw up a list of the companies that have a concrete reason to buy yours, and the person who decides at each one, before anyone is told that you are thinking of selling.",
+          "This is what Shlomo AI, which publishes this blog, does from your website or company number: it ranks the companies with a reason to buy yours and explains that reason for each one. It is free for the owner. The service is new and in a trial phase, and no sale has yet been completed through it.",
+        ],
+      },
+    ],
+    sources: [
+      { titre: "Foreign takeover offers for UK companies hit $231 billion in 2026 (Reuters, LSEG data)", editeur: "Cyprus Mail", url: "https://cyprus-mail.com/2026/07/05/foreign-takeover-offers-for-uk-companies-hit-231-billion-in-2026" },
+      { titre: "EO sector closes in on 3,000 businesses (Employee Owned Business Register, March 2026)", editeur: "Employee Ownership Association", url: "https://employeeownership.connectedcommunity.org/blogs/dominic-cuthbert/2026/04/27/eo-sector-closes-in-on-3000-businesses-heres-how-y" },
+      { titre: "Capital Gains Tax: Employee Ownership Trusts relief reduction (policy paper, 26 November 2025)", editeur: "GOV.UK", url: "https://www.gov.uk/government/publications/capital-gains-tax-employee-ownership-trusts/capital-gains-tax-employee-ownership-trusts-relief-reduction" },
+    ],
+  },
+  {
+    slug: "brokers-and-the-2027-deadline",
+    titre: "For UK business brokers: the April 2027 deadline will bring owners to market. Will you have the files ready?",
+    description: "The Business Asset Disposal Relief limit halves on 6 April 2027. Why that pushes owners to sell in the next few months, and what it asks of brokers who want to take those mandates.",
+    publie: "2026-12-15",
+    theme: "For brokers",
+    chapeau:
+      "On 6 April 2027 the lifetime limit of Business Asset Disposal Relief falls from £1 million to £500,000 [1]. For an owner with a £1 million gain, completing after that date can mean about £30,000 more tax. Some owners who were planning to sell 'in a year or two' will now want to move sooner, and the brokers who can start quickly will take those mandates.",
+    sections: [
+      {
+        titre: "The deadline, in one paragraph",
+        paragraphes: [
+          "The relief rate is already 18% since 6 April 2026 [2]. From 6 April 2027 it will only cover the first £500,000 of lifetime gains, and anti-forestalling rules cap the gain at £500,000 where an unconditional contract signed before that date completes afterwards, unless the parties can show the timing was not tax-driven [1]. In practice, an owner who wants the old limit needs the sale completed before 6 April 2027.",
+        ],
+      },
+      {
+        titre: "Why that is a pipeline question, not a tax question",
+        paragraphes: [
+          "A sale takes months: finding buyers, heads of terms, due diligence, legal work. Owners who start in the spring of 2027 will miss the date. The owners worth talking to are the ones deciding now, over the winter, and most of them have not yet called a broker.",
+          "Those owners will choose the adviser who can show them, quickly, that real buyers exist for their company. The first meeting goes very differently when the broker arrives with a list of named, credible buyers rather than a promise to start looking.",
+        ],
+      },
+      {
+        titre: "What helps a broker move fast",
+        liste: [
+          "An owner who has already said they want to sell, so the first call is not cold.",
+          "The signatory checked against Companies House before the first meeting.",
+          "A deal file started: the owner's reasons for selling, timing, staff, premises and figures.",
+          "A ranked list of buyers with the reason each one would want the company.",
+        ],
+        paragraphes: [
+          "None of this replaces the broker's own work on valuation, negotiation and completion. It removes the weeks of preparation that sit between a first conversation and a company ready to take to market.",
+        ],
+      },
+      {
+        titre: "Where Shlomo fits",
+        paragraphes: [
+          "Shlomo AI, which publishes this blog, prepares exactly that for UK business brokers: owners who have asked to sell, a checked signatory, a deal file and the buyers. The broker completes the sale and shares part of their fee with Shlomo only on completion, with no upfront fee. The service is new and in a trial phase, and no sale has yet been completed through it. Brokers who want to work with us from the start can read how it works on our page for brokers.",
+        ],
+      },
+    ],
+    sources: [
+      { titre: "Capital Gains Tax: new Business Asset Disposal Relief lifetime limit (policy paper, 29 October 2026)", editeur: "GOV.UK", url: "https://www.gov.uk/government/publications/capital-gains-tax-reduction-in-the-business-asset-disposal-relief-lifetime-limit/capital-gains-tax-new-business-asset-disposal-relief-lifetime-limit" },
+      { titre: "HS275 Business Asset Disposal Relief (2026)", editeur: "GOV.UK", url: "https://www.gov.uk/government/publications/entrepreneurs-relief-hs275-self-assessment-helpsheet/hs275-business-asset-disposal-relief-2026" },
+    ],
+  },
   {
     slug: "biggest-uk-takeovers-2026",
     titre: "The biggest UK takeovers of 2026, and what they tell owners of smaller companies",
@@ -85,50 +244,6 @@ export const ARTICLES: Article[] = [
       { titre: "Tate & Lyle agrees £2.7bn takeover by US rival", editeur: "Express & Star", url: "https://www.expressandstar.com/uk-news/tate-lyle-agrees-ps27bn-takeover-by-us-rival-8662498" },
       { titre: "Ingredion's 595 pence all-cash offer to acquire Tate & Lyle accepted by their shareholders", editeur: "Ingredion", url: "https://ingredion.gcs-web.com/node/29971" },
       { titre: "Unilever, McCormick strike merger", editeur: "Yahoo Finance", url: "https://finance.yahoo.com/markets/stocks/articles/unilever-mccormick-strike-merger-134017782.html" },
-    ],
-    avertissement: SANS_LIEN,
-  },
-  {
-    slug: "biggest-us-acquisitions-2026",
-    titre: "The biggest US acquisitions of 2026: AI, power and Hollywood",
-    description: "SpaceX and xAI, Paramount and Warner Bros. Discovery, NextEra and Dominion: the largest US deals of 2026 and why AI sat behind so many of them, with sources.",
-    publie: "2026-12-15",
-    theme: "US deals",
-    chapeau:
-      "The megadeal returned in 2026. Three of the year's largest US transactions show how far artificial intelligence now shapes who buys what: an AI company folded into a rocket maker, a Hollywood merger, and a utility deal justified by the electricity demand of data centres.",
-    sections: [
-      {
-        titre: "SpaceX and xAI: $250 billion for an AI company",
-        paragraphes: [
-          "In early February 2026, SpaceX announced that it was combining with xAI, the artificial intelligence company behind the Grok chatbot, which also owns the X social platform. The Guardian reported a combined value of $1.25 trillion, with SpaceX valued at about $1 trillion and xAI at $250 billion [1].",
-        ],
-      },
-      {
-        titre: "Paramount and Warner Bros. Discovery: $81 billion, nearly $111 billion with debt",
-        paragraphes: [
-          "On 6 October 2026, Paramount completed its takeover of Warner Bros. Discovery. The Associated Press reported a price of $81 billion, rising to nearly $111 billion once debt is included [2].",
-        ],
-      },
-      {
-        titre: "NextEra and Dominion: about $67 billion, driven by data centres",
-        paragraphes: [
-          "On 18 May 2026, NextEra Energy agreed to acquire Dominion Energy in an all-stock deal worth about $67 billion. NextEra shareholders were to own about 74.5% of the combined company [3].",
-          "The two companies said the combination would help them meet rising electricity demand from AI and data centres. Closing was expected in mid-to-late 2027 [3].",
-        ],
-      },
-      {
-        titre: "The common thread",
-        paragraphes: [
-          "In each of these deals the buyer paid for something it could not easily build: a frontier AI model, a film and television library, or a grid able to serve new data centres. Bain & Company's 2026 M&A report also found that adoption of AI tools by dealmakers more than doubled in 2025 [4], so AI is changing both what gets bought and how buying is done.",
-          "For a smaller company the question is the same as for the giants: who would gain the most from owning it, and why? A buyer with a clear reason to own a business is usually the one prepared to pay for it.",
-        ],
-      },
-    ],
-    sources: [
-      { titre: "Elon Musk merges SpaceX with xAI at $1.25tn valuation (The Guardian)", editeur: "Yahoo Finance", url: "https://finance.yahoo.com/news/elon-musk-merges-spacex-artificial-233427458.html" },
-      { titre: "Paramount completes its takeover of Warner Bros (Associated Press)", editeur: "ABC News", url: "https://abcnews.com/Entertainment/wireStory/paramount-completes-takeover-warner-bros-become-hollywood-giant-137031061" },
-      { titre: "NextEra, Dominion $67 billion deal", editeur: "CBS News", url: "https://www.cbsnews.com/news/nextera-dominion-67-billion-deal-ai-data-centers/" },
-      { titre: "M&A Report 2026: Capability for a new era", editeur: "Bain & Company", url: "https://www.bain.com/insights/capability-for-a-new-era-m-and-a-report-2026/" },
     ],
     avertissement: SANS_LIEN,
   },

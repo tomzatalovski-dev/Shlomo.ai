@@ -15,7 +15,10 @@ describe("blog", () => {
     }
   });
   it("les articles sur de vraies ventes disent que Shlomo n'y a pas pris part", () => {
-    for (const a of ARTICLES.filter((x) => x.theme !== "AI and business")) expect(a.avertissement).toMatch(/not involved/);
+    for (const a of ARTICLES.filter((x) => x.theme === "UK deals")) expect(a.avertissement).toMatch(/not involved/);
+  });
+  it("chaque article parle du métier : vendre sa société ou trouver des mandats", () => {
+    for (const a of ARTICLES) expect(JSON.stringify(a)).toMatch(/sell|buyer|broker/i);
   });
   it("rien de faux sur Shlomo : pas de vente conclue ni de promesse « gratuit pour toujours »", () => {
     const tout = JSON.stringify(ARTICLES);

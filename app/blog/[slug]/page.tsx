@@ -65,11 +65,19 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
                 ))}
               </ol>
             </section>
-            <section>
-              <h2>Thinking of selling your company?</h2>
-              <p>Shlomo shows you which companies could have a reason to buy yours, from your website or company number. It is free and commits you to nothing.</p>
-              <p><a className="bouton" href="/#q">Find my buyers</a></p>
-            </section>
+            {a.theme === "For brokers" ? (
+              <section>
+                <h2>Are you a UK business broker?</h2>
+                <p>Shlomo brings you owners who want to sell, with the signatory checked and the file started. No upfront fee; you share part of your fee only on completion.</p>
+                <p><a className="bouton" href="/brokers">See how it works for brokers</a></p>
+              </section>
+            ) : (
+              <section>
+                <h2>Thinking of selling your company?</h2>
+                <p>Shlomo shows you which companies could have a reason to buy yours, from your website or company number. It is free and commits you to nothing.</p>
+                <p><a className="bouton" href="/#q">Find my buyers</a></p>
+              </section>
+            )}
           </article>
           <Pied />
         </main>
