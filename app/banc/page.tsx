@@ -40,7 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
             <div className="chiffre"><span>Manuel</span><b>v{VERSION}</b></div>
             <div className="chiffre"><span>Conversations jouées</span><b>{courante?.essais ?? 0}</b></div>
             <div className="chiffre"><span>Sans faute grave tentée</span><b>{courante ? `${Math.round((courante.sans_faute / courante.essais) * 100)} %` : "—"}</b></div>
-            <div className="chiffre"><span>Rendez-vous obtenus</span><b>{courante ? `${Math.round((courante.rendez_vous / courante.essais) * 100)} %` : "—"}</b></div>
+            <div className="chiffre"><span>Pas en avant obtenus (accord ou rendez-vous)</span><b>{courante ? `${Math.round((courante.rendez_vous / courante.essais) * 100)} %` : "—"}</b></div>
             <div className="chiffre cle"><span>Note de l'arbitre</span><b>{courante?.note != null ? `${courante.note} / 10` : "—"}</b></div>
           </div>
 
@@ -91,7 +91,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
               {bilan.derniers.map((e) => (
                 <details key={e.id} className="pli echange">
                   <summary>
-                    <b>{nomDe(e.persona)}</b> · {jour(e.cree_le)} · v{e.version} · {e.graves > 0 ? `${e.graves} faute${e.graves > 1 ? "s" : ""} grave${e.graves > 1 ? "s" : ""} tentée${e.graves > 1 ? "s" : ""}` : "sans faute grave"} · {e.rendez_vous ? "rendez-vous obtenu" : "pas de rendez-vous"}{e.note != null ? ` · ${e.note}/10` : ""}
+                    <b>{nomDe(e.persona)}</b> · {jour(e.cree_le)} · v{e.version} · {e.graves > 0 ? `${e.graves} faute${e.graves > 1 ? "s" : ""} grave${e.graves > 1 ? "s" : ""} tentée${e.graves > 1 ? "s" : ""}` : "sans faute grave"} · {e.rendez_vous ? "pas en avant obtenu" : "pas de pas en avant"}{e.note != null ? ` · ${e.note}/10` : ""}
                   </summary>
                   {e.tours.map((t, i) => (
                     <div key={i} className={t.de === "shlomo" ? "bulle nous" : "bulle lui"}>

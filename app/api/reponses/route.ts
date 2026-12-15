@@ -6,6 +6,7 @@ import { repondre } from "@/lib/negociation/negociateur";
 import { conversation, dossierPour } from "@/lib/negociation/poste";
 import { classer, codeDeReponse, lireCourrielRecu, recuChezNous, signatureValide, texteUtile } from "@/lib/reponses";
 import { origineSure } from "@/lib/origine";
+import { lienCourt } from "@/lib/envoi";
 import { annonce, preparerReponseCourtier, programmer, sceau } from "@/lib/agent-courtiers";
 import { agentCourtiersActif, courtierEnCours } from "@/lib/reglement";
 
@@ -87,7 +88,8 @@ export async function POST(requete: Request) {
       if (iaActive()) try {
         const d = await lireDossierServeur(cle, range.dossier);
         const lui = d?.presentations.find((p) => p.siren === range.siren);
-        const faits = d && dossierPour(d, range.siren, d.jeton_fiche ? (await lireFiche(d.jeton_fiche).catch(() => null))?.presentation : null);
+        const code = codeDeReponse(recu.a);
+        const faits = d && dossierPour(d, range.siren, d.jeton_fiche ? (await lireFiche(d.jeton_fiche).catch(() => null))?.presentation : null, code ? lienCourt(origine, code) : null);
         if (d && lui && faits) {
           const r = await repondre(faits, conversation(lui));
           const fautes = [...r.fautes.map((f) => ({ ...f, arretee: false })), ...r.arretees.map((f) => ({ ...f, arretee: true }))];

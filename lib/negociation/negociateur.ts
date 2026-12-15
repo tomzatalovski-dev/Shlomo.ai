@@ -70,8 +70,34 @@ function vue(dossier: Dossier) {
     their_latest_offer: dossier.derniereOffre
       ? { price: livres(dossier.derniereOffre.prix), funding: dossier.derniereOffre.financement, timetable: dossier.derniereOffre.calendrier, conditions: dossier.derniereOffre.conditions, owner_answer: dossier.derniereOffre.reponse ?? "not given yet" }
       : "none",
+    page_for_this_buyer: dossier.lienPage
+      ? dossier.accordSigne
+        ? "exists: the name, the documents, the owner's meeting times and the offer form are on it. Its link is added under your message: do not write it."
+        : "exists: why they were chosen, the business without its name, and the NDA to sign in one minute. Its link is added under your message: do not write it."
+      : "none in the file: say the team will send the confidentiality agreement.",
     do_not_ask_again: "anything already in the file: a meeting already chosen is confirmed, not offered again; funding, timetable or conditions already written in their offer are not asked for again; an answer already given by the owner is stated as it is",
   };
+}
+
+/** Situation où l'on ne renvoie pas la page : le repreneur a dit non, on le remercie et on s'arrête. */
+const SANS_PAGE = /decline/i;
+
+/**
+ * La ligne du lien, posée par le code et non par l'IA : le « yes » du premier message reçoit toujours la page promise,
+ * et l'adresse est exacte. Avant l'accord, elle mène à l'accord de confidentialité ; après, au nom, au dossier et aux offres.
+ */
+export function lignePage(dossier: Dossier): string | null {
+  if (!dossier.lienPage) return null;
+  if (dossier.accordSigne) return `Your page, with the name, the documents and the next steps: ${dossier.lienPage}`;
+  if (dossier.accordEnAttente) return `Your page, where the name will appear as soon as the owner agrees: ${dossier.lienPage}`;
+  return `Your page, with why we thought of you and the one-minute confidentiality agreement: ${dossier.lienPage}`;
+}
+
+/** Ajoute la ligne du lien sous la réponse, sauf si elle y est déjà ou si le repreneur a refusé. */
+export function avecPage(reponse: string, dossier: Dossier, situation = ""): string {
+  const ligne = lignePage(dossier);
+  if (!ligne || SANS_PAGE.test(situation) || reponse.includes(dossier.lienPage!)) return reponse;
+  return `${reponse}\n\n${ligne}`;
 }
 
 /**
@@ -91,11 +117,11 @@ export async function repondre(dossier: Dossier, echanges: Tour[]): Promise<Repo
     );
     if (!lu) continue;
     const fautes = verifier(lu.reponse, dossier, dernier);
-    if (!fautes.some((f) => f.grave)) return { situation: lu.situation, lecture: lu.lecture, texte: `${lu.reponse}\n\n${SIGNATURE}`, fautes, arretees, ecartes, repli: false };
+    if (!fautes.some((f) => f.grave)) return { situation: lu.situation, lecture: lu.lecture, texte: `${avecPage(lu.reponse, dossier, lu.situation)}\n\n${SIGNATURE}`, fautes, arretees, ecartes, repli: false };
     defauts = fautes;
     arretees.push(...fautes);
     ecartes.push(lu.reponse.slice(0, 900));
   }
   // Deux tentatives fautives ou illisibles : rien de risqué ne part, une personne reprend la main.
-  return { situation: "", lecture: "", texte: `${ATTENTE}\n\n${SIGNATURE}`, fautes: [], arretees, ecartes, repli: true };
+  return { situation: "", lecture: "", texte: `${avecPage(ATTENTE, dossier)}\n\n${SIGNATURE}`, fautes: [], arretees, ecartes, repli: true };
 }
