@@ -36,6 +36,8 @@ export const config = {
     "/confidentialite",
     "/mentions-legales",
     "/guides/:path*",
+    "/blog",
+    "/blog/:path*",
     "/robots.txt",
     "/sitemap.xml",
     "/llms.txt",

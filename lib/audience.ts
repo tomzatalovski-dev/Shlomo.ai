@@ -12,7 +12,8 @@ const PUBLIQUES = new Set(["/", "/explore", "/brokers", "/accountant", "/a-propo
 export function cheminCompte(chemin: unknown): string | null {
   if (typeof chemin !== "string") return null;
   const propre = chemin.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
-  return PUBLIQUES.has(propre) ? propre : null;
+  if (PUBLIQUES.has(propre)) return propre;
+  return /^\/blog(\/[a-z0-9-]{1,34})?$/.test(propre) ? propre : null;
 }
 
 /** Robots, aperçus de liens et scanners de messagerie : pas des visiteurs. */
