@@ -79,3 +79,11 @@ describe("chaque page publique a sa propre description et son adresse canonique"
     expect(metadata.robots).toMatchObject({ index: false });
   });
 });
+
+describe("Shlomo AI se définit sans ambiguïté pour les IA de recherche", () => {
+  it("l'organisation dit ce qu'elle est (un service, pas une personne)", () => {
+    const g = JSON.stringify(grapheDuSite());
+    expect(g).toContain("disambiguatingDescription");
+    expect(g).toMatch(/not a person/);
+  });
+});
