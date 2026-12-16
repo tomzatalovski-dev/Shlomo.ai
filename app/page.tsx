@@ -9,6 +9,7 @@ export const metadata: Metadata = { alternates: { canonical: "/" }, openGraph: {
 /** Les craintes du dirigeant, auxquelles les meilleurs courtiers répondent dès l'accueil. Chaque réponse est vraie du code d'aujourd'hui. */
 const QUESTIONS: [string, string][] = [
   ["Who finds out that I'm thinking of selling?", "No one, until you decide. Buyers are approached without your name or your town. Your name is only given to a buyer who has signed a confidentiality agreement, and only if you say yes."],
+  ["How do I find a buyer for my UK company?", "Start with the companies that have a reason to buy yours: competitors, suppliers and customers, groups expanding into your area or your trade, and investors building a group. Shlomo searches them on Companies House from your website or company number, ranks them, gives the reason each one could want your company and finds the person who decides there. Your name stays hidden until you say yes."],
   ["What if I'm not ready to sell?", "Your company profile and your list of buyers are free and commit you to nothing. Nothing is sent to anyone before you sign the mandate. You can leave your email and come back when the time is right."],
   ["What if I already have a buyer in mind?", "There is no commission to Shlomo either way. You can strike any company off your list before it is contacted, and nothing stops you selling to someone you found yourself."],
   ["How is Shlomo paid?", "Shlomo takes no commission on your sale. It finds your buyers and prepares your file; an established UK broker you approve completes the sale and pays Shlomo out of their own fee. The broker agrees their terms with you before any work starts."],
@@ -61,10 +62,10 @@ export default function Accueil() {
 
       <main className="hero">
         <h1>
-          Selling your business <span>has never been this simple.</span>
+          Selling your UK business <span>has never been this simple.</span>
         </h1>
         <p className="sous">
-          Enter your website or your company number. Shlomo finds the companies with a real reason to buy yours, in minutes, and does the legwork for you.
+          Enter your website or company number. In minutes, Shlomo finds the UK companies with a real reason to buy yours, and the person who decides at each one.
         </p>
 
         <Recherche />
@@ -143,39 +144,53 @@ export default function Accueil() {
         </div>
 
         <div className="bloc">
-          <h2>What you do, what Shlomo does</h2>
+          <h2>You make the decisions. Shlomo does the work.</h2>
+          <p>Your part starts with one line. The research a broker would do by hand, Shlomo does for you, and nothing happens without your yes.</p>
           <div className="partage">
             <div>
-              <span>You</span>
+              <span>You decide</span>
               <ul>
-                <li>Give your website or company number</li>
-                <li>Sign the mandate</li>
-                <li>Set your price and upload your documents</li>
+                <li>Enter your website or company number</li>
+                <li>Strike any company off your list</li>
+                <li>Sign the mandate, only when you are ready</li>
                 <li>Say yes or no to each buyer and each offer</li>
-                <li>Approve the broker who completes the sale</li>
+                <li>Choose the broker who completes the sale</li>
               </ul>
             </div>
             <div>
-              <span>Shlomo</span>
+              <span>Shlomo does the work</span>
               <ul>
-                <li>Understands your company and its market</li>
-                <li>Finds and ranks the buyers</li>
-                <li>Identifies the person who decides and writes the approach</li>
-                <li>Follows up and handles the conversations up to the offer</li>
+                <li>Reads your company on Companies House and your website</li>
+                <li>Searches your market and ranks the companies with a reason to buy</li>
+                <li>Finds the person who decides at each one</li>
+                <li>Writes every approach without your name, reviewed by a person</li>
+                <li>Follows up and brings you the offers</li>
+                <li>Prepares the file your broker needs</li>
               </ul>
             </div>
           </div>
+          <a className="bouton" href="#q">See who could buy my company</a>
         </div>
 
         <div className="bloc prix" id="pricing">
-          <h2>No commission to Shlomo.</h2>
-          <p>Your company profile, your list of buyers and your file are free. When you are ready, an established UK broker you approve by name completes the sale on terms you agree with them, and pays Shlomo out of their own fee.</p>
+          <h2>Free to find your buyers. No commission to Shlomo on your sale.</h2>
+          <p>So how is Shlomo paid? By the broker. When you decide to sell, an established UK broker you approve by name completes the sale, on a fee you agree with them before any work starts. Shlomo is paid a share of that fee for bringing them a prepared sale: it comes out of their fee, not on top of it.</p>
           <dl className="exemple-prix">
-            <div><dt>Today</dt><dd>£0</dd></div>
+            <div><dt>Your company profile, your ranked buyers, the person who decides at each one, your report</dt><dd>Free</dd></div>
             <div><dt>Commission to Shlomo when your company sells</dt><dd>£0</dd></div>
-            <div><dt>No sale</dt><dd>£0</dd></div>
+            <div><dt>If your company does not sell</dt><dd>£0</dd></div>
             <div><dt>The broker who completes your sale</dt><dd>Their own fee, agreed with you first</dd></div>
           </dl>
+          <a className="bouton" href="#q">Find my buyers, free</a>
+        </div>
+
+        <div className="bloc" id="guides">
+          <h2>Selling in the next year or two? One date matters.</h2>
+          <p>On 6 April 2027, the lifetime limit of Business Asset Disposal Relief falls from £1 million to £500,000. On a £1 million gain, selling after that date can cost a higher-rate taxpayer around £30,000 more in tax. Finding the right buyer is the step that takes longest.</p>
+          <ul className="guides">
+            <li><a href="/blog/selling-before-april-2027">Selling your UK company? The tax relief that halves on 6 April 2027</a></li>
+            <li><a href="/blog/who-buys-a-uk-company">Who actually buys a £1m to £10m UK company? The six buyers to look for</a></li>
+          </ul>
         </div>
 
         <div className="bloc questions" id="questions">
