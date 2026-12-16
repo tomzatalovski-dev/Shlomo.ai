@@ -11,9 +11,10 @@ export const VERSION_REGLEMENT = "2026-12-14.1";
  * Les cabinets à qui le premier message est DÉJÀ parti, avec l'accord d'Auriane sur carte. Un courriel venu d'ailleurs n'est jamais traité seul.
  * Ajouter un domaine ici, après le départ de son premier message, autorise les suites automatiques avec ce cabinet.
  * Au 14 déc. 2026 : Eddisons (formulaire, 13 h 25 UTC), puis DealFlowAgent, Turner Butler et Abercorn (courriels de tom@shlomo.uk, vers 14 h 55 UTC).
+ * 16 déc. 2026 : Ventura, Ideal Exit et Bizionary (courriels de tom@shlomo.uk, 11 h 30 UTC).
  * À ajouter à son tour : nationwidebusinesses.co.uk.
  */
-export const COURTIERS_EN_COURS = ["eddisons.com", "dealflowagent.com", "turnerbutler.co.uk", "abercornbusinessbrokers.com"];
+export const COURTIERS_EN_COURS = ["eddisons.com", "dealflowagent.com", "turnerbutler.co.uk", "abercornbusinessbrokers.com", "venturabusinessbrokers.co.uk", "idealexit.com", "bizionary.co.uk"];
 
 /** L'agent est arrêté par le réglage `AGENT_COURTIERS=non` (coupe-circuit), sans toucher au code. */
 export const agentCourtiersActif = () => (process.env.AGENT_COURTIERS ?? "oui").trim().toLowerCase() !== "non";
