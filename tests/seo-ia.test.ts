@@ -55,3 +55,35 @@ describe("données structurées et llms.txt", () => {
     expect(texte).not.toMatch(/free forever|for ever/i);
   });
 });
+
+describe("chaque page publique a sa propre description et son adresse canonique", () => {
+  it("pages légales, analyse et page de lien de suivi", async () => {
+    const pages: [string, string][] = [
+      ["@/app/conditions/page", "/conditions"],
+      ["@/app/confidentialite/page", "/confidentialite"],
+      ["@/app/mentions-legales/page", "/mentions-legales"],
+      ["@/app/explore/layout", "/explore"],
+      ["@/app/accountant/page", "/accountant"],
+      ["@/app/a-propos/page", "/a-propos"],
+      ["@/app/brokers/page", "/brokers"],
+    ];
+    const vues = new Set<string>();
+    for (const [module, chemin] of pages) {
+      const { metadata } = await import(/* @vite-ignore */ module);
+      expect(metadata.description, module).toBeTruthy();
+      expect(vues.has(metadata.description), `${module} : description déjà prise`).toBe(false);
+      vues.add(metadata.description);
+      expect(metadata.alternates?.canonical, module).toBe(chemin);
+    }
+    const { metadata } = await import("@/app/retrouver/layout");
+    expect(metadata.robots).toMatchObject({ index: false });
+  });
+});
+
+describe("Shlomo AI se définit sans ambiguïté pour les IA de recherche", () => {
+  it("l'organisation dit ce qu'elle est (un service, pas une personne)", () => {
+    const g = JSON.stringify(grapheDuSite());
+    expect(g).toContain("disambiguatingDescription");
+    expect(g).toMatch(/not a person/);
+  });
+});

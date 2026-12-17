@@ -157,3 +157,19 @@ describe("essais du 7 décembre 2026 : anonymat et libellés", () => {
     expect(sujetPremier({ metierVendeur: "Manufacture of bread; manufacture of fresh pastry goods and cakes", effectifVendeur: "84 employees" })).toMatch(/^Confidential: Bread manufacturing business/);
   });
 });
+
+describe("phrase de gain : ni lieu ni marque du vendeur (15 déc. 2026)", () => {
+  const v = { nom: "GLENTONS BAKERY LIMITED", adresse: "2 Station Road, Ashington", ville: "Ashington" };
+  it("écarte les villes des boutiques, les marques et les slogans", () => {
+    expect(phraseAnonyme("It would gain your Newbiggin and Pegswood shops, giving its biscuits local counter outlets.", v)).toBeNull();
+    expect(phraseAnonyme("It would gain your Bedlington and Meadowfield shops, adding retail counters.", v)).toBeNull();
+    expect(phraseAnonyme("It would gain your \"Local Craft Bakers\" identity, a neighbourhood brand.", v)).toBeNull();
+    expect(phraseAnonyme("It would gain your Fresh Everyday daily-baked lines across your shops.", v)).toBeNull();
+  });
+  it("garde les grandes zones et les sigles de métier", () => {
+    const ok = "It would gain your shop network across north-east England and made-to-order cakes, a retail channel for its manufacturing.";
+    expect(phraseAnonyme(ok, v)).toBe(ok);
+    expect(phraseAnonyme("It would gain your shops in the North East and your CCTV maintenance contracts.", v)).not.toBeNull();
+    expect(phraseAnonyme("It would gain your NHS contracts. It adds a second line.", v)).not.toBeNull();
+  });
+});

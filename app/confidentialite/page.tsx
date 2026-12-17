@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { PageLegale } from "../composants/Pied";
 
-export const metadata: Metadata = { title: "Privacy — Shlomo AI" };
+export const metadata: Metadata = {
+  title: "Privacy — Shlomo AI",
+  description: "What personal data Shlomo AI holds, why, for how long, and how to object. Visits are counted without cookies and without storing your IP address.",
+  alternates: { canonical: "/confidentialite" },
+};
 
 export default function Page() {
   return (

@@ -224,7 +224,30 @@ export function phraseAnonyme(texte: string, vendeur: { nom: string; adresse?: s
     .filter((m) => m.length >= 4 && !MOTS_D_ADRESSE.has(m.toLowerCase()));
   // Avec sa majuscule seulement : « Ives » est un nom, « gives » un verbe.
   const cite = mots.some((m) => new RegExp(`\\b${m[0].toUpperCase()}${m.slice(1).toLowerCase()}\\b`).test(t) || new RegExp(`\\b${m.toUpperCase()}\\b`).test(t));
-  return cite ? null : t;
+  return cite || nommeUnLieuOuUneMarque(t) ? null : t;
+}
+
+/** Grandes zones du pays et mots courants qui prennent une majuscule sans désigner personne. */
+const NOMS_PERMIS = new Set(["it", "i", "england", "english", "scotland", "scottish", "wales", "welsh", "northern", "ireland", "irish", "britain", "british", "uk", "north", "south", "east", "west", "north-east", "north-west", "south-east", "south-west", "midlands", "christmas", "easter"]);
+/** Sigles de métier, qui ne désignent aucune société. */
+const SIGLES_PERMIS = new Set(["uk", "hgv", "lgv", "psv", "mot", "nhs", "iso", "cnc", "hvac", "it", "b2b", "b2c", "sme", "smes", "cctv", "led", "gdpr", "cad", "oem", "ev", "evs", "ppe", "saas", "erp", "crm", "seo", "ai", "rgv", "tv", "diy", "vat", "fca", "ofsted", "cqc"]);
+
+/**
+ * Vrai si la phrase cite un nom propre : une ville où le vendeur a une boutique (« your Newbiggin and Pegswood shops »),
+ * une marque ou un slogan (« Local Craft Bakers », « Fresh Everyday »), un client. Lus sur le site du vendeur, ils le font reconnaître
+ * aussi sûrement que son nom : une telle phrase ne va jamais au repreneur (vu le 15 déc. 2026 sur une boulangerie).
+ */
+export function nommeUnLieuOuUneMarque(texte: string): boolean {
+  if (/[“”«»]|"[^"]{3,}"|‘[^’]{3,}’/.test(texte)) return true;
+  const phrases = texte.split(/(?<=[.!?:;])\s+/);
+  return phrases.some((ph) =>
+    ph.split(/[^\p{L}\p{N}'’-]+/u).filter(Boolean).some((mot, i) => {
+      const nu = mot.replace(/['’]s$/i, "").replace(/^[-']+|[-']+$/g, "");
+      if (!nu || i === 0) return false;
+      if (/^\p{Lu}[\p{Lu}\p{N}]+$/u.test(nu)) return !SIGLES_PERMIS.has(nu.toLowerCase());
+      return /^\p{Lu}/u.test(nu) && !nu.toLowerCase().split("-").every((x) => NOMS_PERMIS.has(x));
+    }),
+  );
 }
 
 /** Vrai si le texte cite le vendeur. Un tel message ne part jamais. */

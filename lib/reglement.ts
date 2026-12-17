@@ -11,9 +11,18 @@ export const VERSION_REGLEMENT = "2026-12-14.1";
  * Les cabinets à qui le premier message est DÉJÀ parti, avec l'accord d'Auriane sur carte. Un courriel venu d'ailleurs n'est jamais traité seul.
  * Ajouter un domaine ici, après le départ de son premier message, autorise les suites automatiques avec ce cabinet.
  * Au 14 déc. 2026 : Eddisons (formulaire, 13 h 25 UTC), puis DealFlowAgent, Turner Butler et Abercorn (courriels de tom@shlomo.uk, vers 14 h 55 UTC).
+ * 16 déc. 2026 : Ventura, Ideal Exit et Bizionary (courriels de tom@shlomo.uk, 11 h 30 UTC).
+ * 17 déc. 2026 : Lansley Commercial et Beardsley Theobalds (courriels de tom@shlomo.uk, 14 h 03 UTC).
  * À ajouter à son tour : nationwidebusinesses.co.uk.
  */
-export const COURTIERS_EN_COURS = ["eddisons.com", "dealflowagent.com", "turnerbutler.co.uk", "abercornbusinessbrokers.com"];
+export const COURTIERS_EN_COURS = ["eddisons.com", "dealflowagent.com", "turnerbutler.co.uk", "abercornbusinessbrokers.com", "venturabusinessbrokers.co.uk", "idealexit.com", "bizionary.co.uk", "lansleycommercial.co.uk", "beardsleytheobalds.co.uk"];
+
+/**
+ * Les cabinets dont le premier message (16 et 17 déc. 2026, approuvé par Auriane sur carte) promet des conditions de « premier partenaire » :
+ * la part reste la même tant que dure le travail commun. L'agent peut le redire à ceux-là, pas aux autres.
+ */
+export const PREMIERS_PARTENAIRES = ["venturabusinessbrokers.co.uk", "idealexit.com", "bizionary.co.uk", "lansleycommercial.co.uk", "beardsleytheobalds.co.uk"];
+export const FAIT_PREMIER_PARTENAIRE = "- This broker was offered founding terms: as one of our first partners, that share (20%) stays fixed for as long as we work together.";
 
 /** L'agent est arrêté par le réglage `AGENT_COURTIERS=non` (coupe-circuit), sans toucher au code. */
 export const agentCourtiersActif = () => (process.env.AGENT_COURTIERS ?? "oui").trim().toLowerCase() !== "non";
@@ -34,7 +43,8 @@ export const FAITS = `- Shlomo AI finds owners of UK limited companies who are r
 - Shlomo is paid by the broker, on success only: 20% of the broker's fee on a completed sale, nothing upfront, payable 14 days after the broker is paid, for introductions made in the previous 18 months.
 - A sample broker pack (anonymised, 3 pages) is at https://shlomo.uk/sample-broker-pack.pdf ; the page for brokers is https://shlomo.uk/brokers.
 - A call is never needed: a broker can agree to the terms by email. Only if the broker asks for a call, say Tom is happy to have one (15 minutes) and ask for two times that suit them.
-- Shlomo is at an early stage: no seller has been introduced to a broker yet. The first sellers will be introduced once a broker has agreed the terms in writing.`;
+- Shlomo is at the very beginning of its story, and says so openly: no seller has been introduced to a broker yet. The first sellers will be introduced once a broker has agreed the terms in writing.
+- A broker's written yes is a big milestone for us: it is what we need before we go on to raise funds. We intend to raise; no round is open and no investor is committed. It may be said once, plainly, without pressure.`;
 
 /** Mention ajoutée à chaque réponse : la personne sait qu'une IA l'a préparée. */
 export const MENTION_IA = "This reply was prepared with Shlomo's AI assistant and sent on Tom's behalf.";

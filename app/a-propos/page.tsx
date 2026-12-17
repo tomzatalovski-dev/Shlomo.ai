@@ -3,7 +3,7 @@ import { Pied } from "../composants/Pied";
 
 export const metadata: Metadata = {
   title: "About us — Shlomo AI",
-  description: "Who is behind Shlomo AI, what it does for UK business owners who want to sell, and the rules it holds itself to.",
+  description: "What Shlomo AI is: an AI tool that finds buyers for UK limited companies, the people behind it, and the rules it holds itself to.",
   alternates: { canonical: "/a-propos" },
 };
 
@@ -15,7 +15,7 @@ export default function Page() {
         <main className="resultat">
           <div>
             <h1>About us.</h1>
-            <p className="sous">Shlomo is an artificial intelligence. Behind it are people who review its work and answer for what it does.</p>
+            <p className="sous">Shlomo AI is an AI tool that finds buyers for UK limited companies. Behind it are people who review its work and answer for what it does.</p>
           </div>
 
           <article className="contrat legal">

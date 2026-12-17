@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { PageLegale } from "../composants/Pied";
 
-export const metadata: Metadata = { title: "Legal notice — Shlomo AI" };
+export const metadata: Metadata = {
+  title: "Legal notice — Shlomo AI",
+  description: "Who publishes shlomo.uk, who hosts it, and where the company information shown by Shlomo AI comes from.",
+  alternates: { canonical: "/mentions-legales" },
+};
 
 export default function Page() {
   return (

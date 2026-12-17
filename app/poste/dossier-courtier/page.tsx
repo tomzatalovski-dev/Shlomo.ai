@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { lireActes, lireEnvois, lirePosteDossier, lirePreparationPoste, lireSuivi } from "@/lib/base";
 import { chercherSociete } from "@/lib/registre";
 import { construirePreuves } from "@/lib/preuves";
+import { qualifier } from "@/lib/qualification";
 import { CALENDRIERS, LOCAUX, OBJETS, PIECES, RAISONS, SANS_LUI, chiffres, enUnePhrase, manques, repereValeur } from "@/lib/dossier-courtier";
 import Imprimer from "./Imprimer";
 import Pieces from "./Pieces";
@@ -52,6 +53,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const repere = repereValeur(p, registre?.finances ?? []);
   const repreneurs = d.presentations.filter((r) => !r.exclu).sort((a, b) => a.rang - b.rang);
   const avances = repreneurs.filter((r) => !["identifie", "contacte", "relance", "sans_suite"].includes(r.statut));
+  // Fiche par repreneur engagé : les comptes du repreneur au registre (cinq au plus, le registre limite les appels).
+  const fiches = await Promise.all(avances.slice(0, 5).map(async (r) => {
+    const societe = await chercherSociete(r.siren).catch(() => null);
+    return { r, q: qualifier({ accord: r.accord, offres: r.offres, signaux: r.signaux, societe, fourchette: d.fourchette }) };
+  }));
   const phrase = enUnePhrase({ nom: d.nom, anneeCreation: registre?.anneeCreation, ville: d.fiche?.ville ?? registre?.ville, region: d.fiche?.region ?? registre?.region, activite: d.fiche?.activite }, p);
 
   return (
@@ -118,7 +124,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
             <tbody>{repreneurs.slice(0, 15).map((r) => <tr key={r.siren}><td>{r.rang}</td><td>{r.nom}{r.ville ? `, ${r.ville}` : ""} <small>({r.siren})</small></td><td>{STATUTS[r.statut] ?? r.statut}</td></tr>)}</tbody>
           </table>
         )}
-        <p className="source">Buyers were approached without the seller's name. Shlomo keeps working the list after hand-over.</p>
+        {fiches.map(({ r, q }) => (
+          <div key={r.siren} className="fiche-repreneur">
+            <p className="source"><strong>{r.nom}</strong>{r.decideur ? `, ${r.decideur}${r.qualite ? ` (${r.qualite})` : ""}` : ""} · {STATUTS[r.statut] ?? r.statut} · {q.resume}</p>
+            <ul className="faits">{q.points.map((pt) => <li key={pt.cle} className={pt.etat === "ok" ? "" : pt.etat}>{pt.texte}</li>)}</ul>
+            {q.questions.length > 0 && <><p className="source">To ask this buyer</p><ul className="faits">{q.questions.map((t) => <li key={t} className="question">{t}</li>)}</ul></>}
+          </div>
+        ))}
+        {avances.length > 5 && <p className="source">{avances.length - 5} more engaged buyers: see the full file.</p>}
+        <p className="source">Buyers were approached without the seller's name. Ability to pay is read from the buyer's own filed accounts; funding and timing are the buyer's words. Shlomo keeps working the list after hand-over.</p>
       </div>
 
       <div className="carte">
