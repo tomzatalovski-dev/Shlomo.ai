@@ -1529,6 +1529,15 @@ a.lead:hover { border-color: var(--encre); }
 .aud-table td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--trait); font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) { .aud-table th:nth-child(4), .aud-table td:nth-child(4) { display: none; } .carte { padding: 24px; } }
 
+/* Accueil, 16 déc. 2026 : un bouton sous le partage et le prix, liens vers les guides. */
+.vendre .bloc > .bouton { justify-self: start; display: inline-flex; align-items: center; text-decoration: none; }
+.vendre .bloc > p { margin: 0; font-size: 17px; line-height: 1.6; color: var(--gris); max-width: 46em; }
+.exemple-prix dd { text-align: right; }
+.exemple-prix dt { max-width: 34em; }
+.guides { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; font-size: 16px; }
+.guides a { color: var(--encre); text-underline-offset: 3px; font-weight: 500; }
+@media (max-width: 700px) { .exemple-prix dd { white-space: normal; } }
+
 /* Dossier courtier : fiche de qualification d'un repreneur engagé. */
 .fiche-repreneur { border-top: 1px solid var(--trait); margin-top: 14px; padding-top: 10px; }
 .faits li.manque::before { content: "?"; color: var(--gris); font-weight: 600; }
