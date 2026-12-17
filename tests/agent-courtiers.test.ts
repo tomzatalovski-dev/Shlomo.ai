@@ -109,6 +109,15 @@ describe("Décision de l'agent", () => {
     modele(JSON.stringify({ humain: false, raison: "", texte: bon }), "pas du json");
     expect((await preparerReponseCourtier(courriel)).voie).toBe("personne");
   });
+  it("redit les conditions de premier partenaire seulement aux cabinets à qui on les a promises", async () => {
+    process.env.ANTHROPIC_API_KEY = "x";
+    const vus: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_u: unknown, init?: RequestInit) => { vus.push(String(init?.body)); return new Response(JSON.stringify({ content: [{ type: "text", text: JSON.stringify({ humain: true, raison: "x", texte: "" }) }], stop_reason: "end_turn", usage: {} }), { status: 200 }); }));
+    await preparerReponseCourtier({ ...courriel, de: "john@venturabusinessbrokers.co.uk" });
+    await preparerReponseCourtier(courriel);
+    expect(vus[0]).toContain("founding terms");
+    expect(vus[1]).not.toContain("founding terms");
+  });
   it("sans modèle, rien ne part", async () => {
     expect((await preparerReponseCourtier(courriel)).voie).toBe("personne");
   });
