@@ -31,6 +31,62 @@ const SANS_LIEN = "Shlomo AI was not involved in any of the transactions describ
 
 export const ARTICLES: Article[] = [
   {
+    slug: "selling-to-employees-eot",
+    titre: "Selling to your employees (EOT) or to a buyer? The tax maths since half the relief went",
+    description: "Since 26 November 2025, only half the gain on a sale to an employee ownership trust is tax-free. A worked £2m example against a sale to an outside buyer, before and after April 2027, and what the tax saving does not show.",
+    publie: "2026-12-18",
+    theme: "Selling your company",
+    chapeau:
+      "For ten years, selling your company to an employee ownership trust (EOT) meant paying no Capital Gains Tax at all. That ended on 26 November 2025: half the gain is now taxed [1]. So is an EOT still worth it, compared with selling to an outside buyer? On a £2 million gain, the EOT still saves a higher-rate owner around £180,000 in tax. But the tax bill is only half of the comparison.",
+    sections: [
+      {
+        titre: "What an EOT sale is",
+        paragraphes: [
+          "You sell a controlling interest in your trading company to a trust held for the employees as a whole, in the same tax year as the trust takes control [2][5]. The price must be a fair market value. The trust usually has little cash of its own: the company funds the purchase from its reserves, and the rest of the price is typically deferred and paid out of future profits [5].",
+          "The UK had about 2,824 employee-owned businesses in March 2026, according to the Employee Owned Business Register [7]. In HMRC's own evaluation, owners said the full tax relief was the single most influential reason for choosing this route [6].",
+        ],
+      },
+      {
+        titre: "What changed on 26 November 2025",
+        paragraphes: [
+          "For disposals on or after 26 November 2025, half of the gain is exempt and the other half is taxed; before that date, the whole gain was exempt [1][2]. The government said the relief cost far more than expected when it was introduced in 2014 [1].",
+          "Two details matter for the maths. Business Asset Disposal Relief cannot be claimed on the taxed half, so it is taxed at the normal rate, 24% for a higher-rate taxpayer [2][4]. And if the trust stops meeting the conditions within the four tax years after the sale, the relief can be withdrawn [2].",
+        ],
+      },
+      {
+        titre: "The maths on a £2 million gain",
+        paragraphes: [
+          "Take a higher-rate taxpayer who has never used Business Asset Disposal Relief and makes a £2,000,000 gain. These figures ignore the annual exemption, the basic-rate band and any other relief.",
+          "Sale to an EOT: £1,000,000 is exempt and £1,000,000 is taxed at 24%, so the tax is £240,000 [2][4]. Sale to an outside buyer completed before 6 April 2027: the first £1,000,000 at the relief rate of 18% (£180,000) and the rest at 24% (£240,000), so £420,000 [3][4]. The same sale completed on or after 6 April 2027, when the relief limit falls to £500,000: £90,000 plus £360,000, so £450,000 [3].",
+          "On paper, the EOT saves £180,000 before April 2027 and £210,000 after it.",
+        ],
+      },
+      {
+        titre: "What the tax saving does not show",
+        paragraphes: [
+          "When you are paid matters as much as how much tax you pay. An outside buyer usually pays most of the price at completion. In an EOT, much of the price is often paid over several years, out of profits the company has not made yet [5]. If trading gets worse, so do your payments. You can pay the tax by instalments when the price is paid in instalments over more than 18 months [2], but that eases the cash flow, not the risk.",
+          "The price is not the same either. An EOT pays an independently assessed fair value. A buyer who gains something from owning your company, such as a competitor or a group that wants your customers, can pay more than that. An offer £200,000 higher, paid in cash on completion, can beat an EOT once tax and timing are counted.",
+          "Costs can also surprise. In HMRC's evaluation, one company that expected its EOT to cost about £25,000 ended up near £50,000 [6].",
+        ],
+        liste: [
+          "Compare offers net of tax and by the date you actually receive the money, not on the headline price.",
+          "Find out who the realistic outside buyers are before you settle on an EOT: without a market price, you cannot know what you are giving up.",
+          "Check the conditions and the four-year clawback with your accountant before you commit [2].",
+        ],
+      },
+    ],
+    sources: [
+      { titre: "Capital Gains Tax: Employee Ownership Trusts relief reduction (policy paper, 26 November 2025)", editeur: "GOV.UK", url: "https://www.gov.uk/government/publications/capital-gains-tax-employee-ownership-trusts/capital-gains-tax-employee-ownership-trusts-relief-reduction" },
+      { titre: "HS277 Employee Ownership Trusts and Capital Gains Tax (2026)", editeur: "GOV.UK", url: "https://www.gov.uk/government/publications/employee-ownership-trusts-and-capital-gains-tax-self-assessment-helpsheet-hs277/hs277-employee-ownership-trusts-and-capital-gains-tax-2026--2" },
+      { titre: "Capital Gains Tax: new Business Asset Disposal Relief lifetime limit (policy paper, 29 October 2026)", editeur: "GOV.UK", url: "https://www.gov.uk/government/publications/capital-gains-tax-reduction-in-the-business-asset-disposal-relief-lifetime-limit/capital-gains-tax-new-business-asset-disposal-relief-lifetime-limit" },
+      { titre: "Business Asset Disposal Relief: effective tax rate rises to 18%", editeur: "TaxAssist Accountants", url: "https://www.taxassist.co.uk/resources/articles/business-asset-disposal-relief-effective-tax-rate-rises-to-18" },
+      { titre: "An introduction to employee ownership trusts (December 2024)", editeur: "ICAEW", url: "https://www.icaew.com/technical/tax/tax-faculty/taxline/articles/2024/an-introduction-to-employee-ownership-trusts" },
+      { titre: "Evaluation of Employee Ownership Trusts (HMRC research report 795, May 2025)", editeur: "GOV.UK", url: "https://www.gov.uk/government/publications/qualitative-evaluation-of-employee-ownership-trusts/evaluation-of-employee-ownership-trusts" },
+      { titre: "EO sector closes in on 3,000 businesses (Employee Owned Business Register, March 2026)", editeur: "Employee Ownership Association", url: "https://employeeownership.connectedcommunity.org/blogs/dominic-cuthbert/2026/04/27/eo-sector-closes-in-on-3000-businesses-heres-how-y" },
+    ],
+    avertissement: "This article explains the rules in general terms and is not tax advice. Your own position depends on your shares, your income, the reliefs you have already used and how the price is paid: check it with your accountant.",
+  },
+  {
     slug: "selling-before-april-2027",
     titre: "Selling your UK company? The tax relief that halves on 6 April 2027",
     description: "Business Asset Disposal Relief is going from a £1 million to a £500,000 lifetime limit on 6 April 2027. What it costs an owner who sells a few months too late, with the official sources.",
