@@ -11,6 +11,10 @@
     {
       "path": "/api/journal",
       "schedule": "30 7 * * 1"
+    },
+    {
+      "path": "/api/relances",
+      "schedule": "0 7 * * 1-5"
     }
   ]
 }
