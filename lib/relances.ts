@@ -32,15 +32,16 @@ const VAGUE2 = "Your next seller hasn't called you yet";
 
 /**
  * Relance unique approuvée par Auriane sur carte le 13 déc. 2026 (« Oui, une relance unique », 5 jours ouvrés après l'envoi),
- * texte « premiers pas » du 16 déc. 2026. Eddisons (formulaire, pas d'adresse) reste hors serveur.
+ * texte « premiers pas » du 16 déc. 2026. Mise en ligne le 23 déc. : pour ne pas écrire la veille de Noël à des cabinets fermés,
+ * toutes partent le lundi 4 janv. 2027. Eddisons (formulaire, pas d'adresse) reste hors serveur.
  */
 export const RELANCES: Relance[] = [
-  { id: "dealflowagent-1", a: "hello@dealflowagent.com", sujet: "Referral partner: owners who have already agreed to be introduced", texte: texteRelance("Hi Joe,", "14 December", "dealflowagent"), premierLe: "2026-12-14", le: "2026-12-21" },
-  { id: "turnerbutler-1", a: "enquiries@turnerbutler.co.uk", sujet: "For Rupert Cattell: owners ready to sell, success-only", texte: texteRelance("Hi Rupert,", "14 December", "turnerbutler"), premierLe: "2026-12-14", le: "2026-12-21" },
-  { id: "abercorn-1", a: "info@abercornbusinessbrokers.com", sujet: "Owner-managed sellers under £2m, introduced on a success-only basis", texte: texteRelance("Hello,", "14 December", "abercorn"), premierLe: "2026-12-14", le: "2026-12-21" },
-  { id: "ventura-1", a: "johnsouthern@venturabusinessbrokers.co.uk", sujet: VAGUE2, texte: texteRelance("Hi John,", "16 December", "ventura"), premierLe: "2026-12-16", le: "2026-12-23" },
-  { id: "idealexit-1", a: "support@idealexit.com", sujet: VAGUE2, texte: texteRelance("Hello,", "16 December", "idealexit"), premierLe: "2026-12-16", le: "2026-12-23" },
-  { id: "bizionary-1", a: "hello@bizionary.co.uk", sujet: VAGUE2, texte: texteRelance("Hello,", "16 December", "bizionary"), premierLe: "2026-12-16", le: "2026-12-23" },
+  { id: "dealflowagent-1", a: "hello@dealflowagent.com", sujet: "Referral partner: owners who have already agreed to be introduced", texte: texteRelance("Hi Joe,", "14 December", "dealflowagent"), premierLe: "2026-12-14", le: "2027-01-04" },
+  { id: "turnerbutler-1", a: "enquiries@turnerbutler.co.uk", sujet: "For Rupert Cattell: owners ready to sell, success-only", texte: texteRelance("Hi Rupert,", "14 December", "turnerbutler"), premierLe: "2026-12-14", le: "2027-01-04" },
+  { id: "abercorn-1", a: "info@abercornbusinessbrokers.com", sujet: "Owner-managed sellers under £2m, introduced on a success-only basis", texte: texteRelance("Hello,", "14 December", "abercorn"), premierLe: "2026-12-14", le: "2027-01-04" },
+  { id: "ventura-1", a: "johnsouthern@venturabusinessbrokers.co.uk", sujet: VAGUE2, texte: texteRelance("Hi John,", "16 December", "ventura"), premierLe: "2026-12-16", le: "2027-01-04" },
+  { id: "idealexit-1", a: "support@idealexit.com", sujet: VAGUE2, texte: texteRelance("Hello,", "16 December", "idealexit"), premierLe: "2026-12-16", le: "2027-01-04" },
+  { id: "bizionary-1", a: "hello@bizionary.co.uk", sujet: VAGUE2, texte: texteRelance("Hello,", "16 December", "bizionary"), premierLe: "2026-12-16", le: "2027-01-04" },
   { id: "lansley-1", a: "info@lansleycommercial.co.uk", sujet: VAGUE2, texte: texteRelance("Hi Jason,", "17 December", "lansley", "Happy New Year. "), premierLe: "2026-12-17", le: "2027-01-04" },
   { id: "beardsley-1", a: "info@beardsleytheobalds.co.uk", sujet: VAGUE2, texte: texteRelance("Hi Roger,", "17 December", "beardsley", "Happy New Year. "), premierLe: "2026-12-17", le: "2027-01-04" },
 ];
