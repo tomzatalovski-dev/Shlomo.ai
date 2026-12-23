@@ -359,6 +359,14 @@ export const ARTICLES: Article[] = [
 
 export const articleDe = (slug: string) => ARTICLES.find((a) => a.slug === slug);
 
+/** Articles à lire ensuite (liens internes, utiles à Google) : même thème d'abord, puis les plus récents. */
+export function articlesLies(slug: string, n = 3): Article[] {
+  const a = articleDe(slug);
+  const autres = ARTICLES.filter((x) => x.slug !== slug);
+  const memeTheme = autres.filter((x) => x.theme === a?.theme);
+  return [...memeTheme, ...autres.filter((x) => x.theme !== a?.theme)].slice(0, n);
+}
+
 /** Date lisible en anglais britannique, sans dépendre du fuseau du serveur. */
 export function dateLisible(iso: string): string {
   const [a, m, j] = iso.split("-").map(Number);
