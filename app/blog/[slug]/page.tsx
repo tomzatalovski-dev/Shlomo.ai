@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Pied } from "../../composants/Pied";
-import { ARTICLES, articleDe, dateLisible } from "@/lib/blog";
+import { ARTICLES, articleDe, articlesLies, dateLisible } from "@/lib/blog";
 import { enJsonLd } from "@/lib/donnees-structurees";
 
 export const dynamicParams = false;
@@ -37,9 +37,19 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     publisher: { "@id": "https://shlomo.uk/#organisation" },
     citation: a.sources.map((s) => s.url),
   };
+  const fil = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Shlomo AI", item: "https://shlomo.uk/" },
+      { "@type": "ListItem", position: 2, name: "Blog", item: "https://shlomo.uk/blog" },
+      { "@type": "ListItem", position: 3, name: a.titre, item: `https://shlomo.uk/blog/${a.slug}` },
+    ],
+  };
   return (
     <div className="page epure blanc">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: enJsonLd(donnees) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: enJsonLd(fil) }} />
       <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
@@ -64,6 +74,14 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
                   <li key={s.url}><a href={s.url} rel="noopener" target="_blank">{s.titre}</a>, {s.editeur}</li>
                 ))}
               </ol>
+            </section>
+            <section>
+              <h2>Read next</h2>
+              <ul>
+                {articlesLies(a.slug).map((x) => (
+                  <li key={x.slug}><a href={`/blog/${x.slug}`}>{x.titre}</a></li>
+                ))}
+              </ul>
             </section>
             {a.theme === "For brokers" ? (
               <section>

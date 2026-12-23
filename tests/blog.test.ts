@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { ARTICLES, dateLisible } from "@/lib/blog";
+import { ARTICLES, articlesLies, dateLisible } from "@/lib/blog";
 import { cheminCompte } from "@/lib/audience";
 import sitemap from "@/app/sitemap";
 import { GET } from "@/app/llms.txt/route";
 
 describe("blog", () => {
+  it("chaque article renvoie vers 3 autres articles, jamais vers lui-même, même thème d'abord", () => {
+    for (const a of ARTICLES) {
+      const lies = articlesLies(a.slug);
+      expect(lies).toHaveLength(Math.min(3, ARTICLES.length - 1));
+      expect(lies.map((x) => x.slug)).not.toContain(a.slug);
+      const nbMeme = ARTICLES.filter((x) => x.slug !== a.slug && x.theme === a.theme).length;
+      if (nbMeme > 0) expect(lies[0].theme).toBe(a.theme);
+    }
+  });
   it("chaque renvoi [n] pointe vers une source qui existe, et chaque source est citée", () => {
     for (const a of ARTICLES) {
       const texte = [a.chapeau, ...a.sections.flatMap((s) => [...s.paragraphes, ...(s.liste ?? [])])].join(" ");
