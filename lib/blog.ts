@@ -31,6 +31,66 @@ const SANS_LIEN = "Shlomo AI was not involved in any of the transactions describ
 
 export const ARTICLES: Article[] = [
   {
+    slug: "what-is-my-company-worth",
+    titre: "What is my UK company worth? The multiples £1m to £10m businesses really sell for",
+    description: "UK owner-managed companies sold for about 5.4 times EBITDA on average in late 2025, and smaller ones for less. How buyers price a company, a worked example for a £2m-revenue business, and what moves the multiple.",
+    publie: "2026-12-21",
+    theme: "Selling your company",
+    chapeau:
+      "Most owners have a number in mind for their company. Buyers have a method. In the UK mid-market, advisers reported an average price of about 5.4 times EBITDA for deals in the second half of 2025 [1][2], but that average hides a wide range: a company making £200,000 of profit sold for about 3.3 times, one making £10 million for about 8.4 times [1]. Here is how the price is worked out, and what you can do about it.",
+    sections: [
+      {
+        titre: "How a buyer prices your company",
+        paragraphes: [
+          "Buyers of owner-managed companies usually start from EBITDA: profit before interest, tax, depreciation and amortisation. They first adjust it to what a new owner would really earn, for example by replacing your own salary with the cost of a manager, and removing one-off costs or income. This is called normalised EBITDA.",
+          "They then multiply it by a multiple, which gives the enterprise value: the price of the business as if it had no debt and no spare cash. What you receive for your shares is that figure, minus the company's debts, plus the cash it holds beyond what it needs to trade.",
+        ],
+      },
+      {
+        titre: "What the multiples are in 2026",
+        paragraphes: [
+          "Dealsuite surveys advisers who sell UK and Irish companies with revenue of £1 million to £200 million. For deals in the second half of 2025, they reported an average multiple of 5.4 times EBITDA, up from 5.3 [1][2]. Size mattered most: about 3.3 times for a normalised EBITDA of £200,000, against about 8.4 times for £10 million [1].",
+          "Price Bailey's analysis of UK deals in the year to September 2026 points the same way: a median of between about 4 and 5 times EBITDA for businesses worth under £5 million, and between about 6.5 and 7.5 times for those worth £5 million to £25 million [3].",
+          "Sector matters too. In the same Dealsuite survey, healthcare and pharmaceuticals sold for about 7.5 times, agriculture and food for about 5.2 times [1].",
+        ],
+      },
+      {
+        titre: "A worked example: a £2 million revenue company",
+        paragraphes: [
+          "Take a company with £2 million of revenue and a normalised EBITDA of £300,000 (a 15% margin; your own margin may be very different). At that size, a multiple of between 3.5 and 4.5 times is a reasonable range given the figures above [1][3]. That gives an enterprise value of £1.05 million to £1.35 million.",
+          "If the company has £200,000 of spare cash and no debt, the price for the shares would be about £1.25 million to £1.55 million. If instead it has a £150,000 loan, it would be about £0.9 million to £1.2 million. The same business, with the same profit, can give its owner very different amounts.",
+        ],
+      },
+      {
+        titre: "What moves your multiple up or down",
+        paragraphes: [
+          "The multiple is not fixed by a table: it is the result of what buyers are ready to pay. A few things move it consistently.",
+        ],
+        liste: [
+          "How much the business depends on you. If customers, suppliers and staff all deal with the owner, a buyer sees risk and pays less.",
+          "Recurring revenue. Contracts and repeat customers are worth more than one-off sales.",
+          "Clean, recent accounts. Buyers pay for profit they can check.",
+          "The right buyer. A competitor or a group that gains customers or capacity from owning your company can justify a higher multiple than a buyer looking only at your profit.",
+          "Competition between buyers. One interested party negotiates; two or three set the price.",
+        ],
+      },
+      {
+        titre: "How long it takes",
+        paragraphes: [
+          "In the same survey, half of sale processes took six to twelve months, and 80% closed within a year [2]. The most common reason for selling was the owner's age and a lack of succession, in 41% of deals [2].",
+          "So the best time to find out what your company is worth, and who would pay most for it, is before you need to sell. If you expect a large gain, also keep in mind that the lifetime limit of Business Asset Disposal Relief falls from £1 million to £500,000 on 6 April 2027 [4].",
+        ],
+      },
+    ],
+    sources: [
+      { titre: "UK&I M&A Monitor, February 2026 (H2 2025, 106 advisory firms)", editeur: "Dealsuite", url: "https://www.dealsuite.com/en/blogs/m-a-monitor-february-2026" },
+      { titre: "Age and lack of succession main reason for business sales in the UK (26 February 2026)", editeur: "Dealsuite", url: "https://www.dealsuite.com/en/blogs/age-and-lack-of-succession-main-reason-for-business-sales-in-the-uk" },
+      { titre: "Valuation Quarterly Webinar, Q3 2026 (median EBITDA multiples by enterprise value)", editeur: "Price Bailey", url: "https://www.pricebailey.co.uk/wp-content/uploads/2026/12/Q3-2026-Valuation-Quarterly-Webinar.pdf" },
+      { titre: "Capital Gains Tax: new Business Asset Disposal Relief lifetime limit (policy paper, 29 October 2026)", editeur: "GOV.UK", url: "https://www.gov.uk/government/publications/capital-gains-tax-reduction-in-the-business-asset-disposal-relief-lifetime-limit/capital-gains-tax-new-business-asset-disposal-relief-lifetime-limit" },
+    ],
+    avertissement: "The figures above are market averages reported by the sources listed, not a valuation of your company. A formal valuation depends on your accounts, your sector and the buyers you can reach.",
+  },
+  {
     slug: "selling-to-employees-eot",
     titre: "Selling to your employees (EOT) or to a buyer? The tax maths since half the relief went",
     description: "Since 26 November 2025, only half the gain on a sale to an employee ownership trust is tax-free. A worked £2m example against a sale to an outside buyer, before and after April 2027, and what the tax saving does not show.",
