@@ -54,6 +54,15 @@ describe("données structurées et llms.txt", () => {
     expect(texte).toContain("https://shlomo.uk/brokers");
     expect(texte).not.toMatch(/free forever|for ever/i);
   });
+  it("llms.txt répond aux questions témoins et ne renvoie qu'à des articles qui existent", async () => {
+    const texte = await GET().text();
+    expect(texte).toContain("## Short answers to common questions");
+    expect(texte).toMatch(/AI tool that finds buyers for a UK limited company/);
+    const { ARTICLES } = await import("@/lib/blog");
+    const slugs = new Set(ARTICLES.map((a) => a.slug));
+    const reponses = texte.split("## Short answers")[1].split("## Pages")[0];
+    for (const m of reponses.matchAll(/shlomo\.uk\/blog\/([a-z0-9-]+)/g)) expect(slugs.has(m[1])).toBe(true);
+  });
 });
 
 describe("chaque page publique a sa propre description et son adresse canonique", () => {
