@@ -20,7 +20,7 @@ const QUESTIONS: [string, string][] = [
 /** Une vraie analyse (7 déc. 2026, une société de boissons britannique), chiffres relevés sur l'écran de fin. Noms cachés. */
 const RELEVE: [string, string][] = [
   ["8,997", "companies in its market"],
-  ["1,171", "examined one by one"],
+  ["1,171", "screened on the register"],
   ["6", "buyers ranked"],
   ["5", "decision makers found"],
 ];
