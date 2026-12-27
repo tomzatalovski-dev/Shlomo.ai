@@ -3,9 +3,10 @@ import { clore, ouvrir } from "@/lib/compteur";
 import { garderConcurrents, lireConcurrents, noterConsommation } from "@/lib/base";
 import { chercherConcurrents, relireConcurrents } from "@/lib/concurrents";
 import { chercherAcquereurs, MARQUE } from "@/lib/acquereurs";
-import { chercherSociete, messageRegistre, RegistreIndisponible } from "@/lib/registre";
+import { chercherSociete, compterMetier, messageRegistre, RegistreIndisponible } from "@/lib/registre";
+import { faitsDiscrets, metierRare, secteurLarge, trancheEffectif } from "@/lib/discretion";
 import { libelleProfil, masquer, trouverRepreneurs } from "@/lib/repreneurs";
-import { decideurDe, interditsDuVendeur, nomLisible, phraseAnonyme, redigerMessage, sujetPremier } from "@/lib/approche";
+import { decideurDe, interditsDuVendeur, nomLisible, phraseAnonyme, redigerMessage, sujetPremier, type FaitsApproche } from "@/lib/approche";
 import { interetsPour } from "@/lib/interet";
 import { lireSite } from "@/lib/site";
 import { mesurer } from "@/lib/base";
@@ -216,23 +217,30 @@ export async function GET(requete: Request) {
           const premier = repreneurs[0];
           const decideur = decideurDe(premier.societe);
           // L'IA ne reçoit jamais le nom du repreneur ni celui de son dirigeant : seulement des repères à remplacer à l'écran.
-          let texte = await redigerMessage({
+          // Métier très rare : le repreneur ne lit qu'un secteur large et une tranche d'effectif (même règle qu'à la signature).
+          const metier = metiers.find((m) => m.lien === "meme" && m.libelle);
+          const rare = metier ? metierRare(await compterMetier(metier.code).catch(() => undefined)) : false;
+          const metierDit = rare ? secteurLarge(metier!.code) : metier?.libelle;
+          const effectifDit = rare ? trancheEffectif(vendeur.effectif) : vendeur.effectif;
+          const faits: FaitsApproche = {
             repreneur: "[Buyer]",
             decideur: decideur && !decideur.societe ? "[Director]" : undefined,
             profil: libelleProfil(premier.profil, premier.metier, premier.societe.acquereurWeb),
-            effectifVendeur: vendeur.effectif,
-            metierVendeur: metiers.find((m) => m.lien === "meme" && m.libelle)?.libelle,
+            effectifVendeur: effectifDit,
+            metierVendeur: metierDit,
             raisons: premier.raisons,
             interet: interets.get(1),
             interdits: interditsDuVendeur(vendeur.nom, vendeur.ville, vendeur.dirigeants),
-          });
+          };
+          let texte = await redigerMessage(rare ? faitsDiscrets(faits) : faits);
+          if (rare) dire({ type: "journal", texte: "Your trade is a small one in the UK: buyers are told only a broad sector and a size band, so they cannot guess it is you", etat: "ok" });
           // Ceinture et bretelles : tout mot distinctif du nom réel qui aurait glissé est remplacé.
           const generiques = /^(ltd|limited|plc|llp|group|holdings?|services?|uk|the|and|company|co)$/i;
           const mots = [...premier.societe.nom.split(/[\s.,&()-]+/), ...(decideur?.nom ?? "").split(/[\s,]+/)].filter((m) => m.length >= 4 && !generiques.test(m));
           for (const m of mots) texte = texte.replace(new RegExp(`\\b${m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), "[Buyer]");
           if (premier.societe.ville) texte = texte.replace(new RegExp(`\\b${premier.societe.ville.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), "your area");
           // L'objet est celui qui partira vraiment (même calcul qu'au poste), pour que l'aperçu ne mente pas.
-          const sujet = sujetPremier({ effectifVendeur: vendeur.effectif, metierVendeur: metiers.find((m) => m.lien === "meme" && m.libelle)?.libelle });
+          const sujet = sujetPremier({ effectifVendeur: effectifDit, metierVendeur: metierDit });
           dire({ type: "apercu", rang: 1, texte, sujet });
           dire({ type: "journal", texte: "First approach written, ready to send once you sign", etat: "ok" });
         }

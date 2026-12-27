@@ -2,7 +2,8 @@ import { analyserSaisie } from "@/lib/saisie";
 import { avecTaille, lireTaille } from "@/lib/taille";
 import { lireConcurrents } from "@/lib/base";
 import { relireConcurrents } from "@/lib/concurrents";
-import { chercherSociete, messageRegistre, RegistreIndisponible } from "@/lib/registre";
+import { chercherSociete, compterMetier, messageRegistre, RegistreIndisponible } from "@/lib/registre";
+import { metierRare, secteurLarge, trancheEffectif } from "@/lib/discretion";
 import { reveler, trouverRepreneurs } from "@/lib/repreneurs";
 import { BaseIndisponible, fixerCourriel, mesurer, signerMandat } from "@/lib/base";
 import { envoyer } from "@/lib/courriel";
@@ -70,6 +71,11 @@ export async function POST(requete: Request) {
     const { repreneurs, examinees } = await trouverRepreneurs(vendeur, undefined, undefined, metiers, directs, undefined, undefined, { memoire: sourceMemoire() });
     if (repreneurs.length === 0) return refus("No buyer to present for now: the mandate cannot be signed.", 409);
 
+    // Métier très rare : « activite » et « effectif », lus par les repreneurs sur toutes leurs pages, deviennent un secteur et une tranche.
+    // Les valeurs exactes restent à côté, pour l'équipe et le courtier.
+    const metier = metiers.find((m) => m.lien === "meme" && m.libelle);
+    const rare = metier ? metierRare(await compterMetier(metier.code).catch(() => undefined)) : false;
+
     const jeton = await signerMandat({
       siren: vendeur.siren,
       nom: vendeur.nom,
@@ -77,13 +83,14 @@ export async function POST(requete: Request) {
         formeJuridique: vendeur.formeJuridique,
         ville: vendeur.ville,
         codeActivite: vendeur.codeActivite,
-        effectif: vendeur.effectif,
+        effectif: rare ? trancheEffectif(vendeur.effectif) : vendeur.effectif,
+        ...(rare ? { metierRare: true, activiteExacte: metier!.libelle, effectifExact: vendeur.effectif } : {}),
         // Ce qui suit alimente la présentation anonyme remise aux repreneurs.
         region: vendeur.region,
         anneeCreation: vendeur.anneeCreation,
         chiffreAffaires: vendeur.finances.at(-1)?.chiffreAffaires,
         resultatPositif: vendeur.finances.at(-1)?.resultat === undefined ? undefined : vendeur.finances.at(-1)!.resultat! > 0,
-        activite: metiers.find((m) => m.lien === "meme" && m.libelle)?.libelle,
+        activite: rare ? secteurLarge(metier!.code).replace(/^./, (l) => l.toUpperCase()) : metier?.libelle,
         // Gardés pour la recherche continue (plancher de pistes) : les mêmes activités et la même taille qu'à la signature.
         metiers,
         taille: vendeur.effectifRetenu,

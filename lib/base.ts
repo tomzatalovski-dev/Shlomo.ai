@@ -95,7 +95,7 @@ export type Suivi = {
   societe: { siren: string; nom: string };
   jeton_fiche?: string;
   presentation?: string | null;
-  fiche?: { ville?: string | null; effectif?: string | null; codeActivite?: string | null; site?: string | null; activite?: string | null; anneeCreation?: number | null; region?: string | null; examinees?: number | null } | null;
+  fiche?: { ville?: string | null; effectif?: string | null; codeActivite?: string | null; site?: string | null; activite?: string | null; anneeCreation?: number | null; region?: string | null; examinees?: number | null; /** Métier très rare (lib/discretion.ts) : activite et effectif sont volontairement vagues. */ metierRare?: boolean; activiteExacte?: string | null; effectifExact?: string | null } | null;
   mandat: { signataire: string; signe_le: string; autorisation_approche: boolean; version: string; numero?: number; echeance?: string } | null;
   presentations: Presentation[];
   evenements: { texte: string; cree_le: string }[];
@@ -219,7 +219,7 @@ export type DossierPoste = {
   signataire?: string | null;
   creneaux?: string[];
   documents?: number;
-  fiche: { ville?: string | null; effectif?: string | null; site?: string | null; activite?: string | null; region?: string | null; codeActivite?: string | null; raison?: string | null; securite?: ControleSecurite | null; courriel_signature?: string | null } | null;
+  fiche: { ville?: string | null; effectif?: string | null; site?: string | null; activite?: string | null; activiteExacte?: string | null; region?: string | null; codeActivite?: string | null; raison?: string | null; securite?: ControleSecurite | null; courriel_signature?: string | null } | null;
   presentations: RepreneurPoste[];
   interets: { id: number; nom: string; societe?: string | null; contact: string; cree_le: string; siren?: string | null }[];
 };
