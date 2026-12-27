@@ -6,7 +6,8 @@ import { briefingRepreneurSur, ecrireBriefings, type VendeurBriefing } from "@/l
 import type { Signal, Societe } from "@/lib/types";
 import { presenter } from "@/lib/fiche";
 import { lireSite } from "@/lib/site";
-import { decideurDe, interditsDuVendeur, phraseAnonyme, redigerEtRelire, MENTION_PROSPECTION } from "@/lib/approche";
+import { decideurDe, interditsDuVendeur, phraseAnonyme, redigerEtRelire, MENTION_PROSPECTION, type FaitsApproche } from "@/lib/approche";
+import { faitsDiscrets } from "@/lib/discretion";
 import { interetPour } from "@/lib/interet";
 import { chercherCoordonnees, coordonneesActives } from "@/lib/coordonnees";
 import { fixerCoordonneesTrouvees } from "@/lib/base";
@@ -73,9 +74,11 @@ export async function GET(requete: Request) {
         const interdits = interditsDuVendeur(suivi.societe.nom, suivi.fiche?.ville, dirigeantsVendeur);
         // Le Royaume-Uni ne publie pas les prix de vente des petites sociétés : aucun prix comparable n'est avancé.
         const comparables = undefined;
+        // Métier très rare : ni code d'activité, ni comptes, ni présentation tirée du site ne vont dans ce que lisent les repreneurs.
+        const rare = suivi.fiche?.metierRare === true;
         const cedant: VendeurBriefing = {
-          nom: suivi.societe.nom, siren: suivi.societe.siren, codeActivite: suivi.fiche?.codeActivite, ville: suivi.fiche?.ville, site: suivi.fiche?.site, metier: suivi.fiche?.activite,
-          presentation: suivi.presentation, region: suivi.fiche?.region, effectif: suivi.fiche?.effectif, anneeCreation: suivi.fiche?.anneeCreation, finances: ficheVendeur?.finances ?? [],
+          nom: suivi.societe.nom, siren: suivi.societe.siren, codeActivite: rare ? undefined : suivi.fiche?.codeActivite, ville: suivi.fiche?.ville, site: suivi.fiche?.site, metier: suivi.fiche?.activite,
+          presentation: rare ? null : suivi.presentation, region: suivi.fiche?.region, effectif: suivi.fiche?.effectif, anneeCreation: suivi.fiche?.anneeCreation, finances: rare ? [] : ficheVendeur?.finances ?? [],
         };
         // La présentation anonyme s'écrit en parallèle ; les briefings l'attendent, car c'est elle qui dit ce que fait la société.
         let presentationPrete: Promise<string | null> = Promise.resolve(suivi.presentation ?? null);
@@ -83,7 +86,7 @@ export async function GET(requete: Request) {
           if (!iaActive()) return;
           cedant.presentation = (await presentationPrete.catch(() => null)) ?? cedant.presentation;
           dire({ type: "etape", agent, siren: p.siren, etape: "briefing" });
-          const b = await ecrireBriefings(cedant, { societe: fiche, nom: p.nom, raisons: p.raisons ?? [], signaux, profil: p.profil }, comparables);
+          const b = await ecrireBriefings(cedant, { societe: fiche, nom: p.nom, raisons: rare ? [] : p.raisons ?? [], signaux, profil: p.profil }, comparables);
           // Dernier contrôle : la partie lue par le repreneur avant l'accord ne nomme pas le cédant. Dans le doute, elle est vidée.
           // Le briefing du cédant, lui, est gardé : seule la partie du repreneur est vidée.
           if (!briefingRepreneurSur(b.repreneur, cedant)) b.repreneur = { accroche: "", pourquoiVous: [], societe: [], rapprochement: [] };
@@ -136,7 +139,7 @@ export async function GET(requete: Request) {
               // Le cœur du message : ce que ce repreneur-là gagnerait à ce rachat, écrit à partir de la présentation du vendeur et du site du repreneur.
               // Sans phrase propre aux deux sociétés, le message prend une phrase de gain sûre, écrite sans IA.
               let interet: string | undefined;
-              if (iaActive()) {
+              if (iaActive() && !rare) {
                 const presentationVendeur = (await presentationPrete.catch(() => null)) ?? suivi.presentation ?? undefined;
                 const sonSite = veille?.site ? await lireSite(veille.site).catch(() => null) : null;
                 interet = (await interetPour(
@@ -145,7 +148,7 @@ export async function GET(requete: Request) {
                 ).catch(() => null)) ?? undefined;
                 if (interet) interet = phraseAnonyme(interet, { nom: suivi.societe.nom, adresse: ficheVendeur?.adresse, ville: suivi.fiche?.ville ?? undefined, dirigeants: dirigeantsVendeur }) ?? undefined;
               }
-              const { texte: redige, issue, problemes } = await redigerEtRelire({ repreneur: p.nom, decideur: decideur?.societe ? undefined : decideur?.nom, profil: p.profil, effectifVendeur: suivi.fiche?.effectif, metierVendeur: suivi.fiche?.activite, raisons: p.raisons ?? [], interet, signaux: annonces, interdits, retour: contexteDeRetour(p) });
+              const { texte: redige, issue, problemes } = await redigerEtRelire((rare ? faitsDiscrets : (f: FaitsApproche) => f)({ repreneur: p.nom, decideur: decideur?.societe ? undefined : decideur?.nom, profil: p.profil, effectifVendeur: suivi.fiche?.effectif, metierVendeur: suivi.fiche?.activite, raisons: p.raisons ?? [], interet, signaux: annonces, interdits, retour: contexteDeRetour(p) }));
               if (issue !== "modele") {
                 dire({ type: "etape", agent, siren: p.siren, etape: "relecture" });
                 dire({ type: "relecture", agent, siren: p.siren, issue, problemes });
@@ -170,7 +173,7 @@ export async function GET(requete: Request) {
         // En parallèle des agents : la présentation anonyme de la société, écrite une fois à partir de son site.
         const presentation = async (): Promise<string | null> => {
           if (suivi.presentation) return suivi.presentation;
-          if (!suivi.fiche?.site || !iaActive()) return null;
+          if (rare || !suivi.fiche?.site || !iaActive()) return null;
           dire({ type: "presentation", etat: "debut" });
           const site = await lireSite(suivi.fiche.site).catch(() => null);
           const texte = site ? await presenter(site.texte, { nom: suivi.societe.nom, ville: suivi.fiche.ville, site: suivi.fiche.site, activite: suivi.fiche.activite }) : null;

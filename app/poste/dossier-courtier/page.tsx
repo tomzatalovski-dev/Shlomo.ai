@@ -58,7 +58,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
     const societe = await chercherSociete(r.siren).catch(() => null);
     return { r, q: qualifier({ accord: r.accord, offres: r.offres, signaux: r.signaux, societe, fourchette: d.fourchette }) };
   }));
-  const phrase = enUnePhrase({ nom: d.nom, anneeCreation: registre?.anneeCreation, ville: d.fiche?.ville ?? registre?.ville, region: d.fiche?.region ?? registre?.region, activite: d.fiche?.activite }, p);
+  const phrase = enUnePhrase({ nom: d.nom, anneeCreation: registre?.anneeCreation, ville: d.fiche?.ville ?? registre?.ville, region: d.fiche?.region ?? registre?.region, activite: d.fiche?.activiteExacte ?? d.fiche?.activite }, p);
 
   return (
     <Cadre>
