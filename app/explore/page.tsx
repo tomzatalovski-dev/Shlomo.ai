@@ -71,14 +71,17 @@ function Journal({ actif, fige, lignes, resumes }: { actif: number; fige: boolea
   );
 }
 
-/** Le temps réellement écoulé depuis l'arrivée sur la page, arrêté quand le travail s'arrête. */
+/** Le temps de travail de Shlomo : le chrono s'arrête quand le travail s'arrête, et ne compte pas l'attente d'une réponse du dirigeant. */
 function useChrono(arrete: boolean) {
-  const debut = useRef<number>(0);
+  const ecoule = useRef<number>(0);
   const [secondes, setSecondes] = useState(0);
   useEffect(() => {
-    if (!debut.current) debut.current = Date.now();
     if (arrete) return;
-    const t = setInterval(() => setSecondes(Math.floor((Date.now() - debut.current) / 1000)), 1000);
+    const reprise = Date.now() - ecoule.current;
+    const t = setInterval(() => {
+      ecoule.current = Date.now() - reprise;
+      setSecondes(Math.floor(ecoule.current / 1000));
+    }, 1000);
     return () => clearInterval(t);
   }, [arrete]);
   return secondes;
@@ -382,15 +385,15 @@ function Explore() {
   // —— Ce que le bandeau du moteur dit, toujours à partir du travail réel ——
   const attendReponse = actif === 2 && tenuePar.length > 0 && decide !== "moi" && activites > 0 && !arret;
   const fini = phase === "fini";
-  const secondes = useChrono(Boolean(arret) || fini);
+  const secondes = useChrono(Boolean(arret) || fini || attendReponse);
   const enCours = (lignes[Math.min(actif, 6)] ?? []).filter((l) => !l.fait).at(-1) ?? (lignes[Math.min(actif, 6)] ?? []).at(-1);
   const examinesAffiches = examinees || vusTotal;
   const marcheAffiche = activites > 0 ? totalMarche : 0;
   const resumes = [
     societe ? `${societe.nom} · Company no. ${societe.siren}` : undefined,
     totalMarche ? `${nombre(totalMarche)} active companies in your trades` : metier?.liste.length ? `${metier.liste.length} trade${metier.liste.length > 1 ? "s" : ""} searched` : undefined,
-    segments.length ? `${segments.length} buyer profile${segments.length > 1 ? "s" : ""}, ${nombre(vusTotal)} companies examined` : undefined,
-    liste ? `${n} buyer${n > 1 ? "s" : ""} ranked out of ${nombre(examinees)} examined` : undefined,
+    segments.length ? `${segments.length} buyer profile${segments.length > 1 ? "s" : ""}, ${nombre(vusTotal)} companies read in detail` : undefined,
+    liste ? `${n} buyer${n > 1 ? "s" : ""} ranked out of ${nombre(examinees)} screened` : undefined,
     nbDecideurs ? `${nbDecideurs} decision maker${nbDecideurs > 1 ? "s" : ""} identified` : undefined,
     apercu ? "First approach written, waiting for your say-so" : undefined,
   ];
@@ -441,7 +444,7 @@ function Explore() {
         {!fini && !arret && enCours && <p className="direct-x-ligne"><span className="direct-x-etape">{Math.min(actif, 6)}/6</span> {enCours.texte}{enCours.fait ? "" : "…"}</p>}
         <dl className="compteurs-x">
           <div className={marcheAffiche ? "plein" : ""}><dt>Companies in your market</dt><dd><Compteur valeur={marcheAffiche} format={nombre} /></dd></div>
-          <div className={examinesAffiches ? "plein" : ""}><dt>Examined one by one</dt><dd><Compteur valeur={examinesAffiches} format={nombre} /></dd></div>
+          <div className={examinesAffiches ? "plein" : ""}><dt>Screened on the register</dt><dd><Compteur valeur={examinesAffiches} format={nombre} /></dd></div>
           <div className={visibles ? "plein" : ""}><dt>Buyers ranked</dt><dd>{visibles}</dd></div>
           <div className={nbDecideurs ? "plein" : ""}><dt>Decision makers found</dt><dd>{nbDecideurs}</dd></div>
         </dl>
@@ -580,7 +583,7 @@ function Explore() {
                     <div key={s.libelle} className="profil-x apparait">
                       <div className="mesure-x">
                         <b className="titre-x">{s.libelle}</b>
-                        <span><b>{s.vus}</b> examined · <b>{s.retenus}</b> compatible</span>
+                        <span><b>{s.vus}</b> read in detail · <b>{s.retenus}</b> compatible</span>
                       </div>
                       <div className="barre-x"><i style={{ width: `${Math.max(4, part)}%` }} /></div>
                       <p className="gris-x"><b>{p.usage}.</b> {p.douleur}.</p>
@@ -594,7 +597,7 @@ function Explore() {
 
           {/* 4. Les repreneurs : la liste reste ouverte, c'est ce que le dirigeant est venu chercher. */}
           {liste && (
-            <Section titre={n ? `Your buyers, ranked · ${n} out of ${nombre(examinees)} examined` : "Your buyers"} cible={cible(4)}>
+            <Section titre={n ? `Your buyers, ranked · ${n} out of ${nombre(examinees)} screened` : "Your buyers"} cible={cible(4)}>
               {n === 0 && <div className="carte-x"><p className="texte-x">The register doesn&apos;t show an obvious buyer your size or larger yet.{site ? " Your trade and the related trades found from your website were both searched." : " Give your website address at the start: Shlomo will also search related trades."}</p>{!site && <a className="lien" href="/">Start again with my website</a>}</div>}
               {n > 0 && (
                 <div className="carte-x liste-repreneurs">

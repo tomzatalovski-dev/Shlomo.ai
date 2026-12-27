@@ -138,7 +138,7 @@ export function Rapport(d: DonneesRapport) {
           <h2>Who would buy</h2>
           <table>
             <tbody>
-              {d.segments.map((x) => <tr key={x.libelle}><td>{x.libelle}</td><td className="rapport-nombre">{x.vus} examined · {x.retenus} compatible</td></tr>)}
+              {d.segments.map((x) => <tr key={x.libelle}><td>{x.libelle}</td><td className="rapport-nombre">{x.vus} read in detail · {x.retenus} compatible</td></tr>)}
             </tbody>
           </table>
           {d.totalMetier !== null && <p className="rapport-note">Out of {nombre(d.totalMetier)} companies in your trade in the UK.</p>}
@@ -147,7 +147,7 @@ export function Rapport(d: DonneesRapport) {
 
       <section>
         <h2>Your buyers, ranked</h2>
-        <p>{n} potential buyer{n > 1 ? "s" : ""} out of {nombre(d.examinees)} companies examined one by one. Their names and the people who decide are kept confidential until you appoint Shlomo.</p>
+        <p>{n} potential buyer{n > 1 ? "s" : ""} out of {nombre(d.examinees)} companies screened on the register. Their names and the people who decide are kept confidential until you appoint Shlomo.</p>
         <ol className="rapport-repreneurs">
           {d.liste.map((r) => (
             <li key={r.rang}>

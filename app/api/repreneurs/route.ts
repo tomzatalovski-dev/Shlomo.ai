@@ -116,7 +116,7 @@ export async function GET(requete: Request) {
           dire({ type: "passage", profil: p.profil, libelle: p.libelle, candidats: p.candidats, echec: p.echec });
           dire(p.echec ? { type: "journal", texte: `The register did not answer ${PASSAGE[p.profil]}: carrying on without it`, etat: "alerte" } : {
             type: "journal",
-            texte: `${p.trouvees} compan${p.trouvees > 1 ? "ies" : "y"} examined ${PASSAGE[p.profil]}${p.metier?.lien === "voisin" ? `, related trade${p.metier.libelle ? ` (${p.metier.libelle})` : ""}` : ""}`,
+            texte: `${p.trouvees} compan${p.trouvees > 1 ? "ies" : "y"} read in detail ${PASSAGE[p.profil]}${p.metier?.lien === "voisin" ? `, related trade${p.metier.libelle ? ` (${p.metier.libelle})` : ""}` : ""}`,
             etat: p.trouvees ? "ok" : "alerte",
           });
         }, (total) => dire({ type: "metier", total }), metiers, directs, undefined, undefined, { memoire: sourceMemoire() });
