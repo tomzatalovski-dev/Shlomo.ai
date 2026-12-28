@@ -114,6 +114,8 @@ export async function chercherAcquereurs(vendeur: Societe, texteSite: string | u
     }
     // Un groupe étranger qui a aussi une société britannique est déjà retenu par elle.
     const etrangers = etrangersPertinents(vendeur) ? nettoyerEtrangers(lu, trace.pages).filter((e) => !societes.some((s) => memeNom(e.nom, s))) : [];
+    // Trace pour l'équipe seulement (journal du serveur) : les noms sont masqués à l'écran, il faut pouvoir juger la recherche. Rien sur le vendeur.
+    if (etrangers.length) console.info("acheteurs_etrangers", JSON.stringify(etrangers));
     return { societes, nommes: noms.length, garder, etrangers };
   } catch {
     return null;
