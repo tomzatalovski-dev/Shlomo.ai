@@ -31,6 +31,63 @@ const SANS_LIEN = "Shlomo AI was not involved in any of the transactions describ
 
 export const ARTICLES: Article[] = [
   {
+    slug: "business-broker-fees-uk",
+    titre: "Should you pay a business broker upfront? What UK brokers charge to sell a company in 2026",
+    description: "Success fees of 3% to 10% for smaller companies, retainers from under £5,000 to £70,000, legal fees of at least 1%: what selling a UK company through a broker costs, a worked example on a £2m sale, and the questions to ask before you sign.",
+    publie: "2026-12-28",
+    theme: "Selling your company",
+    chapeau:
+      "Almost every owner who thinks of selling asks the same question: how much will a broker take, and should I pay anything before the company is sold? In the UK, brokers selling smaller companies usually charge a success fee of 3% to 10% of the price, and many also ask for an upfront retainer of anything from under £5,000 to £70,000 [1]. Whether that retainer is worth paying is one of the most argued points in the trade. Here are the figures, and how to decide.",
+    sections: [
+      {
+        titre: "The two ways brokers are paid",
+        paragraphes: [
+          "The success fee is a percentage of the sale price, paid only when the sale completes. One UK adviser's guide puts it at 3% to 10% for small businesses, with some brokers charging up to 15%, about 2% to 3.5% for companies worth £10 million to £20 million, and 0.5% to 1% above £20 million [1].",
+          "The retainer is paid whether or not the company sells, either as one payment when you sign or monthly until completion. The same guide gives a range from below £5,000 to £70,000 [1]. Some brokers charge no retainer at all and are paid only on success.",
+        ],
+      },
+      {
+        titre: "The argument for and against paying upfront",
+        paragraphes: [
+          "Advisers who charge a retainer say it pays for real preparation: a proper information pack, a valuation and a search for buyers before anyone is paid on results. One firm says brokers paid only on success complete significantly less than half of their sales, while advisers paid partly upfront complete about 80% of the deals they take on [2]. These are the firm's own figures, from a firm that charges retainers.",
+          "The case against is just as old. A 2019 article by a UK broker described hundreds of complaints from owners who paid retainers of £30,000 to £50,000 and, a year or two later, had received no serious offer; it said one listed broker earned 60% of its revenue from retainers while selling fewer than 10% of the businesses it took on [3]. Those were the author's own estimates, not audited figures, but the risk they describe is real: a retainer pays the broker whether or not you sell.",
+        ],
+      },
+      {
+        titre: "What it costs on a £2 million sale",
+        paragraphes: [
+          "Take a company sold for £2,000,000. A success fee of 5% is £100,000. Legal fees of at least 1% of the price add £20,000 or more [1]. If the broker also charged a £15,000 retainer, the total comes to about £135,000 before tax, or close to 7% of the price.",
+          "If the sale does not happen, the success fee and most of the legal work are never paid, but the retainer is gone. That is why the retainer, not the percentage, is the part to negotiate hardest.",
+        ],
+      },
+      {
+        titre: "Questions to ask before you sign",
+        paragraphes: [
+          "Whatever the fee model, ask the broker to answer these in writing.",
+        ],
+        liste: [
+          "How many companies like mine did you take on in the last two years, and how many did you actually sell?",
+          "What exactly does the retainer pay for, and is any of it deducted from the success fee?",
+          "Who are the buyers you would approach first, and why would they want my company?",
+          "How long is the exclusivity period, and what fee is due if I sell to a buyer you never introduced?",
+          "Is the success fee calculated on the headline price or on what I actually receive, including any deferred payments?",
+        ],
+      },
+      {
+        titre: "The part no fee can replace",
+        paragraphes: [
+          "A broker's real value is the buyers they can bring. Before you sign anything, it is worth knowing for yourself which companies could have a reason to buy yours. You will then be able to judge whether a broker's buyer list is serious, and how much their work is really worth.",
+        ],
+      },
+    ],
+    sources: [
+      { titre: "How much does it cost to sell a business? A UK guide (updated September 2026)", editeur: "Forbes Burton", url: "https://www.forbesburton.com/?p=20289" },
+      { titre: "Fee arrangements when selling a business (February 2025)", editeur: "Price Bailey", url: "https://www.pricebailey.co.uk/blog/fee-arrangements-when-selling-a-business/" },
+      { titre: "Fee scandal: business brokers and corporate finance (September 2019)", editeur: "AccountingWEB", url: "https://www.accountingweb.co.uk/node/174205" },
+    ],
+    avertissement: "The fee ranges above come from advisers' own published guides and estimates, not from an official survey. Fees vary widely: compare written quotes from several brokers before you choose.",
+  },
+  {
     slug: "what-a-buyer-checks-first",
     titre: "Selling your UK company? The checks a buyer runs first, and what to fix before you start",
     description: "Before a buyer looks at your price, they look at Companies House: late accounts, unverified directors, a wrong register of people with significant control. What a buyer checks first, the official deadlines and penalties, and a list of what to fix now.",
