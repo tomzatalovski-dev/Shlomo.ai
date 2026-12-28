@@ -31,6 +31,71 @@ const SANS_LIEN = "Shlomo AI was not involved in any of the transactions describ
 
 export const ARTICLES: Article[] = [
   {
+    slug: "what-a-buyer-checks-first",
+    titre: "Selling your UK company? The checks a buyer runs first, and what to fix before you start",
+    description: "Before a buyer looks at your price, they look at Companies House: late accounts, unverified directors, a wrong register of people with significant control. What a buyer checks first, the official deadlines and penalties, and a list of what to fix now.",
+    publie: "2026-12-25",
+    theme: "Selling your company",
+    chapeau:
+      "A serious buyer starts by checking what anyone can see for free: your company's record at Companies House. Late accounts, a director whose identity has not been verified or an out-of-date register of people with significant control will not stop a sale, but they lower trust, slow due diligence and give the buyer reasons to negotiate. Since 18 November 2025, every director must have their identity verified [3], and by November 2026 about 11.4% of companies were on a compliance or enforcement pathway [4]. Here is what a buyer looks at first, and what to fix before you start.",
+    sections: [
+      {
+        titre: "1. Your public record at Companies House",
+        paragraphes: [
+          "A private limited company must file its annual accounts within 9 months of the end of its financial year [1]. Late filing costs £150 if it is up to a month late, rising to £375, £750 and then £1,500 when more than six months late, and the penalty doubles if accounts are late two years in a row [2]. To a buyer, a history of late filing suggests weak financial control, whatever the reason.",
+          "Identity verification became a legal requirement for directors and people with significant control on 18 November 2025; existing directors had to provide their code with the company's next confirmation statement [3]. That 12-month transition is now over. As at 11 November 2026, 88.1% of companies had met the requirement linked to their confirmation statement and 11.4% were on a compliance or enforcement pathway [4]. A director who acts without a verified identity commits an offence, and so does the company [5]. Companies House has said it plans to add notes to the public register where verification is not completed on time [4].",
+        ],
+        liste: [
+          "Check that your last accounts and confirmation statement were filed on time.",
+          "Check that every director and person with significant control has verified their identity.",
+          "Check that the register of people with significant control and the share capital match reality.",
+        ],
+      },
+      {
+        titre: "2. Tax: what is paid and what is still due",
+        paragraphes: [
+          "Corporation Tax must be paid 9 months and 1 day after the end of the accounting period, and the Company Tax Return filed within 12 months [1]. A buyer will ask for the last returns, the payment history and any open HMRC enquiry, and will usually want the seller to cover any tax that relates to the period before the sale, through warranties and indemnities in the sale agreement.",
+        ],
+      },
+      {
+        titre: "3. The figures behind your price",
+        paragraphes: [
+          "Most buyers price an owner-managed company on its normalised profit: the profit a new owner would really earn once the owner's own pay, one-off costs and personal expenses are adjusted. Prepare that adjustment yourself, line by line, with evidence. A buyer who has to rebuild it will do so in their own favour.",
+          "Expect questions on how much of the turnover comes from the largest customers, on the order book, on margins over three years and on the cash needed to run the business month to month.",
+        ],
+      },
+      {
+        titre: "4. Contracts, people and assets",
+        paragraphes: [
+          "Buyers look for anything that could stop the business working the day after completion.",
+        ],
+        liste: [
+          "Customer and supplier contracts: are they written, current, and can they be transferred or survive a change of owner?",
+          "Employees: written contracts, key people who could leave, any open dispute.",
+          "Premises: the lease, its length and any break clause.",
+          "Intellectual property, domain names and software: are they owned by the company, not by you personally?",
+          "Licences, insurance and any regulatory registration your sector needs.",
+        ],
+      },
+      {
+        titre: "5. Why fixing it early saves time",
+        paragraphes: [
+          "Advisers surveyed by Dealsuite reported that half of UK and Irish sale processes took six to twelve months, and 80% closed within a year [6]. Most of that time goes on finding the right buyer and on due diligence. Every gap a buyer finds adds questions, delay and room to renegotiate the price.",
+          "Most of the points above cost little to put right if you do it before a buyer is in the room. Then the time left is spent on what matters most: finding the buyers who have a real reason to want your company.",
+        ],
+      },
+    ],
+    sources: [
+      { titre: "Prepare and file annual accounts for a private limited company", editeur: "GOV.UK", url: "https://www.gov.uk/prepare-file-annual-accounts-for-limited-company" },
+      { titre: "Late filing penalties for annual accounts", editeur: "GOV.UK", url: "https://www.gov.uk/annual-accounts/penalties-for-late-filing" },
+      { titre: "When you need to verify your identity for Companies House", editeur: "GOV.UK", url: "https://www.gov.uk/guidance/when-you-need-to-verify-your-identity-for-companies-house" },
+      { titre: "Companies House ID verification: the transition is over, now what? (27 November 2026)", editeur: "AccountingWEB", url: "https://www.accountingweb.co.uk/node/233018" },
+      { titre: "Companies House reform: first prosecutions for ID verification offences (25 September 2026)", editeur: "Mishcon de Reya", url: "https://www.mishcon.com/news/companies-house-reform-first-prosecutions-for-id-verification-offences-as-one-year-anniversary-approaches" },
+      { titre: "Age and lack of succession main reason for business sales in the UK (26 February 2026)", editeur: "Dealsuite", url: "https://www.dealsuite.com/en/blogs/age-and-lack-of-succession-main-reason-for-business-sales-in-the-uk" },
+    ],
+    avertissement: "This article describes common practice and the official rules in general terms. It is not legal or tax advice: check your own position with your accountant or solicitor before you start a sale.",
+  },
+  {
     slug: "what-is-my-company-worth",
     titre: "What is my UK company worth? The multiples £1m to £10m businesses really sell for",
     description: "UK owner-managed companies sold for about 5.4 times EBITDA on average in late 2025, and smaller ones for less. How buyers price a company, a worked example for a £2m-revenue business, and what moves the multiple.",
