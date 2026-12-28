@@ -1,6 +1,7 @@
 import { analyserSaisie } from "@/lib/saisie";
 import { avecTaille, lireTaille } from "@/lib/taille";
 import { lireConcurrents } from "@/lib/base";
+import { ouvrirSceau } from "@/lib/etrangers";
 import { relireConcurrents } from "@/lib/concurrents";
 import { chercherSociete, compterMetier, messageRegistre, RegistreIndisponible } from "@/lib/registre";
 import { metierRare, secteurLarge, trancheEffectif } from "@/lib/discretion";
@@ -29,7 +30,7 @@ const refus = (message: string, statut = 400) => Response.json({ erreur: message
 export async function POST(requete: Request) {
   if (tropDappels(`mandat:${adresseDe(requete)}`, 4)) return refus("Too many signatures in a short time. Try again in a minute.", 429);
 
-  const corps = (await requete.json().catch(() => null)) as { siren?: unknown; courriel?: unknown; signataire?: unknown; autorisation?: unknown; metiers?: unknown; site?: unknown; raison?: unknown; taille?: unknown; carte?: unknown } | null;
+  const corps = (await requete.json().catch(() => null)) as { siren?: unknown; courriel?: unknown; signataire?: unknown; autorisation?: unknown; metiers?: unknown; site?: unknown; raison?: unknown; taille?: unknown; carte?: unknown; etrangers?: unknown } | null;
   const saisie = analyserSaisie(typeof corps?.siren === "string" ? corps.siren : "");
   const signataire = typeof corps?.signataire === "string" ? corps.signataire.trim().slice(0, 120) : "";
   if (saisie.type !== "siren") return refus("Company number missing or invalid.");
@@ -76,6 +77,9 @@ export async function POST(requete: Request) {
     const metier = metiers.find((m) => m.lien === "meme" && m.libelle);
     const rare = metier ? metierRare(await compterMetier(metier.code).catch(() => undefined)) : false;
 
+    // Les acheteurs étrangers que la recherche lui a montrés masqués : la liste revient scellée, donc inchangée.
+    const etrangers = ouvrirSceau(vendeur.siren, corps?.etrangers);
+
     const jeton = await signerMandat({
       siren: vendeur.siren,
       nom: vendeur.nom,
@@ -103,6 +107,7 @@ export async function POST(requete: Request) {
         // Contrôle de sécurité daté, tel qu'il a été fait à l'instant de la signature.
         securite,
         courriel_signature: courriel,
+        ...(etrangers.length ? { etrangers } : {}),
       },
       signataire,
       autorisation: corps?.autorisation === true,

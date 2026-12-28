@@ -4,6 +4,7 @@ import { VendeurUS, type SocieteUS } from "../composants/VendeurUS";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { CandidatMasque, Evenement, EvenementRepreneurs, Metier, Proposition, RepreneurMasque, ResumeIA, Societe } from "@/lib/types";
+import { direPays } from "@/lib/pays/regles";
 import { ecartNet } from "@/lib/taille";
 import { societesQuiDirigent } from "@/lib/filiale";
 import { direVille } from "@/lib/lieu";
@@ -99,6 +100,8 @@ function Section({ titre, children, cible }: { titre: string; children: React.Re
   );
 }
 
+type Etrangers = Extract<EvenementRepreneurs, { type: "etrangers" }>;
+
 function Explore() {
   const parametres = useSearchParams();
   const q = parametres.get("q") ?? "";
@@ -127,6 +130,7 @@ function Explore() {
   // Étape 4
   const [liste, setListe] = useState<RepreneurMasque[] | null>(null);
   const [visibles, setVisibles] = useState(0);
+  const [etrangers, setEtrangers] = useState<Etrangers | null>(null);
   const [examinees, setExaminees] = useState(0);
   const [indices, setIndices] = useState<Record<number, ("rachat" | "croissance" | "alerte")[]>>({});
   const [interets, setInterets] = useState<Record<number, string>>({});
@@ -295,10 +299,18 @@ function Explore() {
       travail("Ranking the companies with a reason to buy you");
       setExaminees(e.examinees);
       setListe(e.liste);
+      try {
+        const garde = sessionStorage.getItem(`etrangers:${societe?.siren}`);
+        if (garde) setEtrangers(JSON.parse(garde) as Etrangers);
+      } catch {}
       for (let i = 1; i <= e.liste.length; i++) {
         await attendre(260);
         setVisibles(i);
       }
+    } else if (e.type === "etrangers") {
+      setEtrangers(e);
+      // La recherche est gardée trente jours en base sans eux : cet onglet les retient pour un rechargement.
+      try { sessionStorage.setItem(`etrangers:${societe?.siren}`, JSON.stringify(e)); } catch {}
     } else if (e.type === "indices") {
       setIndices((x) => ({ ...x, [e.rang]: e.genres }));
       await attendre(400);
@@ -627,6 +639,23 @@ function Explore() {
             </Section>
           )}
 
+          {/* 4 bis. Les acheteurs d'autres pays : montrés à part, sans note, parce qu'aucun registre ne permet de les comparer. */}
+          {etrangers && n > 0 && visibles >= n && (
+            <Section titre={`Buyers outside the UK · ${etrangers.liste.length}`}>
+              <div className="carte-x">
+                <ul className="liste-x">
+                  {etrangers.liste.map((x, i) => (
+                    <li key={i} className="apparait">
+                      <span><b className="flou">Buyer Company Inc</b><small>{x.genre === "fonds" ? "Investor that buys companies in your sector" : "Group that buys companies in your trade"}</small></span>
+                      <span>{direPays(x.pays)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="gris-x">Shlomo found each one on a web page about its acquisitions. They have no UK accounts to compare, so they are not ranked with the others. You see their names and the page once you sign. Shlomo does not write to them yet.</p>
+              </div>
+            </Section>
+          )}
+
           {/* 5. Les décideurs s'affichent dans la carte de chaque repreneur, là où le dirigeant les cherche. */}
 
           {/* 6. L'approche */}
@@ -685,7 +714,7 @@ function Explore() {
           approche={Boolean(apercu)}
           rachats={Object.values(indices).filter((g) => g.includes("rachat") && !g.includes("alerte")).length}
           apercu={liste.slice(0, 3).map((r) => ({ rang: r.rang, titre: bilans[r.rang]?.titre ?? r.raison, detail: r.details[0], score: r.score, decideur: decideurs[r.rang] }))}
-          mandat={{ metiers: JSON.stringify(metier?.liste.map(({ code, libelle, lien }) => ({ code, libelle, lien })) ?? []), site: site?.domaine ?? "", taille: annonce ? String(annonce) : "" }}
+          mandat={{ metiers: JSON.stringify(metier?.liste.map(({ code, libelle, lien }) => ({ code, libelle, lien })) ?? []), site: site?.domaine ?? "", taille: annonce ? String(annonce) : "", etrangers: etrangers?.scelle }}
           fermer={() => setPaiement(false)}
           rapport={fini ? () => imprimerRapport(societe.nom) : undefined}
         />

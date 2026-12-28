@@ -5,6 +5,7 @@ import { BaseIndisponible, lirePreparation, lireSuivi, lireTravail, type Present
 import { PISTE, direEtape, etapeDe, horsCourse, phraseEtat, prochaineEtape } from "@/lib/parcours";
 import Direct from "./Direct";
 import { Bandeau } from "./Bandeau";
+import { direPays } from "@/lib/pays/regles";
 import { direVille, nomLisible } from "@/lib/lieu";
 import { Exclusion } from "./Exclusion";
 import { Prix } from "./Prix";
@@ -294,6 +295,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
             </ul>
           )}
         </section>
+
+        {(suivi.fiche?.etrangers?.length ?? 0) > 0 && (
+          <section className="parcours">
+            <h2>Buyers outside the UK</h2>
+            <p className="choisir">Found on web pages about their acquisitions. They have no UK accounts to compare, so they are not ranked. Shlomo does not write to them yet.</p>
+            <div className="carte"><ul className="liste-x">
+              {suivi.fiche!.etrangers!.map((x) => (
+                <li key={x.nom}>
+                  <span><b>{x.nom}</b><small>{direPays(x.pays)} · {x.genre === "fonds" ? "investor" : "group"} · <a href={x.source} target="_blank" rel="noreferrer nofollow">source</a></small></span>
+                </li>
+              ))}
+            </ul></div>
+          </section>
+        )}
 
         {autorise && (
           <section className="reglages">

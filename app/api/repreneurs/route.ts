@@ -2,7 +2,8 @@ import { analyserSaisie } from "@/lib/saisie";
 import { clore, ouvrir } from "@/lib/compteur";
 import { garderConcurrents, lireConcurrents, noterConsommation } from "@/lib/base";
 import { chercherConcurrents, relireConcurrents } from "@/lib/concurrents";
-import { chercherAcquereurs, MARQUE } from "@/lib/acquereurs";
+import { chercherAcquereurs, MARQUE, type AcquereurEtranger } from "@/lib/acquereurs";
+import { sceller } from "@/lib/etrangers";
 import { chercherSociete, compterMetier, messageRegistre, RegistreIndisponible } from "@/lib/registre";
 import { faitsDiscrets, metierRare, secteurLarge, trancheEffectif } from "@/lib/discretion";
 import { libelleProfil, masquer, trouverRepreneurs } from "@/lib/repreneurs";
@@ -102,12 +103,14 @@ export async function GET(requete: Request) {
           return trouves.societes;
         })();
         // Les acheteurs actifs du métier (groupes qui rachètent, fonds qui prennent la majorité), cherchés en même temps, gardés de même.
+        let etrangers: AcquereurEtranger[] = [];
         const acquereursWeb = (async () => {
           const gardes = (await gardesLus).filter((c) => c.source.startsWith(MARQUE));
           if (gardes.length) return relireConcurrents(gardes, vendeur);
           if (!iaActive()) return [];
           const trouves = await chercherAcquereurs(vendeur, texteSite, metiers.map((m) => m.libelle).filter(Boolean));
           if (!trouves) return [];
+          etrangers = trouves.etrangers;
           await garderConcurrents(vendeur.siren, trouves.garder);
           dire({ type: "journal", texte: trouves.nommes ? `${trouves.nommes} active buyer${trouves.nommes > 1 ? "s" : ""} of companies in your trade spotted on the web, ${trouves.societes.length} matched on the register` : "No active buyer of companies in your trade spotted on the web", etat: trouves.societes.length ? "ok" : "alerte" });
           return trouves.societes;
@@ -133,6 +136,13 @@ export async function GET(requete: Request) {
           texte: repreneurs.length ? `${repreneurs.length} buyer${repreneurs.length > 1 ? "s" : ""} ranked` : "No buyer shortlisted at this stage",
           etat: repreneurs.length ? "ok" : "alerte",
         });
+
+        // Les acheteurs d'autres pays, à part : sans comptes au registre britannique, ils ne se classent pas avec les autres.
+        const scelle = sceller(vendeur.siren, etrangers);
+        if (scelle) {
+          dire({ type: "etrangers", liste: etrangers.map(({ pays, genre }) => ({ pays, genre })), scelle });
+          dire({ type: "journal", texte: `${etrangers.length} buyer${etrangers.length > 1 ? "s" : ""} found outside the UK`, etat: "ok" });
+        }
 
         // Avant le mandat, le vendeur apprend ce que ses trois premiers repreneurs ont annoncé, sans rien qui les nomme :
         // seuls le genre des faits et le nombre de pages lues quittent le serveur.
