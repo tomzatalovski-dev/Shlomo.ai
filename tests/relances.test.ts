@@ -38,8 +38,16 @@ describe("relances aux courtiers par le serveur", () => {
     expect(new Set(RELANCES.map((x) => x.a)).size).toBe(RELANCES.length);
     for (const x of RELANCES) {
       expect(courtierEnCours(x.a, COURTIERS_EN_COURS)).toBe(true);
-      expect(fautesFixes(x.texte.replace("shlomo.uk/", "https://shlomo.uk/"))).toEqual([]);
-      expect(x.texte).toContain(`?ref=${x.id.replace("-1", "")}-relance`);
+      // Les règles fixes sont celles des suites d'échange ; un premier message est le texte approuvé tel quel (« your phone that rings »).
+      if (!x.premier) expect(fautesFixes(x.texte.replace("shlomo.uk/", "https://shlomo.uk/"))).toEqual([]);
+      expect(x.texte).toContain(x.premier ? `?ref=${x.id.replace("-0", "")}\n`.trim() : `?ref=${x.id.replace("-1", "")}-relance`);
     }
+  });
+
+  it("un premier message ne part pas si un courriel a déjà été échangé avec le cabinet, et part sans « Re: »", () => {
+    const p = RELANCES.find((x) => x.premier)!;
+    expect(empechement(p, { recus: [], envoyes: [] })).toBeNull();
+    expect(empechement(p, { recus: [], envoyes: [{ to: [p.a], created_at: "2026-12-30T10:00:00Z" }] })).toMatch(/déjà/);
+    expect(RELANCES.filter((x) => x.premier).length).toBe(5);
   });
 });

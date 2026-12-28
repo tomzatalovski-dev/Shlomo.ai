@@ -40,8 +40,8 @@ export async function GET(requete: Request) {
     if (non) { rendus.push({ id: r.id, programme: false, raison: non }); continue; }
     if (sec) { rendus.push({ id: r.id, programme: false, raison: "essai à sec", depart: depart.toISOString() }); continue; }
     const id = await programmerRelance(r, depart);
-    if (id) await prevenirEquipe(`[Part ${heure(depart)} sauf stop] Relance à ${r.a}`, `Relance unique approuvée par Auriane, programmée par le serveur.\n\nElle part ${heure(depart)} (heure de Bruxelles), sauf si vous l'arrêtez :\n${origine}/api/veto?id=${id}&s=${sceau(id)}\n\n— — —\n\nRe: ${r.sujet}\n\n${r.texte}`);
-    else await prevenirEquipe(`[Relances] La relance à ${r.a} n'a pas pu être programmée`, "Rien n'est parti. Le serveur réessaiera au prochain jour ouvré.");
+    if (id) await prevenirEquipe(`[Part ${heure(depart)} sauf stop] ${r.premier ? "Premier message" : "Relance"} à ${r.a}`, `${r.premier ? "Premier message approuvé" : "Relance unique approuvée"} par Auriane, programmé par le serveur.\n\nElle part ${heure(depart)} (heure de Bruxelles), sauf si vous l'arrêtez :\n${origine}/api/veto?id=${id}&s=${sceau(id)}\n\n— — —\n\n${r.premier ? "" : "Re: "}${r.sujet}\n\n${r.texte}`);
+    else await prevenirEquipe(`[Relances] Le message à ${r.a} n'a pas pu être programmée`, "Rien n'est parti. Le serveur réessaiera au prochain jour ouvré.");
     rendus.push({ id: r.id, programme: Boolean(id), ...(id ? { depart: depart.toISOString() } : {}) });
   }
   return Response.json({ relances: dues.length, rendus });
