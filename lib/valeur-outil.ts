@@ -38,7 +38,7 @@ export function enLivres(montant: number): string {
 
 /** Les questions de la page, reprises mot pour mot dans ses données structurées. */
 export const QUESTIONS: [string, string][] = [
-  ["What multiple do small UK businesses sell for?", `In the first half of 2026, the median UK sale under £2.5m was agreed at ${MULTIPLE_PETITES} times EBITDA, and the median of all UK sales under £250m at ${MULTIPLE_TOUTES.toFixed(1)} times, according to MarktoMarket's UK M&A Valuation Indices.`],
+  ["What EBITDA multiple do small UK companies sell at?", `In the first half of 2026, the median UK sale under £2.5m was agreed at ${MULTIPLE_PETITES} times EBITDA, and the median of all UK sales under £250m at ${MULTIPLE_TOUTES.toFixed(1)} times, according to MarktoMarket's UK M&A Valuation Indices.`],
   ["Is this a valuation of my business?", "No. It applies two published medians to one number you type. A real price depends on cash, debt, the owner's pay, contracts, customers and who is buying. An accountant or a broker values the business."],
   ["Why EBITDA and not turnover?", "Buyers of owner-run companies mostly pay for the profit the business makes before interest, tax and depreciation. Two companies with the same turnover can be worth very different amounts."],
 ];

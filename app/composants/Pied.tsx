@@ -5,7 +5,7 @@ export function Pied() {
       <a href="/a-propos">About us</a>
       <a href="/brokers">For brokers</a>
       <a href="/accountant">For accountants</a>
-      <a href="/what-is-my-business-worth">What is my business worth?</a>
+      <a href="/what-is-my-business-worth">Valuation calculator</a>
       <a href="/blog">Blog</a>
       <a href="/mentions-legales">Legal notice</a>
       <a href="/confidentialite">Privacy</a>

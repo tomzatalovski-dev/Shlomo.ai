@@ -4,11 +4,11 @@ import { Estimateur } from "../composants/Estimateur";
 import { enJsonLd, faq } from "@/lib/donnees-structurees";
 import { MULTIPLE_PETITES, MULTIPLE_TOUTES, QUESTIONS, SOURCE_MULTIPLES } from "@/lib/valeur-outil";
 
-const TITRE = "What is my UK business worth?";
-const DESCRIPTION = `A free, instant reference point for UK owners: your EBITDA at the published median multiples for UK business sales (${MULTIPLE_PETITES}× under £2.5m, ${MULTIPLE_TOUTES.toFixed(1)}× under £250m). Not a valuation.`;
+const TITRE = "Business valuation calculator";
+const DESCRIPTION = "Type your EBITDA and see what UK companies of your size sold for: published median multiples (MarktoMarket, H1 2026), with an honest range, not a valuation.";
 
 export const metadata: Metadata = {
-  title: `${TITRE} Free UK calculator — Shlomo AI`,
+  title: "UK business valuation calculator: estimate your company's value from EBITDA — Shlomo AI",
   description: DESCRIPTION,
   alternates: { canonical: "/what-is-my-business-worth" },
   openGraph: { title: TITRE, description: DESCRIPTION, url: "/what-is-my-business-worth", images: ["/opengraph-image"] },

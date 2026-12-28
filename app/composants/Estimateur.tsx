@@ -22,6 +22,7 @@ export function Estimateur() {
           <div className="chiffre"><span>At the median for all UK sales under £250m ({MULTIPLE_TOUTES.toFixed(1)}×)</span><b>{enLivres(r.toutes)}</b></div>
         </div>
       )}
+      {r?.possible && <p className="sous">A reference point from published medians: not a valuation and not a price.</p>}
       <p className="sous" style={{ fontSize: 14 }}>Calculated in your browser. Nothing you type is stored or sent.</p>
     </div>
   );
