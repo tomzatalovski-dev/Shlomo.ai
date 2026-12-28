@@ -38,6 +38,9 @@ export const PAYS: Readonly<Record<CodePays, ReglesPays>> = {
   IT: { nom: "Italy", devise: "EUR", courrielFroid: "a_verifier" },
 };
 
+/** Le nom anglais d'un pays, même s'il n'est pas dans la table (« JP » : Japan). */
+export const direPays = (code: CodePays) => (Object.hasOwn(PAYS, code) ? PAYS[code].nom : new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code);
+
 export const reglesDe = (pays: CodePays): ReglesPays | undefined => (Object.hasOwn(PAYS, pays) ? PAYS[pays] : undefined);
 
 /**
@@ -58,5 +61,5 @@ export function paysOuverts(reglage = process.env.PAYS_OUVERTS): CodePays[] {
 }
 export const paysOuvert = (pays: CodePays) => paysOuverts().includes(pays);
 
-/** Garder aussi les acheteurs étrangers sans société britannique (lib/acquereurs.ts). Éteint tant que l'écran et la base ne savent pas les montrer. */
+/** Garder aussi les acheteurs étrangers sans société britannique (lib/acquereurs.ts). Éteint par défaut : ils sont montrés au vendeur, mais aucun message ne leur est encore écrit. */
 export const repreneursDuMonde = () => process.env.REPRENEURS_MONDE === "oui";

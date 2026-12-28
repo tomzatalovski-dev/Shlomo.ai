@@ -138,6 +138,8 @@ export type EvenementRepreneurs =
   | { type: "metiers"; liste: Metier[] }
   | { type: "passage"; profil: ProfilRepreneur; libelle: string; candidats: CandidatMasque[]; echec?: boolean }
   | { type: "repreneurs"; liste: RepreneurMasque[]; examinees: number }
+  /** Acheteurs hors du Royaume-Uni : pays et genre seulement ; `scelle` porte les noms, illisibles, jusqu'à la signature (lib/etrangers.ts). */
+  | { type: "etrangers"; liste: { pays: string; genre: "groupe" | "fonds" }[]; scelle: string }
   | { type: "indices"; rang: number; genres: ("rachat" | "croissance" | "alerte")[]; pages: number }
   | { type: "interet"; rang: number; texte: string }
   | { type: "veille_faite" }

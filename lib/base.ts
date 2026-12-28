@@ -96,7 +96,7 @@ export type Suivi = {
   societe: { siren: string; nom: string };
   jeton_fiche?: string;
   presentation?: string | null;
-  fiche?: { ville?: string | null; effectif?: string | null; codeActivite?: string | null; site?: string | null; activite?: string | null; anneeCreation?: number | null; region?: string | null; examinees?: number | null; /** Métier très rare (lib/discretion.ts) : activite et effectif sont volontairement vagues. */ metierRare?: boolean; activiteExacte?: string | null; effectifExact?: string | null } | null;
+  fiche?: { ville?: string | null; effectif?: string | null; codeActivite?: string | null; site?: string | null; activite?: string | null; anneeCreation?: number | null; region?: string | null; examinees?: number | null; /** Métier très rare (lib/discretion.ts) : activite et effectif sont volontairement vagues. */ metierRare?: boolean; activiteExacte?: string | null; effectifExact?: string | null; /** Acheteurs hors du Royaume-Uni (lib/etrangers.ts), sans fiche au registre. */ etrangers?: { nom: string; pays: string; genre: "groupe" | "fonds"; source: string }[] } | null;
   mandat: { signataire: string; signe_le: string; autorisation_approche: boolean; version: string; numero?: number; echeance?: string } | null;
   presentations: Presentation[];
   evenements: { texte: string; cree_le: string }[];

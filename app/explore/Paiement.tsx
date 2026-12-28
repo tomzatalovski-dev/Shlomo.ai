@@ -51,7 +51,7 @@ export function Paiement(p: {
   rachats: number;
   /** Les trois premiers repreneurs, sans leur nom : ce que la signature dévoile. */
   apercu: Apercu[];
-  mandat: { metiers: string; site: string; taille: string };
+  mandat: { metiers: string; site: string; taille: string; etrangers?: string };
   fermer: () => void;
   /** À la fin de l'analyse : enregistrer le rapport à emporter, pour le dirigeant qui ne signe pas tout de suite. */
   rapport?: () => void;
@@ -156,7 +156,7 @@ export function Paiement(p: {
     const rep = await fetch("/api/mandat", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ siren: p.societe.siren, signataire, courriel: adresse, autorisation: true, metiers: p.mandat.metiers, site: p.mandat.site, taille: p.mandat.taille, carte: empreinte }),
+      body: JSON.stringify({ siren: p.societe.siren, signataire, courriel: adresse, autorisation: true, metiers: p.mandat.metiers, site: p.mandat.site, taille: p.mandat.taille, etrangers: p.mandat.etrangers, carte: empreinte }),
     }).catch(() => null);
     const json = rep ? ((await rep.json().catch(() => null)) as { jeton?: string; erreur?: string } | null) : null;
     if (rep?.ok && json?.jeton) {
