@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { etrangersPertinents, nettoyerEtrangers } from "@/lib/acquereurs";
+import type { Societe } from "@/lib/types";
 import { ouvrirSceau, sceller } from "@/lib/etrangers";
 import { direPays } from "@/lib/pays/regles";
 
@@ -26,5 +28,27 @@ describe("acheteurs étrangers scellés jusqu'au mandat", () => {
   it("dit le pays en toutes lettres", () => {
     expect(direPays("US")).toBe("United States");
     expect(direPays("JP")).toBe("Japan");
+  });
+});
+
+describe("quand chercher hors du Royaume-Uni (essai du 28 déc.)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const taille = (effectif: number) => ({ siren: "05098701", nom: "X LTD", trancheEffectif: effectif < 10 ? "1" : "2", finances: [{ annee: 2025, effectif }] }) as unknown as Societe;
+  it("seulement pour un vendeur d'au moins dix personnes, et l'interrupteur allumé", () => {
+    vi.stubEnv("REPRENEURS_MONDE", "oui");
+    expect(etrangersPertinents(taille(84))).toBe(true);
+    expect(etrangersPertinents(taille(4))).toBe(false);
+    vi.stubEnv("REPRENEURS_MONDE", "");
+    expect(etrangersPertinents(taille(84))).toBe(false);
+  });
+  it("garde de vrais acheteurs étrangers trouvés pour une boulangerie, écarte le britannique et la page non reçue", () => {
+    const page = "https://www.foodengineeringmag.com/articles/102053-vandemoortele-acquires-a-majority-stake-in-banneton-bakery";
+    const uk = "https://www.just-food.com/news/baker-baker-buys-lazy-day/";
+    const lus = nettoyerEtrangers({ etrangers: [
+      { nom: "Vandemoortele", pays: "BE", genre: "groupe", source: page },
+      { nom: "Baker & Baker", pays: "GB", genre: "groupe", source: uk },
+      { nom: "Europastry", pays: "ES", genre: "groupe", source: "https://example.com/jamais-recue" },
+    ] }, [{ url: page }, { url: uk }]);
+    expect(lus.map((e) => `${e.nom} ${e.pays}`)).toEqual(["Vandemoortele BE"]);
   });
 });
