@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ["/", 1],
     ["/brokers", 0.9],
     ["/explore", 0.8],
+    ["/what-is-my-business-worth", 0.8],
     ["/blog", 0.7],
     ["/a-propos", 0.6],
     ["/accountant", 0.5],
