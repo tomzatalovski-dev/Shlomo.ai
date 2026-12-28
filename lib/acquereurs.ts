@@ -1,5 +1,6 @@
 import { rechercher } from "./ia";
 import { memeNom, nettoyerConcurrents } from "./concurrents";
+import { PAYS_PAR_DEFAUT, repreneursDuMonde } from "./pays/regles";
 import { chercherParNom } from "./registre";
 import { rangDe } from "./taille";
 import type { Societe } from "./types";
@@ -18,6 +19,16 @@ export type GenreAcquereur = "groupe" | "fonds";
 
 /** Marque gardée dans la source en base (concurrents_trouves), pour relire un acquéreur comme tel et non comme un concurrent. */
 export const MARQUE = "acquereur:";
+
+/**
+ * Un acheteur étranger qui n'a pas de société britannique. Il n'a pas de fiche au registre : on ne connaît de lui que ce qu'une page reçue en dit.
+ * Trouvé seulement quand REPRENEURS_MONDE vaut « oui ».
+ */
+export type AcquereurEtranger = { nom: string; pays: string; genre: GenreAcquereur; source: string };
+
+const CONSIGNE_MONDE = `
+Also look OUTSIDE the United Kingdom, in any country, for groups in this trade that have bought companies abroad in the last five years, or whose own pages say they want to buy in the UK or in Europe. For these, a UK acquisition is not required; an acquisition of a controlling stake outside their own country is. Give at most eight of them, in "etrangers", a second list of the same JSON object:
+"etrangers": [{"nom": "exact name of the acquiring company", "pays": "two-letter ISO code of the country of its head office", "genre": "groupe" or "fonds", "source": "full address of the page where the acquisition or the acquisition policy is written"}]`;
 
 const CONSIGNE = (fonds: boolean) => `You help the owner of a UK company find who could buy it outright. Search the web for the ACTIVE ACQUIRERS of companies in its trade in the United Kingdom:
 - acquisitive groups and consolidators (often backed by private equity, "buy-and-build"), larger companies in the trade, and foreign groups that have bought UK companies in this trade;${fonds ? "\n- private equity firms or family offices that buy MAJORITY or controlling stakes in UK companies of this sector and size." : ""}
@@ -41,6 +52,24 @@ export function nettoyerAcquereurs(brut: unknown, pages: { url: string }[]): { n
   return rendus;
 }
 
+/** Les acheteurs étrangers bien formés, dont la source a été reçue et le pays est un vrai code. Une société britannique n'y a pas sa place : elle passe par le registre. */
+export function nettoyerEtrangers(brut: unknown, pages: { url: string }[]): AcquereurEtranger[] {
+  const liste = (brut as { etrangers?: unknown } | null)?.etrangers;
+  if (!Array.isArray(liste)) return [];
+  const noms = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
+  const rendus: AcquereurEtranger[] = [];
+  for (const a of liste as { pays?: unknown }[]) {
+    const code = typeof a?.pays === "string" ? a.pays.trim().toUpperCase() : "";
+    const pays = code === "UK" ? PAYS_PAR_DEFAUT : code;
+    if (!/^[A-Z]{2}$/.test(pays) || pays === PAYS_PAR_DEFAUT || !noms.of(pays)) continue;
+    const [propre] = nettoyerAcquereurs({ acquereurs: [a] }, pages);
+    if (!propre || rendus.some((r) => r.nom.toLowerCase() === propre.nom.toLowerCase())) continue;
+    rendus.push({ ...propre, pays });
+    if (rendus.length === 8) break;
+  }
+  return rendus;
+}
+
 /**
  * Parmi les sociétés du registre qui portent ce nom, celle qui peut racheter : active, sollicitable, pas dormante.
  * Pas de plancher de taille : la société de gestion d'un fonds ou la holding d'un groupe déposent souvent de petits comptes.
@@ -59,14 +88,15 @@ export const fondsPertinents = (vendeur: Societe) => (rangDe(vendeur) ?? 0) >= 2
  * Cherche les acquéreurs actifs du métier sur le web et les retrouve au registre. Null sans clé d'IA ou si la recherche échoue.
  * Chaque société rendue porte `acquereurWeb` : le classement la traite en acheteur avéré, pas en concurrent.
  */
-export async function chercherAcquereurs(vendeur: Societe, texteSite: string | undefined, metiers: string[]): Promise<{ societes: Societe[]; nommes: number; garder: { siren: string; source: string }[] } | null> {
+export async function chercherAcquereurs(vendeur: Societe, texteSite: string | undefined, metiers: string[]): Promise<{ societes: Societe[]; nommes: number; garder: { siren: string; source: string }[]; etrangers: AcquereurEtranger[] } | null> {
   try {
     const contenu = `<societe>${JSON.stringify({ town: vendeur.ville ?? null, region: vendeur.comte ?? null, headcount: vendeur.effectif ?? null, declared_trades: metiers })}</societe>\n<site>${(texteSite ?? "").slice(0, 2000)}</site>`;
-    const consigne = CONSIGNE(fondsPertinents(vendeur));
+    const consigne = CONSIGNE(fondsPertinents(vendeur)) + (repreneursDuMonde() ? CONSIGNE_MONDE : "");
     const trace = await rechercher(consigne, contenu, 3).catch(() => rechercher(consigne, contenu, 2));
     const objet = trace?.texte?.match(/\{[\s\S]*\}/);
-    if (!trace || !objet) return trace ? { societes: [], nommes: 0, garder: [] } : null;
-    const noms = nettoyerAcquereurs(JSON.parse(objet[0]), trace.pages).filter((a) => fondsPertinents(vendeur) || a.genre === "groupe");
+    if (!trace || !objet) return trace ? { societes: [], nommes: 0, garder: [], etrangers: [] } : null;
+    const lu: unknown = JSON.parse(objet[0]);
+    const noms = nettoyerAcquereurs(lu, trace.pages).filter((a) => fondsPertinents(vendeur) || a.genre === "groupe");
     const societes: Societe[] = [];
     const garder: { siren: string; source: string }[] = [];
     // L'un après l'autre : le registre limite le nombre d'appels par seconde.
@@ -76,7 +106,9 @@ export async function chercherAcquereurs(vendeur: Societe, texteSite: string | u
       societes.push({ ...trouvee, acquereurWeb: genre });
       garder.push({ siren: trouvee.siren, source: `${MARQUE}${genre} ${source}` });
     }
-    return { societes, nommes: noms.length, garder };
+    // Un groupe étranger qui a aussi une société britannique est déjà retenu par elle.
+    const etrangers = repreneursDuMonde() ? nettoyerEtrangers(lu, trace.pages).filter((e) => (fondsPertinents(vendeur) || e.genre === "groupe") && !societes.some((s) => memeNom(e.nom, s))) : [];
+    return { societes, nommes: noms.length, garder, etrangers };
   } catch {
     return null;
   }

@@ -1,3 +1,4 @@
+import { cleValide } from "./pays/registres";
 import type { BriefingRepreneur, BriefingVendeur, Briefings } from "./briefing";
 import type { Signal } from "./types";
 import type { ControleSecurite } from "./securite";
@@ -129,13 +130,13 @@ export async function lireSuivi(jeton: string): Promise<Suivi | null> {
 }
 
 export async function exclureRepreneur(jeton: string, siren: string, exclu: boolean): Promise<boolean> {
-  if (!jetonValide(jeton) || !/^(?:\d{8}|[A-Z]{2}\d{6})$/.test(siren)) return false;
+  if (!jetonValide(jeton) || !cleValide(siren)) return false;
   return appeler<boolean>("exclure_repreneur", { p_jeton: jeton, p_siren: siren, p_exclu: exclu });
 }
 
 /** Enregistre l'approche préparée pour un repreneur (une seule fois). Avec refus, note qu'il ne veut pas être démarché. */
 export async function enregistrerApproche(jeton: string, siren: string, approche: { decideur?: string; qualite?: string; message?: string; refus?: boolean; site?: string; signaux?: Signal[] }): Promise<boolean> {
-  if (!jetonValide(jeton) || !/^(?:\d{8}|[A-Z]{2}\d{6})$/.test(siren)) return false;
+  if (!jetonValide(jeton) || !cleValide(siren)) return false;
   return appeler<boolean>("enregistrer_approche", {
     p_jeton: jeton,
     p_siren: siren,
@@ -224,8 +225,6 @@ export type DossierPoste = {
   interets: { id: number; nom: string; societe?: string | null; contact: string; cree_le: string; siren?: string | null }[];
 };
 
-const SIREN = /^(?:\d{8}|[A-Z]{2}\d{6})$/;
-
 /** Dossiers dont le mandat autorise l'approche, pour le poste de négociation. Null si le code est faux. */
 export async function lirePoste(code: string): Promise<LignePoste[] | null> {
   if (!jetonValide(code)) return null;
@@ -239,17 +238,17 @@ export async function lirePosteDossier(code: string, dossier: string): Promise<D
 
 /** Fait avancer un repreneur d'une étape. La base écrit la ligne correspondante dans le suivi du vendeur. */
 export async function changerStatut(code: string, dossier: string, siren: string, statut: StatutPresentation): Promise<boolean> {
-  if (!jetonValide(code) || !jetonValide(dossier) || !SIREN.test(siren)) return false;
+  if (!jetonValide(code) || !jetonValide(dossier) || !cleValide(siren)) return false;
   return appeler<boolean>("changer_statut", { p_code: code, p_dossier: dossier, p_siren: siren, p_statut: statut });
 }
 
 export async function recevoirReponse(code: string, dossier: string, siren: string, texte: string): Promise<number | null> {
-  if (!jetonValide(code) || !jetonValide(dossier) || !SIREN.test(siren)) return null;
+  if (!jetonValide(code) || !jetonValide(dossier) || !cleValide(siren)) return null;
   return appeler<number | null>("recevoir_reponse", { p_code: code, p_dossier: dossier, p_siren: siren, p_texte: texte });
 }
 
 export async function proposerReponse(code: string, dossier: string, siren: string, r: { texte: string; situation: string; lecture: string; version: string; fautes: unknown[]; repli: boolean }): Promise<number | null> {
-  if (!jetonValide(code) || !jetonValide(dossier) || !SIREN.test(siren)) return null;
+  if (!jetonValide(code) || !jetonValide(dossier) || !cleValide(siren)) return null;
   return appeler<number | null>("proposer_reponse", { p_code: code, p_dossier: dossier, p_siren: siren, p_texte: r.texte, p_situation: r.situation, p_lecture: r.lecture, p_version: r.version, p_fautes: r.fautes, p_repli: r.repli });
 }
 
@@ -260,7 +259,7 @@ export async function traiterEchange(code: string, echange: number, etat: "envoy
 }
 
 export async function rattacherInteret(code: string, dossier: string, interet: number, siren: string): Promise<boolean> {
-  if (!jetonValide(code) || !jetonValide(dossier) || !Number.isInteger(interet) || !SIREN.test(siren)) return false;
+  if (!jetonValide(code) || !jetonValide(dossier) || !Number.isInteger(interet) || !cleValide(siren)) return false;
   return appeler<boolean>("rattacher_interet", { p_code: code, p_dossier: dossier, p_interet: interet, p_siren: siren });
 }
 
@@ -294,7 +293,7 @@ export async function signerAccord(jeton: string, signataire: string, qualite: s
 
 /** Le vendeur autorise ou refuse que son nom soit communiqué à un repreneur qui a signé l'accord. */
 export async function deciderRevelation(jeton: string, siren: string, autorise: boolean): Promise<boolean> {
-  if (!jetonValide(jeton) || !SIREN.test(siren)) return false;
+  if (!jetonValide(jeton) || !cleValide(siren)) return false;
   return appeler<boolean>("decider_revelation", { p_jeton: jeton, p_siren: siren, p_autorise: autorise });
 }
 
@@ -363,7 +362,7 @@ export async function marquerEssai(code: string, dossier: string, essai: boolean
 
 /** Inscrit une société sur la liste d'opposition (ou l'en retire) : plus aucun message ne lui est préparé, sur aucun dossier. */
 export async function opposer(code: string, siren: string, oppose: boolean): Promise<boolean> {
-  if (!jetonValide(code) || !SIREN.test(siren)) return false;
+  if (!jetonValide(code) || !cleValide(siren)) return false;
   return appeler<boolean>("opposer", { p_code: code, p_siren: siren, p_oppose: oppose });
 }
 
@@ -455,7 +454,7 @@ export async function liensParCourriel(cle: string, courriel: string): Promise<{
 }
 
 export async function garderProspect(siren: string, courriel: string): Promise<boolean> {
-  if (!SIREN.test(siren)) return false;
+  if (!cleValide(siren)) return false;
   return appeler<boolean>("garder_prospect", { p_siren: siren, p_courriel: courriel });
 }
 
@@ -472,7 +471,7 @@ export async function validerQualite(code: string, dossier: string, etat: "a_ver
 
 /** Enregistre les deux briefings d'un repreneur : celui qu'il lira, anonyme, et celui du cédant. */
 export async function enregistrerBriefings(jeton: string, siren: string, briefings: Briefings): Promise<boolean> {
-  if (!jetonValide(jeton) || !SIREN.test(siren)) return false;
+  if (!jetonValide(jeton) || !cleValide(siren)) return false;
   return appeler<boolean>("enregistrer_briefings", { p_jeton: jeton, p_siren: siren, p_briefings: briefings });
 }
 
@@ -492,20 +491,20 @@ export async function lireTravail(jeton: string): Promise<Travail> {
 
 /** Adresse du destinataire chez le repreneur, saisie par les fondateurs. Elle n'est jamais rendue au cédant. */
 export async function fixerCourrielRepreneur(code: string, dossier: string, siren: string, courriel: string): Promise<boolean> {
-  if (!jetonValide(dossier) || !SIREN.test(siren)) return false;
+  if (!jetonValide(dossier) || !cleValide(siren)) return false;
   return appeler<boolean>("fixer_courriel_repreneur", { p_code: code, p_dossier: dossier, p_siren: siren, p_courriel: courriel });
 }
 
 /** Coordonnées du décideur trouvées par le service de coordonnées. Écrites par le serveur ; une adresse saisie à la main n'est jamais remplacée. */
 export async function fixerCoordonneesTrouvees(jeton: string, siren: string, c: { courriel?: string; telephone?: string }): Promise<boolean> {
   const cle = process.env.CLE_SERVEUR;
-  if (!cle || !jetonValide(jeton) || !SIREN.test(siren) || (!c.courriel && !c.telephone)) return false;
+  if (!cle || !jetonValide(jeton) || !cleValide(siren) || (!c.courriel && !c.telephone)) return false;
   return (await appeler<boolean>("fixer_coordonnees_trouvees", { p_cle_serveur: cle, p_jeton: jeton, p_siren: siren, p_courriel: c.courriel ?? null, p_telephone: c.telephone ?? null })) ?? false;
 }
 
 /** Note un envoi qui vient de partir. `code` est le code de pilotage (poste) ou la clé du serveur (chef d'orchestre). */
 export async function noterEnvoi(code: string, dossier: string, siren: string, e: { genre: "premier" | "relance"; destinataire: string; essai: boolean; texte: string }): Promise<boolean> {
-  if (!jetonValide(dossier) || !SIREN.test(siren)) return false;
+  if (!jetonValide(dossier) || !cleValide(siren)) return false;
   return appeler<boolean>("noter_envoi", { p_code: code, p_dossier: dossier, p_siren: siren, p_genre: e.genre, p_destinataire: e.destinataire, p_essai: e.essai, p_texte: e.texte.slice(0, 6000) });
 }
 
@@ -558,7 +557,7 @@ export async function lireDossierServeur(cle: string, dossier: string): Promise<
 }
 
 export async function proposerReponseServeur(cle: string, dossier: string, siren: string, r: { texte: string; situation: string; lecture: string; version: string; fautes: unknown[]; repli: boolean }): Promise<number | null> {
-  if (!jetonValide(dossier) || !SIREN.test(siren)) return null;
+  if (!jetonValide(dossier) || !cleValide(siren)) return null;
   return appeler<number | null>("proposer_reponse_serveur", { p_cle: cle, p_dossier: dossier, p_siren: siren, p_texte: r.texte, p_situation: r.situation, p_lecture: r.lecture, p_version: r.version, p_fautes: r.fautes, p_repli: r.repli });
 }
 
@@ -569,19 +568,19 @@ export async function lireCentre(code: string): Promise<import("./centre").Centr
 }
 
 export async function suivreVendeur(code: string, v: { numero: string; nom: string; courriel?: string; note?: string }): Promise<boolean> {
-  if (!jetonValide(code) || !SIREN.test(v.numero)) return false;
+  if (!jetonValide(code) || !cleValide(v.numero)) return false;
   return appeler<boolean>("suivre_vendeur", { p_code: code, p_numero: v.numero, p_nom: v.nom, p_courriel: v.courriel ?? "", p_note: v.note ?? "" });
 }
 
 export async function changerStatutVendeur(code: string, numero: string, statut: string): Promise<boolean> {
-  if (!jetonValide(code) || !SIREN.test(numero)) return false;
+  if (!jetonValide(code) || !cleValide(numero)) return false;
   return appeler<boolean>("changer_statut_vendeur", { p_code: code, p_numero: numero, p_statut: statut });
 }
 
 /** Rattache une réponse orpheline à un repreneur, ou l'écarte (dossier null). */
 export async function trierReponse(code: string, reponse: number, dossier: string | null, siren: string | null): Promise<boolean> {
   if (!jetonValide(code) || !Number.isInteger(reponse)) return false;
-  if (dossier !== null && (!jetonValide(dossier) || !siren || !SIREN.test(siren))) return false;
+  if (dossier !== null && (!jetonValide(dossier) || !siren || !cleValide(siren))) return false;
   return appeler<boolean>("trier_reponse", { p_code: code, p_reponse: reponse, p_dossier: dossier, p_siren: siren });
 }
 
@@ -593,7 +592,7 @@ export async function coordonneesAChercher(cle: string, max = 6): Promise<Coordo
 
 /** Note le résultat d'une recherche d'adresse : trouvée, ou « introuvable » pour ne pas la refaire. */
 export async function noterCoordonneesCherchees(cle: string, dossier: string, siren: string, c: { courriel?: string; telephone?: string } | null): Promise<boolean> {
-  if (!jetonValide(dossier) || !SIREN.test(siren)) return false;
+  if (!jetonValide(dossier) || !cleValide(siren)) return false;
   return (await appeler<boolean>("noter_coordonnees_cherchees", { p_cle: cle, p_dossier: dossier, p_siren: siren, p_courriel: c?.courriel ?? null, p_telephone: c?.telephone ?? null })) ?? false;
 }
 
@@ -682,7 +681,7 @@ export async function repondreCourtier(jeton: string, id: number, signataire: st
 
 /** Méthode Shlomo, brique 2 : la raison d'un refus et la date de retour (« pas maintenant »). Clé du serveur. */
 export async function noterRefus(cle: string, dossier: string, siren: string, r: import("./refus").Refus): Promise<boolean> {
-  if (!jetonValide(dossier) || !SIREN.test(siren)) return false;
+  if (!jetonValide(dossier) || !cleValide(siren)) return false;
   return Boolean(await appeler<boolean | null>("noter_refus", { p_cle: cle, p_dossier: dossier, p_siren: siren, p_raison: r.raison, p_retour: r.retour, p_envie: r.envie }));
 }
 
@@ -699,7 +698,7 @@ export async function lireDossiersChasse(cle: string): Promise<{ jeton: string; 
 // ——— Mémoire de Shlomo (lib/memoire.ts) ———
 /** Ce que Shlomo sait de ces sociétés, d'un dossier à l'autre. Clé du serveur. Les essais ne sont lus que si `essais`. */
 export async function lireMemoire(cle: string, sirens: string[], essais: boolean): Promise<Record<string, import("./memoire").Memoire> | null> {
-  const propres = [...new Set(sirens.filter((s) => SIREN.test(s)))].slice(0, 400);
+  const propres = [...new Set(sirens.filter((s) => cleValide(s)))].slice(0, 400);
   if (propres.length === 0) return {};
   return appeler("lire_memoire", { p_cle: cle, p_sirens: propres, p_essais: essais }, 6_000);
 }
@@ -739,19 +738,19 @@ export async function lireMemoirePilotage(code: string): Promise<VueMemoire | nu
 }
 
 export async function lireFicheMemoire(code: string, siren: string): Promise<FicheMemoire | null> {
-  if (!jetonValide(code) || !SIREN.test(siren)) return null;
+  if (!jetonValide(code) || !cleValide(siren)) return null;
   return appeler("lire_fiche_memoire", { p_code: code, p_siren: siren });
 }
 
 /** Un fondateur note une leçon apprise hors courriel (appel, rencontre). */
 export async function noterLecon(code: string, siren: string, l: { motif: string | null; revenirLe: string | null; cherche: string; resume: string }): Promise<number | null> {
-  if (!jetonValide(code) || !SIREN.test(siren)) return null;
+  if (!jetonValide(code) || !cleValide(siren)) return null;
   return appeler("noter_lecon", { p_code: code, p_siren: siren, p_motif: l.motif, p_revenir_le: l.revenirLe, p_cherche: l.cherche, p_resume: l.resume });
 }
 
 /** Droit à l'effacement : tout ce que Shlomo a retenu d'une société et de son décideur. `opposer` la garde sur la liste « ne plus écrire ». */
 export async function oublierSociete(code: string, siren: string, opposer: boolean): Promise<number | null> {
-  if (!jetonValide(code) || !SIREN.test(siren)) return null;
+  if (!jetonValide(code) || !cleValide(siren)) return null;
   return appeler("oublier_societe", { p_code: code, p_siren: siren, p_opposer: opposer });
 }
 

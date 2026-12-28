@@ -1,6 +1,7 @@
 import { ecrire } from "../ia";
 import { verifier, type Dossier, type Faute } from "./gardefous";
 import { texteManuel } from "./manuel";
+import { montant } from "../argent";
 
 export type Tour = { de: "shlomo" | "repreneur"; texte: string };
 
@@ -47,7 +48,7 @@ function lire(texte: string | null): { situation: string; lecture: string; repon
 }
 
 /** Ce que le négociateur reçoit du dossier : jamais le nom, la ville ni le site du vendeur. */
-const livres = (n: number) => `£${n.toLocaleString("en-GB")}`;
+const livres = (n: number) => montant(n);
 
 function vue(dossier: Dossier) {
   return {

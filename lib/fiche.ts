@@ -1,3 +1,4 @@
+import { symbole } from "./argent";
 import { arrondir } from "./estimation";
 import type { FicheAnonyme } from "./base";
 import { ecrire } from "./ia";
@@ -21,7 +22,7 @@ export function anciennete(anneeCreation: number, aujourdhui = new Date().getFul
 export function ventesArrondies(montant: number): string {
   const pas = 10 ** Math.floor(Math.log10(montant));
   const rond = arrondir(Math.round(montant / pas) * pas);
-  return rond >= 1_000_000 ? `About £${(rond / 1_000_000).toLocaleString("en-GB")}m` : `About £${Math.round(rond / 1_000).toLocaleString("en-GB")}k`;
+  return rond >= 1_000_000 ? `About ${symbole()}${(rond / 1_000_000).toLocaleString("en-GB")}m` : `About ${symbole()}${Math.round(rond / 1_000).toLocaleString("en-GB")}k`;
 }
 
 /** Les lignes de la présentation anonyme. Une donnée absente n'est pas affichée. */

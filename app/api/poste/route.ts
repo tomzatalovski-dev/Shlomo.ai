@@ -1,3 +1,4 @@
+import { paysDeCle } from "@/lib/pays/regles";
 import { BaseIndisponible, lirePreparationPoste, proposerCourtier, changerStatut, changerStatutTransmission, transmettreCourtier, type StatutTransmission, lireFiche, fixerCourrielRepreneur, lireEnvois, lirePoste, noterEnvoi, marquerEssai, opposer, purgerContacts, validerQualite, lirePosteDossier, proposerReponse, rattacherInteret, recevoirReponse, traiterEchange, type StatutPresentation } from "@/lib/base";
 import { iaActive } from "@/lib/ia";
 import { verifier } from "@/lib/negociation/gardefous";
@@ -111,7 +112,7 @@ export async function POST(requete: Request) {
       if (!d || !lui || !e) return refus("Accès refusé ou repreneur introuvable.", 403);
       if (d.qualite !== "validee") return refus("Envoi verrouillé : validez d'abord la qualité du signataire du mandat, en haut du dossier.", 423);
       if (lui.canal !== "a_envoyer" || !lui.message) return refus("Aucun message n'est prêt pour ce repreneur.", 409);
-      const dest = destination(liste?.find((x) => x.id === d.id)?.essai ?? false, e.courriel);
+      const dest = destination(liste?.find((x) => x.id === d.id)?.essai ?? false, e.courriel, paysDeCle(siren));
       if ("refus" in dest) return refus(dest.refus, 409);
       if (!courrielActif()) return refus("Le service d'envoi de courriels n'est pas réglé.", 503);
       const lien = lienCourt(origineSure(requete), e.code_court);
@@ -150,7 +151,7 @@ export async function POST(requete: Request) {
       const recu = [...conversation(lui)].reverse().find((t) => t.de === "repreneur")?.texte ?? "";
       const graves = verifier(envoye, faits, recu).filter((f) => f.grave);
       if (graves.length) return Response.json({ erreur: "Ce texte ne peut pas partir.", fautes: graves }, { status: 422 });
-      const dest = destination(liste?.find((x) => x.id === d.id)?.essai ?? false, e.courriel);
+      const dest = destination(liste?.find((x) => x.id === d.id)?.essai ?? false, e.courriel, paysDeCle(siren));
       if ("refus" in dest) return refus(dest.refus, 409);
       if (!courrielActif()) return refus("Le service d'envoi de courriels n'est pas réglé.", 503);
       const m = { sujet: `Re: ${sujetPremier({ effectifVendeur: d.fiche?.effectif, metierVendeur: d.fiche?.activite })}`, texte: envoye };

@@ -1,5 +1,6 @@
-import { chercherSociete, chercherProfil, chercherRachat, RegistreIndisponible } from "./registre";
-import { chercherParActiviteUK, compterActiviteUK } from "./uk/registre";
+import { montantCourt } from "./argent";
+import { paysDeCle } from "./pays/regles";
+import { chercherParActivite, chercherSociete, chercherProfil, chercherRachat, compterMetier, RegistreIndisponible } from "./registre";
 import { effectifPublie, rangDe } from "./taille";
 import type { Rachat } from "./uk/registre";
 import { avecApprentissage, avecMemoire, chaudsPour, contexteDe, juger, type SourceMemoire, type Verdict } from "./memoire";
@@ -36,7 +37,7 @@ export function rapportDeTaille(vendeur: Societe, candidat: Societe): number | u
   return c / v;
 }
 
-export const livres = (n: number) => (Math.abs(n) >= 1_000_000 ? `£${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}m` : `£${Math.round(n / 1000)}k`);
+export const livres = (n: number) => montantCourt(n);
 
 /** Au-delà, des comptes ne disent plus rien de la société d'aujourd'hui : on ne les cite pas et ils ne comptent pas. */
 export const COMPTES_RECENTS = 3;
@@ -397,6 +398,8 @@ export async function trouverRepreneurs(
 ): Promise<{ repreneurs: Repreneur[]; examinees: number; memoire: { ecartes: number; chauds: number } }> {
   if (metiers.length === 0) return { repreneurs: [], examinees: 0, memoire: { ecartes: 0, chauds: 0 } };
   const { memoire } = options;
+  // On cherche d'abord dans le pays du vendeur, à son registre.
+  const pays = paysDeCle(vendeur.siren);
   const contexte = contexteDe(vendeur, metiers, personnes(vendeur), options.dossier);
   // Lus pendant le parcours du registre : les repreneurs déjà chauds chez Shlomo, et ce que les issues passées ont appris.
   const chaudsLus = memoire ? memoire.chauds().catch(() => []) : Promise.resolve([]);
@@ -404,7 +407,7 @@ export async function trouverRepreneurs(
 
   // Le nombre total de sociétés de ces activités donne l'échelle du tri. S'il manque, la recherche continue.
   try {
-    const totaux = await Promise.all(metiers.map((m) => compterActiviteUK(m.code).catch(() => undefined)));
+    const totaux = await Promise.all(metiers.map((m) => compterMetier(m.code, pays).catch(() => undefined)));
     const total = totaux.reduce<number>((somme, t) => somme + (t ?? 0), 0);
     if (total) metier(total);
   } catch {}
@@ -422,7 +425,7 @@ export async function trouverRepreneurs(
     for (const { lieu, maximum, creeeAvant, profil } of recherches) {
       tentes++;
       try {
-        const lu = await chercherParActiviteUK({ sic: m.code, lieu, maximum, creeeAvant });
+        const lu = await chercherParActivite({ code: m.code, lieu, maximum, creeeAvant }, pays);
         if (!lu) throw new Error("registre muet");
         reussis++;
         for (const s of lu.societes) {

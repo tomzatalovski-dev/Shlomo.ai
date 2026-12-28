@@ -1,3 +1,5 @@
+import { montant } from "./argent";
+
 /** Un créneau est une date et une heure locales, telles que le vendeur les a saisies : « 2026-11-24T10:00 ». */
 const FORME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
@@ -14,7 +16,7 @@ export function direCreneau(c: string): string {
 }
 
 /** Un montant en livres : « £520,000 ». */
-export const livres = (n: number) => `£${Math.round(n).toLocaleString("en-GB")}`;
+export const livres = (n: number) => montant(n);
 export const jourUK = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London" });
 export const dateHeureUK = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 export const poids = (octets: number) => (octets >= 1_000_000 ? `${(octets / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(octets / 1000))} KB`);

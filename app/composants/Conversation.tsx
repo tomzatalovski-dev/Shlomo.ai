@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { montant } from "@/lib/argent";
 
 /**
  * Questionnaire en conversation (demande d'Auriane, 9 déc. 2026) : une question à la fois, posée par Shlomo à gauche,
@@ -29,7 +30,7 @@ export type Etape = {
   placeholder?: string;
 };
 
-const livres = (n: number) => `£${n.toLocaleString("en-GB")}`;
+const livres = (n: number) => montant(n);
 const vide = (v: Valeur) => v === undefined || v === "" || (Array.isArray(v) && v.length === 0);
 
 /** Ce que la bulle de la personne affiche pour une réponse. */

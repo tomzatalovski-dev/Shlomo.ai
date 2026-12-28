@@ -1,3 +1,5 @@
+import { PAYS_PAR_DEFAUT, reglesDe, type CodePays } from "./pays/regles";
+
 /**
  * Envoi des messages aux repreneurs.
  * Deux régimes, et rien entre les deux :
@@ -11,9 +13,12 @@ export const relancesAuto = () => process.env.RELANCES_AUTO === "oui";
 
 export type Destination = { a: string; essai: boolean } | { refus: string };
 
-export function destination(dossierEssai: boolean, courrielRepreneur?: string | null): Destination {
+/** `pays` : celui du repreneur. On n'écrit à froid que là où la loi le permet sans accord préalable (lib/pays/regles.ts). */
+export function destination(dossierEssai: boolean, courrielRepreneur?: string | null, pays: CodePays = PAYS_PAR_DEFAUT): Destination {
   if (dossierEssai) return equipe() ? { a: equipe(), essai: true } : { refus: "Aucune adresse d'équipe n'est réglée (COURRIEL_EQUIPE) : l'essai n'a nulle part où arriver." };
   if (!envoiReel()) return { refus: "L'envoi réel n'est pas ouvert. Envoyez ce message vous-même, puis notez-le « contacté » ; ou passez le dossier en essai pour tester." };
+  const regles = reglesDe(pays);
+  if (regles?.courrielFroid !== "permis") return { refus: `${regles?.nom ?? pays} : ${regles?.courrielFroid === "accord" ? "la loi exige l'accord du destinataire avant un email" : "la règle sur les emails n'est pas vérifiée"}. Écrivez-lui par courrier.` };
   if (!courrielRepreneur) return { refus: "Saisissez d'abord l'adresse du destinataire." };
   return { a: courrielRepreneur, essai: false };
 }

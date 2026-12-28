@@ -1,3 +1,4 @@
+import { montantCourt } from "./argent";
 import { ecrire } from "./ia";
 import { REGIONS } from "./fiche";
 import { REGIONS_UK } from "./uk/lieux";
@@ -15,7 +16,7 @@ export type Briefings = { repreneur: BriefingRepreneur; vendeur: BriefingVendeur
 export type VendeurBriefing = { codeActivite?: string | null; nom: string; ville?: string | null; site?: string | null; siren: string; metier?: string | null; presentation?: string | null; region?: string | null; effectif?: string | null; anneeCreation?: number | null; finances: ExerciceFinancier[] };
 export type RepreneurBriefing = { societe: Societe | null; nom: string; raisons: string[]; signaux: Signal[]; profil?: string | null };
 
-const k = (n: number) => (Math.abs(n) >= 1_000_000 ? `£${(n / 1_000_000).toFixed(1).replace(".0", "")}m` : `£${Math.round(n / 1000)}k`);
+const k = (n: number) => montantCourt(n);
 /** Arrondi qui empêche de reconnaître une société à son chiffre exact. */
 export const arrondi = (n: number) => (n >= 1_000_000 ? Math.round(n / 100_000) * 100_000 : Math.round(n / 50_000) * 50_000);
 const dernier = (f: ExerciceFinancier[], champ: "chiffreAffaires" | "resultat" | "actifNet" | "tresorerie") => [...f].reverse().find((x) => x[champ] !== undefined && x[champ] !== 0);
