@@ -21,6 +21,8 @@ export type Relance = {
   texte: string;
   /** Le jour du premier message (AAAA-MM-JJ). */
   premierLe: string;
+  /** Un premier message à un cabinet jamais contacté : l'objet part tel quel, et rien ne part si un seul courriel a déjà été échangé avec lui depuis `premierLe`. */
+  premier?: true;
   /** Le jour où la relance doit partir (AAAA-MM-JJ). Passé ce jour, elle se rattrape pendant 6 jours, puis s'éteint. */
   le: string;
 };
@@ -28,7 +30,25 @@ export type Relance = {
 const texteRelance = (appel: string, note: string, ref: string, avant = "") =>
   `${appel}\n\n${avant}Following up on my note of ${note}, with one thing I should have said: we're at the very start, and a first broker saying yes is what lets us go and raise money to grow. So the first firms on board get founding terms, and a yes commits you to nothing.\n\nA one-word answer is fine: can I send you the first owner who wants to sell?\n\nTom\nShlomo AI · shlomo.uk/brokers?ref=${ref}-relance`;
 
+
 const VAGUE2 = "Your next seller hasn't called you yet";
+
+const texteVague3 = (appel: string, quoi: string, ref: string) =>
+  `${appel}\n\nPlenty of the owners who'll sell ${quoi} in the next few years haven't told anyone yet. Not their staff, not their accountant, and not you.\n\nWe find them. We read Companies House for owner-run firms whose directors are nearing retirement, and we're about to write to them, before anyone else does. When one says yes, we want it to be your phone that rings.\n\nI'll be straight with you: we're at the very start. A first broker saying yes is the milestone that lets us go and raise the money to do this at scale, so it matters a great deal to us. That's why the first few firms get founding terms: nothing up front, a share of your fee only if a sale completes, and that share stays where we set it together for as long as we work together.\n\nSaying yes commits you to nothing. It just means the first owner goes to you.\n\nWhat would land on your desk: shlomo.uk/sample-broker-pack.pdf\n\nCan I put you down for the first one?\n\nTom Zatalovski\nShlomo AI · shlomo.uk/brokers?ref=${ref}`;
+
+const premier = (id: string, a: string, appel: string, quoi: string): Relance => ({ id: `${id}-0`, a, sujet: VAGUE2, texte: texteVague3(appel, quoi, id), premier: true, premierLe: "2026-12-01", le: "2027-01-04" });
+
+/**
+ * 3e vague : cinq premiers messages (texte « premiers pas », le même que Ventura), préparés par l'agent marketing le 28 déc. 2026
+ * (/mnt/project-files/courtiers-vague-3/vague-3-messages.md), envoi le lundi 4 janv. 2027, accord d'Auriane sur carte.
+ */
+const VAGUE3: Relance[] = [
+  premier("scottishbc", "info@scottishbusinesscentre.com", "Hello,", "an engineering or manufacturing firm in Scotland"),
+  premier("citybb", "sales@citybusinessbrokers.co.uk", "Hi Kevin,", "a business in the Midlands"),
+  premier("amos", "commercial@amosestates.com", "Hi Colin,", "a business in Essex"),
+  premier("hornblower", "ask@hornblower-businesses.co.uk", "Hello,", "an engineering or industrial firm"),
+  premier("britishbb", "info@britishbusinessbrokers.co.uk", "Hello,", "a business in the UK"),
+];
 
 /**
  * Relance unique approuvée par Auriane sur carte le 13 déc. 2026 (« Oui, une relance unique », 5 jours ouvrés après l'envoi),
@@ -42,6 +62,7 @@ export const RELANCES: Relance[] = [
   { id: "ventura-1", a: "johnsouthern@venturabusinessbrokers.co.uk", sujet: VAGUE2, texte: texteRelance("Hi John,", "16 December", "ventura"), premierLe: "2026-12-16", le: "2027-01-04" },
   { id: "idealexit-1", a: "support@idealexit.com", sujet: VAGUE2, texte: texteRelance("Hello,", "16 December", "idealexit"), premierLe: "2026-12-16", le: "2027-01-04" },
   { id: "bizionary-1", a: "hello@bizionary.co.uk", sujet: VAGUE2, texte: texteRelance("Hello,", "16 December", "bizionary"), premierLe: "2026-12-16", le: "2027-01-04" },
+  ...VAGUE3,
   { id: "lansley-1", a: "info@lansleycommercial.co.uk", sujet: VAGUE2, texte: texteRelance("Hi Jason,", "17 December", "lansley", "Happy New Year. "), premierLe: "2026-12-17", le: "2027-01-04" },
   { id: "beardsley-1", a: "info@beardsleytheobalds.co.uk", sujet: VAGUE2, texte: texteRelance("Hi Roger,", "17 December", "beardsley", "Happy New Year. "), premierLe: "2026-12-17", le: "2027-01-04" },
 ];
@@ -101,7 +122,8 @@ export function empechement(r: Relance, etat: Etat): string | null {
   if (!domaine) return "adresse illisible";
   if (etat.recus.some((l) => apres(l, jour(r.premierLe)) && domaineDe(l.from ?? "") === domaine)) return "le cabinet a écrit depuis le premier message";
   // Le premier message est du jour `premierLe` : tout envoi à partir du lendemain est une suite (relance, réponse de l'agent, envoi arrêté).
-  if (etat.envoyes.some((l) => apres(l, jour(r.premierLe) + JOUR) && (l.to ?? []).some((x) => domaineDe(x) === domaine))) return "un message lui a déjà été envoyé ou programmé depuis le premier";
+  // Pour un premier message, tout envoi depuis `premierLe` compte : on n'écrit pas deux fois une première fois.
+  if (etat.envoyes.some((l) => apres(l, jour(r.premierLe) + (r.premier ? 0 : JOUR)) && (l.to ?? []).some((x) => domaineDe(x) === domaine))) return "un message lui a déjà été envoyé ou programmé depuis le premier";
   return null;
 }
 
@@ -113,7 +135,7 @@ export async function programmerRelance(r: Relance, depart: Date): Promise<strin
   const rep = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${cle}`, "content-type": "application/json", "Idempotency-Key": `relance-${r.id}` },
-    body: JSON.stringify({ from: de, to: [r.a], subject: /^re:/i.test(r.sujet) ? r.sujet : `Re: ${r.sujet}`, text: r.texte, scheduled_at: depart.toISOString() }),
+    body: JSON.stringify({ from: de, to: [r.a], subject: r.premier || /^re:/i.test(r.sujet) ? r.sujet : `Re: ${r.sujet}`, text: r.texte, scheduled_at: depart.toISOString() }),
     signal: AbortSignal.timeout(8_000),
     cache: "no-store",
   }).catch(() => null);

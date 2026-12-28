@@ -13,15 +13,16 @@ export const VERSION_REGLEMENT = "2026-12-14.1";
  * Au 14 déc. 2026 : Eddisons (formulaire, 13 h 25 UTC), puis DealFlowAgent, Turner Butler et Abercorn (courriels de tom@shlomo.uk, vers 14 h 55 UTC).
  * 16 déc. 2026 : Ventura, Ideal Exit et Bizionary (courriels de tom@shlomo.uk, 11 h 30 UTC).
  * 17 déc. 2026 : Lansley Commercial et Beardsley Theobalds (courriels de tom@shlomo.uk, 14 h 03 UTC).
+ * 4 janv. 2027 : 3e vague (Scottish Business Centre, City Business Brokers, Amos Estates, Hornblower, British Business Brokers), premier message programmé par le serveur (lib/relances.ts).
  * À ajouter à son tour : nationwidebusinesses.co.uk.
  */
-export const COURTIERS_EN_COURS = ["eddisons.com", "dealflowagent.com", "turnerbutler.co.uk", "abercornbusinessbrokers.com", "venturabusinessbrokers.co.uk", "idealexit.com", "bizionary.co.uk", "lansleycommercial.co.uk", "beardsleytheobalds.co.uk"];
+export const COURTIERS_EN_COURS = ["eddisons.com", "dealflowagent.com", "turnerbutler.co.uk", "abercornbusinessbrokers.com", "venturabusinessbrokers.co.uk", "idealexit.com", "bizionary.co.uk", "lansleycommercial.co.uk", "beardsleytheobalds.co.uk", "scottishbusinesscentre.com", "citybusinessbrokers.co.uk", "amosestates.com", "hornblower-businesses.co.uk", "britishbusinessbrokers.co.uk"];
 
 /**
  * Les cabinets dont le premier message (16 et 17 déc. 2026, approuvé par Auriane sur carte) promet des conditions de « premier partenaire » :
  * la part reste la même tant que dure le travail commun. L'agent peut le redire à ceux-là, pas aux autres.
  */
-export const PREMIERS_PARTENAIRES = ["venturabusinessbrokers.co.uk", "idealexit.com", "bizionary.co.uk", "lansleycommercial.co.uk", "beardsleytheobalds.co.uk"];
+export const PREMIERS_PARTENAIRES = ["venturabusinessbrokers.co.uk", "idealexit.com", "bizionary.co.uk", "lansleycommercial.co.uk", "beardsleytheobalds.co.uk", "scottishbusinesscentre.com", "citybusinessbrokers.co.uk", "amosestates.com", "hornblower-businesses.co.uk", "britishbusinessbrokers.co.uk"];
 export const FAIT_PREMIER_PARTENAIRE = "- This broker was offered founding terms: as one of our first partners, that share (20%) stays fixed for as long as we work together.";
 
 /** L'agent est arrêté par le réglage `AGENT_COURTIERS=non` (coupe-circuit), sans toucher au code. */
