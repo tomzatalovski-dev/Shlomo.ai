@@ -1542,3 +1542,9 @@ a.lead:hover { border-color: var(--encre); }
 .fiche-repreneur { border-top: 1px solid var(--trait); margin-top: 14px; padding-top: 10px; }
 .faits li.manque::before { content: "?"; color: var(--gris); font-weight: 600; }
 .faits li.question::before { content: "→"; color: var(--encre); }
+
+/* Vendeur américain : une seule colonne centrée, les étapes et les deux cases à cocher. */
+.explore-grille.seule { grid-template-columns: minmax(0, 760px); }
+.etapes-us { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.5; }
+.case-us { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.45; }
+.case-us input { margin-top: 4px; }

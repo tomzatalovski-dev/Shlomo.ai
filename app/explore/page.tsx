@@ -1,5 +1,6 @@
 "use client";
 
+import { VendeurUS, type SocieteUS } from "../composants/VendeurUS";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { CandidatMasque, Evenement, EvenementRepreneurs, Metier, Proposition, RepreneurMasque, ResumeIA, Societe } from "@/lib/types";
@@ -142,6 +143,7 @@ function Explore() {
   const [besoinSiren, setBesoinSiren] = useState<string | null>(null);
   const [propositions, setPropositions] = useState<Proposition[]>([]);
   const [hors, setHors] = useState<string | null>(null);
+  const [vendeurUS, setVendeurUS] = useState<SocieteUS | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [paiement, setPaiement] = useState(false);
 
@@ -200,6 +202,8 @@ function Explore() {
       }
     } else if (e.type === "metiers") {
       setMetier(e);
+    } else if (e.type === "vendeur_us") {
+      setVendeurUS(e.societe);
     } else if (e.type === "hors_parcours") {
       setHors(e.message);
     } else if (e.type === "besoin_siren") {
@@ -219,7 +223,7 @@ function Explore() {
     let termine = false;
     flux.onmessage = (m) => {
       const e = JSON.parse(m.data) as Evenement;
-      if (e.type === "fin" || e.type === "erreur" || e.type === "besoin_siren" || e.type === "hors_parcours") {
+      if (e.type === "fin" || e.type === "erreur" || e.type === "besoin_siren" || e.type === "hors_parcours" || e.type === "vendeur_us") {
         termine = true;
         flux.close();
       }
@@ -380,7 +384,7 @@ function Explore() {
       : bout === "[Director]" ? <span key={i} className="flou" title="Unlocked with the mandate">Firstname Lastname</span>
       : <span key={i}>{bout}</span>);
 
-  const arret = erreur || hors || besoinSiren;
+  const arret = erreur || hors || besoinSiren || vendeurUS;
 
   // —— Ce que le bandeau du moteur dit, toujours à partir du travail réel ——
   const attendReponse = actif === 2 && tenuePar.length > 0 && decide !== "moi" && activites > 0 && !arret;
@@ -398,7 +402,8 @@ function Explore() {
     apercu ? "First approach written, waiting for your say-so" : undefined,
   ];
   // Le nom de la société est déjà dans l'en-tête : le bandeau parle au dirigeant.
-  const statut = arret ? "Stopped"
+  const statut = vendeurUS ? "Your website is read. Your figures come next"
+    : arret ? "Stopped"
     : fini ? `Done in ${duree(secondes)} · ${n} buyer${n > 1 ? "s" : ""} found`
     : attendReponse ? "Shlomo needs one answer from you"
     : "Shlomo is working for you";
@@ -442,20 +447,20 @@ function Explore() {
           {!fini && !arret && <span className="direct-x-temps">{duree(secondes)}</span>}
         </div>
         {!fini && !arret && enCours && <p className="direct-x-ligne"><span className="direct-x-etape">{Math.min(actif, 6)}/6</span> {enCours.texte}{enCours.fait ? "" : "…"}</p>}
-        <dl className="compteurs-x">
+        {!vendeurUS && <dl className="compteurs-x">
           <div className={marcheAffiche ? "plein" : ""}><dt>Companies in your market</dt><dd><Compteur valeur={marcheAffiche} format={nombre} /></dd></div>
           <div className={examinesAffiches ? "plein" : ""}><dt>Screened on the register</dt><dd><Compteur valeur={examinesAffiches} format={nombre} /></dd></div>
           <div className={visibles ? "plein" : ""}><dt>Buyers ranked</dt><dd>{visibles}</dd></div>
           <div className={nbDecideurs ? "plein" : ""}><dt>Decision makers found</dt><dd>{nbDecideurs}</dd></div>
-        </dl>
+        </dl>}
       </div>
 
-      <div className={fini || arret ? "explore-grille" : "explore-grille travaille"}>
-        <aside className="moteur-x" aria-label="What Shlomo is doing">
+      <div className={vendeurUS ? "explore-grille seule" : fini || arret ? "explore-grille" : "explore-grille travaille"}>
+        {!vendeurUS && <aside className="moteur-x" aria-label="What Shlomo is doing">
           <Journal actif={actif} fige={Boolean(arret)} lignes={lignes} resumes={resumes} />
           {fini && <p className="moteur-x-fin">All of this was done in {duree(secondes)}, from the Companies House register, filed accounts and the companies&apos; own websites.</p>}
           {fini && societe && liste && n > 0 && <BoutonRapport nom={societe.nom} discret />}
-        </aside>
+        </aside>}
 
         <main className="explore-colonne">
           {/* 1. La société */}
@@ -520,6 +525,7 @@ function Explore() {
               </div>
             </Section>
           )}
+          {vendeurUS && <VendeurUS societe={vendeurUS} />}
           {hors && <div className="carte-x"><p className="texte-x">{hors}</p><a className="lien" href="/">Try another company</a></div>}
           {besoinSiren && (
             <div className="carte-x">
