@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "Shlomo AI",
     locale: "en_GB",
-    title: "Shlomo AI — Selling your business has never been this simple",
+    title: "Shlomo AI — The first LLM that really helps you find a buyer",
     description: "Enter your website or company number: Shlomo finds the companies with a real reason to buy yours, in minutes.",
   },
   twitter: { card: "summary_large_image" },

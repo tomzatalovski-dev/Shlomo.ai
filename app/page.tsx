@@ -62,10 +62,10 @@ export default function Accueil() {
 
       <main className="hero">
         <h1>
-          Selling your UK business <span>has never been this simple.</span>
+          The first LLM that really <span>helps you find a buyer.</span>
         </h1>
         <p className="sous">
-          Enter your website or company number. In minutes, Shlomo finds the UK companies with a real reason to buy yours, and the person who decides at each one.
+          Selling your UK business? Enter your website or company number. In minutes, Shlomo finds the UK companies with a real reason to buy yours, and the person who decides at each one.
         </p>
 
         <Recherche />
