@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { symbole } from "@/lib/argent";
 
 export const attendre = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -125,7 +126,7 @@ export function euros(n?: number): string {
   if (n === undefined) return "Not published";
   const a = Math.abs(n);
   const signe = n < 0 ? "-" : "";
-  if (a >= 1_000_000) return `${signe}£${(a / 1_000_000).toLocaleString("en-GB", { maximumFractionDigits: 1 })}m`;
-  if (a >= 1_000) return `${signe}£${Math.round(a / 1_000).toLocaleString("en-GB")}k`;
-  return `${signe}£${a.toLocaleString("en-GB")}`;
+  if (a >= 1_000_000) return `${signe}${symbole()}${(a / 1_000_000).toLocaleString("en-GB", { maximumFractionDigits: 1 })}m`;
+  if (a >= 1_000) return `${signe}${symbole()}${Math.round(a / 1_000).toLocaleString("en-GB")}k`;
+  return `${signe}${symbole()}${a.toLocaleString("en-GB")}`;
 }

@@ -6,6 +6,7 @@ import { qualifier } from "@/lib/qualification";
 import { CALENDRIERS, LOCAUX, OBJETS, PIECES, RAISONS, SANS_LUI, chiffres, enUnePhrase, manques, repereValeur } from "@/lib/dossier-courtier";
 import Imprimer from "./Imprimer";
 import Pieces from "./Pieces";
+import { montant } from "@/lib/argent";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Broker pack — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Broker pack — Shlomo AI", robots: 
  * En anglais. Un chiffre absent reste absent : la page dit ce qui manque au lieu de le deviner.
  */
 const quand = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }) : "—");
-const livres = (n?: number) => (n === undefined ? "—" : `£${Math.round(n).toLocaleString("en-GB")}`);
+const livres = (n?: number) => (n === undefined ? "—" : montant(n));
 const STATUTS: Record<string, string> = {
   identifie: "Identified", contacte: "Contacted", relance: "Followed up", a_repondu: "Replied", interesse: "Interested", confidentialite_signee: "NDA signed",
   rendez_vous: "Meeting booked", offre: "Offer made", conclu: "Completed", sans_suite: "No further action",

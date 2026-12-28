@@ -1,3 +1,4 @@
+import { symbole } from "../argent";
 import type { Societe } from "../types";
 
 /**
@@ -11,7 +12,7 @@ export function environ(n: number): string {
   const absolu = Math.abs(n);
   const pas = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(absolu, 1))) - 1);
   const rond = Math.round(absolu / pas) * pas;
-  const ecrit = rond >= 1_000_000 ? `£${(rond / 1_000_000).toFixed(1).replace(/\.0$/, "")}m` : rond >= 1_000 ? `£${Math.round(rond / 1_000)}k` : `£${rond}`;
+  const ecrit = rond >= 1_000_000 ? `${symbole()}${(rond / 1_000_000).toFixed(1).replace(/\.0$/, "")}m` : rond >= 1_000 ? `${symbole()}${Math.round(rond / 1_000)}k` : `${symbole()}${rond}`;
   return `about ${n < 0 ? "-" : ""}${ecrit}`;
 }
 

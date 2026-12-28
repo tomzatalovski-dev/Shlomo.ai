@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { montant } from "@/lib/argent";
 
-const euros = (n: number) => `£${n.toLocaleString("en-GB")}`;
+const euros = (n: number) => montant(n);
 const lire = (v: string) => Number(v.replace(/[^\d]/g, ""));
 
 /** Le vendeur fixe lui-même la fourchette que Shlomo pourra annoncer. Tant qu'elle manque, aucun montant n'est donné à un repreneur. */

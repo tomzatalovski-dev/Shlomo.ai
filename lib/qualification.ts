@@ -1,6 +1,7 @@
 import type { AccordSigne, Offre } from "./base";
 import type { Signal, Societe } from "./types";
 import { environ } from "./uk/bilan";
+import { montant } from "./argent";
 
 /**
  * Fiche de qualification d'un repreneur, pour le courtier qui conclut (plan du 15 déc. 2026, point 3).
@@ -127,9 +128,9 @@ export function qualifier(e: EntreeQualif): Qualification {
     const { bas, haut } = e.fourchette;
     const etat: Etat = offre.prix >= bas ? "ok" : "alerte";
     const ou = offre.prix > haut ? "above the owner's range" : offre.prix >= bas ? "within the owner's range" : `${Math.round((1 - offre.prix / bas) * 100)}% below the owner's range`;
-    points.push({ cle: "prix", etat, texte: `Offer of £${Math.round(offre.prix).toLocaleString("en-GB")}, ${ou}${offre.reponse === "refusee" ? "; declined by the owner" : offre.reponse === "acceptee" ? "; accepted by the owner" : ""}.` });
+    points.push({ cle: "prix", etat, texte: `Offer of ${montant(offre.prix)}, ${ou}${offre.reponse === "refusee" ? "; declined by the owner" : offre.reponse === "acceptee" ? "; accepted by the owner" : ""}.` });
   } else if (offre) {
-    points.push({ cle: "prix", etat: "ok", texte: `Offer of £${Math.round(offre.prix).toLocaleString("en-GB")}.` });
+    points.push({ cle: "prix", etat: "ok", texte: `Offer of ${montant(offre.prix)}.` });
   } else {
     points.push({ cle: "prix", etat: "manque", texte: "No written offer yet." });
   }

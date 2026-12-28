@@ -3,6 +3,7 @@ import { lireActes, lireEnvois, lirePosteDossier, lireSuivi } from "@/lib/base";
 import { chercherSociete } from "@/lib/registre";
 import { construirePreuves } from "@/lib/preuves";
 import Imprimer from "./Imprimer";
+import { montant } from "@/lib/argent";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Deal file — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Deal file — Shlomo AI", robots: { 
  */
 const quand = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }) : "—");
 const jour = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" }) : "—");
-const livres = (n: number) => `£${Math.round(n).toLocaleString("en-GB")}`;
+const livres = (n: number) => montant(n);
 
 const STATUTS: Record<string, string> = {
   identifie: "Identified", contacte: "Contacted", relance: "Followed up", a_repondu: "Replied", interesse: "Interested", confidentialite_signee: "NDA signed",

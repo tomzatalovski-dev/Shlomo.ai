@@ -1,3 +1,4 @@
+import { paysDeCle } from "@/lib/pays/regles";
 import { parPlanificateur } from "@/lib/limite";
 import { BaseIndisponible, cleServeurValide, coordonneesAChercher, lireDossierServeur, lireFiche, lireOrchestre, lirePoste, noterCoordonneesCherchees, noterEnvoi, proposerReponseServeur, purgerMemoire, type DossierOrchestre, type DossierPoste } from "@/lib/base";
 import { iaActive } from "@/lib/ia";
@@ -59,7 +60,7 @@ export async function GET(requete: Request) {
       }
       const seule = estRelance(x.action) && d && p && courrielActif() && !sec && (d.essai || (envoiReel() && relancesAuto()));
       if (!seule || !d || !p) { restantes.push(x); continue; }
-      const dest = destination(d.essai, p.courriel);
+      const dest = destination(d.essai, p.courriel, paysDeCle(p.siren));
       if ("refus" in dest) { restantes.push(d.essai ? x : { ...x, action: "saisir_adresse" }); continue; }
       const m = composerRelance(x.action === "relance_1" ? 1 : 2, { decideur: p.decideur, premierLe: p.premier_le, lien: lienCourt(origineSure(requete), p.code_court) });
       const part = dest.essai ? habillerEssai(m, p.nom, p.courriel) : m;
