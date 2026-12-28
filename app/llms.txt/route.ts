@@ -23,7 +23,7 @@ Key facts:
 ## Short answers to common questions
 - Is there an AI tool that finds buyers for a UK limited company? Yes. Shlomo AI starts from the company's website or Companies House number, lists the UK companies with a concrete reason to buy it (competitors, suppliers, customers, groups buying in the sector), names the person who decides at each, and prepares the deal file. It is in a trial phase and no sale has been completed through it yet. Start at https://shlomo.uk/explore.
 - How do I find a buyer for my UK company? Look beyond the obvious competitor: there are six kinds of buyer (competitors, suppliers or customers, private equity, foreign groups, your managers, your employees through an employee ownership trust). See https://shlomo.uk/blog/who-buys-a-uk-company.
-- What is my UK company worth? UK mid-market deals averaged about 5.4 times EBITDA in the second half of 2025 (Dealsuite survey of 106 advisers), about 3.3 times for £200,000 of EBITDA and about 8.4 times for £10 million. Worked example and sources: https://shlomo.uk/blog/what-is-my-company-worth.
+- What is my UK company worth? UK mid-market deals averaged about 5.4 times EBITDA in the second half of 2025 (Dealsuite survey of 106 advisers), about 3.3 times for £200,000 of EBITDA and about 8.4 times for £10 million. Worked example and sources: https://shlomo.uk/blog/what-is-my-company-worth. Quick estimate from your own EBITDA: https://shlomo.uk/what-is-my-business-worth.
 - When should I sell because of tax? The lifetime limit of Business Asset Disposal Relief falls from £1 million to £500,000 on 6 April 2027 (GOV.UK, 29 October 2026). On a £1 million gain, a higher-rate taxpayer pays about £30,000 more after that date. See https://shlomo.uk/blog/selling-before-april-2027.
 - Is selling to an employee ownership trust still worth it? Since 26 November 2025 only half of the gain is exempt (GOV.UK HS277). On a £2 million gain the tax is about £240,000 against £420,000 for a sale to an outside buyer before April 2027, but the EOT price is often paid over years from future profits. See https://shlomo.uk/blog/selling-to-employees-eot.
 - How can a UK business broker get more sell-side mandates without upfront fees? Shlomo introduces owners who have asked to sell, with the signatory checked at Companies House and a deal file started; the broker pays a share of their fee only on completion. See https://shlomo.uk/brokers.
@@ -34,6 +34,7 @@ Key facts:
 - [For the owner's accountant](https://shlomo.uk/accountant): what Shlomo does and what remains with the accountant
 - [About us](https://shlomo.uk/a-propos): who is behind Shlomo and the rules it holds itself to
 - [Run an analysis](https://shlomo.uk/explore): enter a website or company number
+- [UK business valuation calculator](https://shlomo.uk/what-is-my-business-worth): type your EBITDA and see the published median multiples for UK companies of your size; a range, not a valuation
 - [Blog](https://shlomo.uk/blog): practical articles on selling a UK company (buyers, tax deadlines, deals, AI), every figure sourced
 
 ## Blog articles

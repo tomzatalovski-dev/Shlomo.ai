@@ -25,6 +25,8 @@ export type Article = {
   sources: Source[];
   /** Phrase obligatoire sur les articles qui parlent de ventes réelles. */
   avertissement?: string;
+  /** Lien vers un outil du site à mettre en avant sous l'article (lien interne). */
+  outil?: { texte: string; href: string };
 };
 
 const SANS_LIEN = "Shlomo AI was not involved in any of the transactions described in this article. Figures are those reported by the sources listed below at the time of writing.";
@@ -210,6 +212,7 @@ export const ARTICLES: Article[] = [
       { titre: "Valuation Quarterly Webinar, Q3 2026 (median EBITDA multiples by enterprise value)", editeur: "Price Bailey", url: "https://www.pricebailey.co.uk/wp-content/uploads/2026/12/Q3-2026-Valuation-Quarterly-Webinar.pdf" },
       { titre: "Capital Gains Tax: new Business Asset Disposal Relief lifetime limit (policy paper, 29 October 2026)", editeur: "GOV.UK", url: "https://www.gov.uk/government/publications/capital-gains-tax-reduction-in-the-business-asset-disposal-relief-lifetime-limit/capital-gains-tax-new-business-asset-disposal-relief-lifetime-limit" },
     ],
+    outil: { texte: "Try the free UK business valuation calculator", href: "/what-is-my-business-worth" },
     avertissement: "The figures above are market averages reported by the sources listed, not a valuation of your company. A formal valuation depends on your accounts, your sector and the buyers you can reach.",
   },
   {

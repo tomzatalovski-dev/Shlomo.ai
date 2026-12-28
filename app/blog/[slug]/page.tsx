@@ -67,6 +67,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
               </section>
             ))}
             {a.avertissement && <p className="message alerte-douce">{a.avertissement}</p>}
+            {a.outil && <p><a className="bouton" href={a.outil.href}>{a.outil.texte}</a></p>}
             <section>
               <h2>Sources</h2>
               <ol>
