@@ -93,6 +93,7 @@ export async function chercherAcquereurs(vendeur: Societe, texteSite: string | u
     const contenu = `<societe>${JSON.stringify({ town: vendeur.ville ?? null, region: vendeur.comte ?? null, headcount: vendeur.effectif ?? null, declared_trades: metiers })}</societe>\n<site>${(texteSite ?? "").slice(0, 2000)}</site>`;
     const consigne = CONSIGNE(fondsPertinents(vendeur)) + (repreneursDuMonde() ? CONSIGNE_MONDE : "");
     const trace = await rechercher(consigne, contenu, 3).catch(() => rechercher(consigne, contenu, 2));
+    (globalThis as { __trace?: unknown }).__trace = trace;
     const objet = trace?.texte?.match(/\{[\s\S]*\}/);
     if (!trace || !objet) return trace ? { societes: [], nommes: 0, garder: [], etrangers: [] } : null;
     const lu: unknown = JSON.parse(objet[0]);
@@ -109,7 +110,8 @@ export async function chercherAcquereurs(vendeur: Societe, texteSite: string | u
     // Un groupe étranger qui a aussi une société britannique est déjà retenu par elle.
     const etrangers = repreneursDuMonde() ? nettoyerEtrangers(lu, trace.pages).filter((e) => (fondsPertinents(vendeur) || e.genre === "groupe") && !societes.some((s) => memeNom(e.nom, s))) : [];
     return { societes, nommes: noms.length, garder, etrangers };
-  } catch {
+  } catch (e) {
+    (globalThis as { __err?: string }).__err = String(e);
     return null;
   }
 }
