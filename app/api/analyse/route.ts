@@ -6,7 +6,9 @@ import { tropGrande, sansDateContraire } from "@/lib/taille";
 import { chercherParNom, chercherSociete, compterMetier, messageRegistre, RegistreIndisponible } from "@/lib/registre";
 import { lireSite } from "@/lib/site";
 import { argumentsDuRegistre, composerArguments } from "@/lib/arguments";
-import { iaActive, lireNom, resumer } from "@/lib/ia";
+import { iaActive, lireNom, presenterSite, resumer } from "@/lib/ia";
+import { paysOuvert } from "@/lib/pays/regles";
+import { exploitantAmericain } from "@/lib/vendeur-us";
 import { choisirSociete, nomsCandidats, rangerParRessemblance, ressemblance } from "@/lib/identite";
 import { composerMetiers } from "@/lib/metiers";
 import { mesurer } from "@/lib/base";
@@ -129,6 +131,15 @@ export async function GET(requete: Request) {
             }
             // Le site dit lui-même qu'il est exploité par une société étrangère, et aucune société britannique ne lui correspond : on le dit.
             const etranger = !sure && !propositions.length && !legauxUK.length ? (site.exploitants ?? []).find((e) => e.etranger) : undefined;
+            // États-Unis ouverts (PAYS_OUVERTS) : pas de registre à lire, la fiche part du site et le vendeur donne ses chiffres.
+            const americain = etranger && paysOuvert("US") ? exploitantAmericain(site.exploitants ?? []) : undefined;
+            if (americain) {
+              dire({ type: "journal", texte: `Run by ${americain.nom}, a US company`, etat: "ok" });
+              dire({ type: "encours", texte: "Writing your company profile" });
+              const fiche = await presenterSite(site.texte).catch(() => null);
+              dire({ type: "vendeur_us", societe: { domaine: site.domaine, nom: americain.nom, description: fiche?.description ?? site.description, points: fiche?.points ?? [] } });
+              return;
+            }
             if (etranger) dire({ type: "journal", texte: `Run by ${etranger.nom}, not a UK company`, etat: "alerte" });
             // Ni nom légal ni société britannique, mais un domaine national étranger (« doctolib.fr ») : on le dit au lieu de demander un numéro.
             const paysSite = !sure && !propositions.length && !legauxUK.length && !etranger ? paysDuDomaine(site.domaine) : undefined;

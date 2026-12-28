@@ -183,6 +183,7 @@ export type Evenement =
   | { type: "annonces"; liste: { date: string; famille: string; genre: string; detail?: string; confidentiel?: boolean; url: string }[]; total: number; comptes: "confidentiels" | "deposes" | "aucun_depot" }
   | { type: "faits"; faits: { texte: string; source: string }[]; requetes: string[]; pages: PageLue[] }
   | { type: "besoin_siren"; message: string; propositions?: Proposition[] }
+  | { type: "vendeur_us"; societe: { domaine: string; nom?: string; description?: string; points: string[] } }
   | { type: "hors_parcours"; message: string }
   | { type: "metiers"; libelle?: string; liste: (Metier & { total?: number })[] }
   | { type: "erreur"; message: string }
