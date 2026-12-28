@@ -27,7 +27,7 @@ export const MARQUE = "acquereur:";
 export type AcquereurEtranger = { nom: string; pays: string; genre: GenreAcquereur; source: string };
 
 const CONSIGNE_MONDE = `
-Also look OUTSIDE the United Kingdom, in any country, for groups in this trade that have bought companies abroad in the last five years, or whose own pages say they want to buy in the UK or in Europe. For these, a UK acquisition is not required; an acquisition of a controlling stake outside their own country is. Give at most eight of them, in "etrangers", a second list of the same JSON object:
+Also look OUTSIDE the United Kingdom, in any country, for groups in this trade that have bought companies abroad in the last five years, or whose own pages say they want to buy in the UK or in Europe. For these, a UK acquisition is not required; an acquisition of a controlling stake outside their own country is: a group that has only bought in its own country is left out. Prefer groups that have bought companies about the size of this one; leave out a multinational that only buys far larger ones. Give at most eight of them, in "etrangers", a second list of the same JSON object:
 "etrangers": [{"nom": "exact name of the acquiring company", "pays": "two-letter ISO code of the country of its head office", "genre": "groupe" or "fonds", "source": "full address of the page where the acquisition or the acquisition policy is written"}]`;
 
 const CONSIGNE = (fonds: boolean) => `You help the owner of a UK company find who could buy it outright. Search the web for the ACTIVE ACQUIRERS of companies in its trade in the United Kingdom:
@@ -85,13 +85,19 @@ export function choisirAcquereur(cherche: string, candidates: Societe[], vendeur
 export const fondsPertinents = (vendeur: Societe) => (rangDe(vendeur) ?? 0) >= 2;
 
 /**
+ * Chercher aussi hors du Royaume-Uni ? Seulement quand REPRENEURS_MONDE est allumé, et pour un vendeur d'au moins dix personnes :
+ * les groupes qui achètent à l'étranger visent plus grand (essai du 28 décembre 2026 sur une société informatique de quatre personnes).
+ */
+export const etrangersPertinents = (vendeur: Societe) => repreneursDuMonde() && fondsPertinents(vendeur);
+
+/**
  * Cherche les acquéreurs actifs du métier sur le web et les retrouve au registre. Null sans clé d'IA ou si la recherche échoue.
  * Chaque société rendue porte `acquereurWeb` : le classement la traite en acheteur avéré, pas en concurrent.
  */
 export async function chercherAcquereurs(vendeur: Societe, texteSite: string | undefined, metiers: string[]): Promise<{ societes: Societe[]; nommes: number; garder: { siren: string; source: string }[]; etrangers: AcquereurEtranger[] } | null> {
   try {
     const contenu = `<societe>${JSON.stringify({ town: vendeur.ville ?? null, region: vendeur.comte ?? null, headcount: vendeur.effectif ?? null, declared_trades: metiers })}</societe>\n<site>${(texteSite ?? "").slice(0, 2000)}</site>`;
-    const consigne = CONSIGNE(fondsPertinents(vendeur)) + (repreneursDuMonde() ? CONSIGNE_MONDE : "");
+    const consigne = CONSIGNE(fondsPertinents(vendeur)) + (etrangersPertinents(vendeur) ? CONSIGNE_MONDE : "");
     const trace = await rechercher(consigne, contenu, 3).catch(() => rechercher(consigne, contenu, 2));
     const objet = trace?.texte?.match(/\{[\s\S]*\}/);
     if (!trace || !objet) return trace ? { societes: [], nommes: 0, garder: [], etrangers: [] } : null;
@@ -107,7 +113,7 @@ export async function chercherAcquereurs(vendeur: Societe, texteSite: string | u
       garder.push({ siren: trouvee.siren, source: `${MARQUE}${genre} ${source}` });
     }
     // Un groupe étranger qui a aussi une société britannique est déjà retenu par elle.
-    const etrangers = repreneursDuMonde() ? nettoyerEtrangers(lu, trace.pages).filter((e) => (fondsPertinents(vendeur) || e.genre === "groupe") && !societes.some((s) => memeNom(e.nom, s))) : [];
+    const etrangers = etrangersPertinents(vendeur) ? nettoyerEtrangers(lu, trace.pages).filter((e) => !societes.some((s) => memeNom(e.nom, s))) : [];
     return { societes, nommes: noms.length, garder, etrangers };
   } catch {
     return null;
