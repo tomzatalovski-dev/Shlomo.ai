@@ -399,4 +399,4 @@ export async function redigerEtRelire(f: FaitsApproche): Promise<{ texte: string
  * Projet de rédaction, à faire valider par l'avocat. La liste d'opposition est tenue dans la base : un STOP vaut pour tous les dossiers.
  */
 export const MENTION_PROSPECTION =
-  "Your business contact details come from the public register at Companies House. Shlomo is writing on behalf of a business for sale, whose name is given after a confidentiality agreement. To stop being contacted, reply STOP: your company will receive no further message from us.";
+  "Your name and role come from the public register at Companies House, and your business email address from a contact data provider or your company's own website. Shlomo is writing on behalf of a business for sale, whose name is given after a confidentiality agreement. To stop being contacted, reply STOP: your company will receive no further message from us.";

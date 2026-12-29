@@ -21,7 +21,7 @@ export default function Page() {
       </section>
       <section>
         <h2>If we wrote to you about a possible acquisition</h2>
-        <p>We found your company's name, your name and your role on the public register at Companies House. Your business email address may have been supplied to us by FullEnrich, a contact data provider. We write to you because your company is in the same trade as, or a trade related to, a company for sale: that is our legitimate interest in contacting you.</p>
+        <p>We found your company's name, your name and your role on the public register at Companies House. Your business email address may have been supplied to us by FullEnrich, a contact data provider. If it was not, we may have used the general address your company publishes on its own website. We write to you because your company is in the same trade as, or a trade related to, a company for sale: that is our legitimate interest in contacting you.</p>
         <p>You can object at any time by replying STOP to one of our messages or by writing to {COURRIEL_CONTACT}. Your company is then placed on our do-not-contact list and receives no further message, for any file.</p>
         <p>Your contact details are never shown to the seller.</p>
         <p>If you reply, we keep a short note of what you told us, attached to your company: for example that the business was not in your trade, too small for you, or that we should come back in six months, and what you would rather buy. We use it so that we do not write to you again about businesses you have already turned down, and so that we can tell you first about one that matches what you are looking for. This note names no one.</p>

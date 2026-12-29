@@ -5,7 +5,8 @@ import { iaActive } from "@/lib/ia";
 import { VERSION } from "@/lib/negociation/manuel";
 import { repondre } from "@/lib/negociation/negociateur";
 import { conversation, dossierPour } from "@/lib/negociation/poste";
-import { chercherCoordonnees, coordonneesActives, estUnePersonne } from "@/lib/coordonnees";
+import { coordonneesActives, estUnePersonne } from "@/lib/coordonnees";
+import { trouverAdresse } from "@/lib/trouver-adresse";
 import { courrielActif, envoyer } from "@/lib/courriel";
 import { composerRelance, destination, envoiReel, equipe, habillerEssai, lienCourt, relancesAuto } from "@/lib/envoi";
 import { adresseDeReponse } from "@/lib/reponses";
@@ -95,9 +96,9 @@ async function preparer(cle: string, action: AFaire["action"], dossier: string, 
 /** Cherche, en parallèle et dans le temps du tour, l'adresse des décideurs sans adresse. Rend le nombre de tentatives et de trouvailles. */
 async function chercherAdressesManquantes(cle: string): Promise<{ cherchees: number; trouvees: number }> {
   if (!coordonneesActives()) return { cherchees: 0, trouvees: 0 };
-  const liste = (await coordonneesAChercher(cle, 6).catch(() => [])).filter((x) => estUnePersonne(x.decideur));
+  const liste = await coordonneesAChercher(cle, 6).catch(() => []);
   const resultats = await Promise.all(liste.map(async (x) => {
-    const c = await chercherCoordonnees(x.decideur, x.nom, x.site, 50_000).catch(() => undefined);
+    const c = await trouverAdresse(estUnePersonne(x.decideur) ? x.decideur : null, x, x.site, 50_000).catch(() => undefined);
     // Une erreur du service n'est pas un « introuvable » : on retentera au prochain tour.
     if (c === undefined) return false;
     await noterCoordonneesCherchees(cle, x.dossier, x.siren, c).catch(() => false);
