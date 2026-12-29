@@ -11,9 +11,12 @@ export default function Image() {
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#ffffff", padding: "72px 80px", color: "#131c33" }}>
-        <svg width={Math.round((38 * LOGO.largeur) / LOGO.hauteur)} height={38} viewBox={`0 0 ${LOGO.largeur} ${LOGO.hauteur}`}>
+        <svg width={Math.round((72 * LOGO.largeur) / LOGO.hauteur)} height={72} viewBox={`0 0 ${LOGO.largeur} ${LOGO.hauteur}`}>
+          <g transform={LOGO.repere} strokeWidth={36} strokeLinejoin="round">
+            <path d={LOGO.cotes} fill={LOGO.violetFonce} stroke={LOGO.violetFonce} />
+            <path d={LOGO.facade} fill={LOGO.violet} stroke={LOGO.violet} />
+          </g>
           <path d={LOGO.nom} fill="#131c33" />
-          <path d={LOGO.ai} fill="#5b6275" />
         </svg>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 76, fontWeight: 700, lineHeight: 1.08, letterSpacing: -2 }}>The first LLM that really helps you find a buyer.</div>

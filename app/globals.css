@@ -30,8 +30,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 /* En-tête */
 .haut { display: flex; align-items: center; gap: 40px; padding: 32px clamp(24px, 5vw, 64px); flex-wrap: wrap; }
 .logo { display: inline-flex; align-items: center; text-decoration: none; }
-.logo-trace { display: block; height: 16px; width: auto; flex: none; }
-.logo-trace .logo-ai { fill: var(--gris); }
+.logo-trace { display: block; height: 34px; width: auto; flex: none; }
 .etapes { display: flex; align-items: center; gap: 8px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
 .etapes li { min-width: 28px; height: 28px; border-radius: 14px; display: grid; place-items: center; font-size: 13px; font-weight: 500; border: 1px solid var(--contour); color: var(--gris); }
 .etapes li.ici { border: 0; border-bottom: 2px solid var(--encre); border-radius: 0; padding: 0 2px; color: var(--encre); font-weight: 600; }
@@ -1299,7 +1298,7 @@ a.lead:hover { border-color: var(--encre); }
   .rapport ul { margin: 0; padding-left: 16pt; }
   .rapport-tete { display: flex; justify-content: space-between; align-items: baseline; font-size: 9pt; color: #555; border-bottom: 2px solid var(--encre); padding-bottom: 6pt; }
   .rapport-logo { color: var(--encre); }
-  .rapport-logo .logo-trace { height: 11pt; }
+  .rapport-logo .logo-trace { height: 22pt; }
   .rapport-sous { color: #555; font-size: 9.5pt; }
   .rapport-chiffres { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; margin: 0 0 10pt; }
   .rapport-chiffres div { border: 1px solid #ccd; border-radius: 6pt; padding: 6pt 8pt; }
