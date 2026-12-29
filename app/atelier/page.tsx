@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import type { EvenementAtelier, LigneAtelier } from "@/lib/types";
 import { Avance, Compteur, attendre, useFile } from "@/app/composants/scene";
 import { ordonner, prioriteDe } from "@/lib/priorite";
+import { Logo } from "@/app/composants/Logo";
 
 type Colonne = "nom" | "decideur" | "message" | "etat";
 type Poste = { siren: string; colonne: Colonne };
@@ -227,7 +228,7 @@ function Atelier() {
   return (
     <div className="page epure">
       <header className="haut">
-        <a className="logo" href="/">Shlomo<span> AI</span></a>
+        <a className="logo" href="/"><Logo /></a>
         <span className="repere">{societe ? `${societe} · ` : ""}step 5 of 6</span>
       </header>
 

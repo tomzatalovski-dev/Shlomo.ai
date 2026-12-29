@@ -2,6 +2,7 @@ import type { Suivi } from "@/lib/base";
 import { articlesDuMandat, CONTROLE_REGISTRE_DEPUIS, numeroMandat } from "@/lib/mandat";
 import { nomLisible } from "@/lib/lieu";
 import Imprimer from "./Imprimer";
+import { Logo } from "@/app/composants/Logo";
 
 const jour = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" });
 const heure = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
@@ -15,7 +16,7 @@ export function Cadre({ jeton, children }: { jeton?: string; children: React.Rea
   return (
     <div className="page epure">
       <header className="haut sans-impression">
-        <a className="logo" href="/">Shlomo<span> AI</span></a>
+        <a className="logo" href="/"><Logo /></a>
         {jeton && <a className="lien" href={`/suivi?d=${encodeURIComponent(jeton)}`}>Back to my dashboard</a>}
       </header>
       {children}
@@ -36,7 +37,7 @@ export function Acte({ suivi, mandat: m, jeton }: { suivi: Suivi; mandat: NonNul
       </div>
       <main className="acte-m">
         <header className="acte-tete">
-          <b className="acte-marque">Shlomo AI</b>
+          <b className="acte-marque"><Logo /></b>
           <span>{numero ? `Mandate no. ${numero}` : "Mandate"}</span>
         </header>
 

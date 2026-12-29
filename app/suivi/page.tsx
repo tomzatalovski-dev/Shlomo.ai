@@ -23,6 +23,7 @@ import { prioriteDe } from "@/lib/priorite";
 import { enAnglais } from "@/lib/journal";
 import { journalDeChasse } from "@/lib/chasse";
 import { Chasse } from "./Chasse";
+import { Logo } from "@/app/composants/Logo";
 
 export const dynamic = "force-dynamic";
 // L'adresse de cette page contient le jeton secret du dossier : ni indexation, ni fuite vers d'autres sites.
@@ -54,7 +55,7 @@ function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page epure">
       <header className="haut">
-        <a className="logo" href="/">Shlomo<span> AI</span></a>
+        <a className="logo" href="/"><Logo /></a>
         <span className="repere">Your sale</span>
       </header>
       {children}
@@ -128,7 +129,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
   return (
     <div className="page epure">
       <header className="haut">
-        <a className="logo" href="/">Shlomo<span> AI</span></a>
+        <a className="logo" href="/"><Logo /></a>
         <span className="repere">{nomLisible(suivi.societe.nom)}</span>
       </header>
 

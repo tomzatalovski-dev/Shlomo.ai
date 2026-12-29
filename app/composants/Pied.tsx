@@ -1,3 +1,4 @@
+import { Logo } from "@/app/composants/Logo";
 /** Liens vers les pages légales, au pied du site. */
 export function Pied() {
   return (
@@ -19,7 +20,7 @@ export function Pied() {
 export function PageLegale({ titre, chapeau, children }: { titre: string; chapeau: string; children: React.ReactNode }) {
   return (
     <div className="page blanc">
-      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
+      <header className="haut"><a className="logo" href="/"><Logo /></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>

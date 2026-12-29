@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { lireFiche, mesurer } from "@/lib/base";
 import { lignesFiche } from "@/lib/fiche";
 import Demande from "./Demande";
+import { Logo } from "@/app/composants/Logo";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Company for sale, anonymous profile — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -15,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   return (
     <div className="page">
       <header className="haut">
-        <a className="logo" href="/">Shlomo<span> AI</span></a>
+        <a className="logo" href="/"><Logo /></a>
       </header>
       <div className="corps seul">
         <main className="resultat">

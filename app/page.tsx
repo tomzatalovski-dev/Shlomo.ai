@@ -3,6 +3,7 @@ import { Pied } from "./composants/Pied";
 import { Recherche } from "./composants/Recherche";
 import { Icone } from "./composants/Icone";
 import { enJsonLd, faq, service } from "@/lib/donnees-structurees";
+import { Logo } from "@/app/composants/Logo";
 
 export const metadata: Metadata = { alternates: { canonical: "/" }, openGraph: { url: "/" } };
 
@@ -50,7 +51,7 @@ export default function Accueil() {
         }}
       />
       <header className="haut haut-accueil">
-        <a className="logo" href="/">Shlomo<span> AI</span></a>
+        <a className="logo" href="/"><Logo /></a>
         <nav aria-label="Main">
           <a href="#how">How it works</a>
           <a href="#trust">Why trust it</a>

@@ -12,6 +12,7 @@ import { indicesDeQualite } from "@/lib/qualite";
 import { memeSignataireAilleurs, VERDICTS } from "@/lib/securite";
 import Fil from "./Fil";
 import Courtier from "./Courtier";
+import { Logo } from "@/app/composants/Logo";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Poste de négociation — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -52,7 +53,7 @@ function direActe(a: Acte): string {
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
+      <header className="haut"><a className="logo" href="/"><Logo /></a></header>
       <div className="corps seul banc"><main className="resultat">{children}</main></div>
     </div>
   );
