@@ -1,8 +1,16 @@
 {
   "crons": [
     {
+      "path": "/api/sante",
+      "schedule": "0 6 * * *"
+    },
+    {
       "path": "/api/plancher",
       "schedule": "30 6 * * *"
+    },
+    {
+      "path": "/api/preparation",
+      "schedule": "40 6 * * *"
     },
     {
       "path": "/api/orchestre",

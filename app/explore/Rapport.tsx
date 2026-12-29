@@ -1,5 +1,6 @@
 "use client";
 
+import { SITE } from "@/lib/marque";
 import type { Metier, RepreneurMasque, ResumeIA, Societe, EvenementRepreneurs } from "@/lib/types";
 import type { Estimation } from "@/lib/estimation";
 import { MULTIPLE_BAS, MULTIPLE_HAUT, valeurComptable } from "@/lib/estimation";
@@ -69,7 +70,7 @@ export function Rapport(d: DonneesRapport) {
   const comptable = d.valeur?.possible && !d.valeur.saisi ? undefined : valeurComptable(s.finances);
   const dernier = s.finances.at(-1);
   const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  const origine = typeof window !== "undefined" ? window.location.origin : "https://shlomo.uk";
+  const origine = typeof window !== "undefined" ? window.location.origin : SITE;
   const lien = `${origine}/explore?q=${encodeURIComponent(s.siren)}`;
   const n = d.liste.length;
   const equipe = optionEquipe(s, d.annonce);

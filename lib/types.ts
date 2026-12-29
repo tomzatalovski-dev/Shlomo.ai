@@ -137,7 +137,7 @@ export type EvenementRepreneurs =
   | { type: "metier"; total: number }
   | { type: "metiers"; liste: Metier[] }
   | { type: "passage"; profil: ProfilRepreneur; libelle: string; candidats: CandidatMasque[]; echec?: boolean }
-  | { type: "repreneurs"; liste: RepreneurMasque[]; examinees: number }
+  | { type: "repreneurs"; liste: RepreneurMasque[]; examinees: number; /** La liste complète, illisible pour le navigateur (lib/liste-vue.ts), rendue à la signature. */ scelle?: string }
   /** Acheteurs hors du Royaume-Uni : pays et genre seulement ; `scelle` porte les noms, illisibles, jusqu'à la signature (lib/etrangers.ts). */
   | { type: "etrangers"; liste: { pays: string; genre: "groupe" | "fonds" }[]; scelle: string }
   | { type: "indices"; rang: number; genres: ("rachat" | "croissance" | "alerte")[]; pages: number }

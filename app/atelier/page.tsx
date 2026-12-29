@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import type { EvenementAtelier, LigneAtelier } from "@/lib/types";
 import { Avance, Compteur, attendre, useFile } from "@/app/composants/scene";
 import { ordonner, prioriteDe } from "@/lib/priorite";
+import { AGENTS_ATELIER } from "@/lib/plafonds";
 import { Logo } from "@/app/composants/Logo";
 
 type Colonne = "nom" | "decideur" | "message" | "etat";
@@ -13,7 +14,8 @@ type Direct = { agent: number; pour: string; texte: string };
 type Trace = { genre: "requete" | "page" | "fait" | "info" | "relu" | "relu corrige"; texte: string; detail?: string; cle: number };
 type Ecran = { cible?: string; etat: string; actif: boolean; traces: Trace[] };
 
-const AGENTS = [1, 2, 3];
+/** Autant d'agents à l'écran que de travailleurs sur le serveur. */
+const AGENTS = Array.from({ length: AGENTS_ATELIER }, (_, i) => i + 1);
 
 const ETAT: Record<LigneAtelier["etat"], string> = {
   a_faire: "Waiting",
@@ -212,18 +214,18 @@ function Atelier() {
   const affichees = lignes ? (fini ? ordonner(lignes) : lignes) : [];
   const traites = utiles.filter((l) => l.etat !== "a_faire").length;
   const pct = fini ? 100 : utiles.length ? Math.max(6, Math.round((traites / utiles.length) * 92)) : 6;
-  const agentSur = (siren: string, colonne: Colonne) => [1, 2, 3].find((n) => postes[n]?.siren === siren && postes[n]?.colonne === colonne);
+  const agentSur = (siren: string, colonne: Colonne) => AGENTS.find((n) => postes[n]?.siren === siren && postes[n]?.colonne === colonne);
 
   const etatDeLigne = (l: LigneAtelier) => {
     // Un agent est sur cette ligne : on dit ce qu'il y fait, en direct.
-    const n = [1, 2, 3].find((a) => postes[a]?.siren === l.siren);
+    const n = AGENTS.find((a) => postes[a]?.siren === l.siren);
     if (n && ecrans[n]?.actif && ecrans[n]?.etat) return <span className="etat-net vivant">{ecrans[n].etat}</span>;
     if (l.etat === "pret" && prioriteDe(l.signaux) === "a_verifier") return <span className="etat-net alerte">To check before sending</span>;
     return <span className={l.etat === "pret" ? "etat-net fort" : "etat-net"}>{l.etat === "pret" && prioriteDe(l.signaux) === "prioritaire" ? "Ready, top priority" : ETAT[l.etat]}</span>;
   };
   const faits = utiles.reduce((n, l) => n + (l.signaux?.length ?? 0), 0);
   const lu = ouvert && lignes ? lignes.find((l) => l.siren === ouvert) : null;
-  const montre = lu?.message ? { titre: `Message for ${lu.nom}`, vivant: false, texte: lu.message } : direct ? { titre: `Agent ${direct.agent} is writing to ${direct.pour}`, vivant: !fini, texte: direct.texte } : null;
+  const montre = lu?.message ? { titre: `Message for ${lu.nom}`, vivant: false, texte: lu.message } : direct ? { titre: fini ? `Message for ${direct.pour}` : `Agent ${direct.agent} is writing to ${direct.pour}`, vivant: !fini, texte: direct.texte } : null;
 
   return (
     <div className="page epure">
@@ -239,7 +241,7 @@ function Atelier() {
           {lignes && (
             <p className="bilan" aria-live="polite">
               <b><Compteur valeur={decideurs} duree={400} /></b> decision-maker{decideurs > 1 ? "s" : ""} identified out of {utiles.length}
-              {pagesLues > 0 && <>, <b><Compteur valeur={pagesLues} duree={300} /></b> pages read</>}
+              {pagesLues > 0 && <>, <b><Compteur valeur={pagesLues} duree={300} /></b> page{pagesLues > 1 ? "s" : ""} read</>}
               {faits > 0 && <>, <b><Compteur valeur={faits} duree={400} /></b> public fact{faits > 1 ? "s" : ""}</>}
               , <b><Compteur valeur={messages} duree={400} /></b> message{messages > 1 ? "s" : ""} written
               {relus > 0 && <>, of which <Compteur valeur={relus} duree={400} /> reviewed by a second agent{corriges > 0 ? ` and ${corriges} corrected` : ""}</>}.
@@ -247,10 +249,10 @@ function Atelier() {
           )}
         </div>
 
-        {!erreur && <Avance pct={pct} texte={fini ? "Preparation complete" : `${traites} buyer${traites > 1 ? "s" : ""} done out of ${utiles.length}`} trace={journal.length ? `Agent ${journal[journal.length - 1].agent} ${journal[journal.length - 1].texte}` : undefined} />}
+        {!erreur && <Avance pct={pct} texte={fini ? "Preparation complete" : `${traites} buyer${traites === 1 ? "" : "s"} done out of ${utiles.length}`} trace={journal.length ? `Agent ${journal[journal.length - 1].agent} ${journal[journal.length - 1].texte}` : undefined} />}
 
         {!fini && !erreur && Object.keys(ecrans).length > 0 && (
-          <section className="agents-net" aria-label="Les agents au travail">
+          <section className="agents-net" aria-label="Agents at work">
             {AGENTS.map((n) => {
               const ecran = ecrans[n];
               const trace = ecran?.traces.at(-1);

@@ -1,5 +1,6 @@
 "use client";
 
+import { suivreFlux } from "@/lib/suivre-flux";
 import { VendeurUS, type SocieteUS } from "../composants/VendeurUS";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -101,6 +102,8 @@ function Section({ titre, children, cible }: { titre: string; children: React.Re
   );
 }
 
+const COUPURE = "The connection dropped. Try again to restart.";
+
 type Etrangers = Extract<EvenementRepreneurs, { type: "etrangers" }>;
 
 function Explore() {
@@ -131,6 +134,7 @@ function Explore() {
   // Étape 4
   const [liste, setListe] = useState<RepreneurMasque[] | null>(null);
   const [visibles, setVisibles] = useState(0);
+  const [listeScellee, setListeScellee] = useState<string>();
   const [etrangers, setEtrangers] = useState<Etrangers | null>(null);
   const [examinees, setExaminees] = useState(0);
   const [indices, setIndices] = useState<Record<number, ("rachat" | "croissance" | "alerte")[]>>({});
@@ -224,21 +228,12 @@ function Explore() {
 
   useEffect(() => {
     travail("Reading your entry");
-    const flux = new EventSource(`/api/analyse?q=${encodeURIComponent(q)}${siteDonne ? `&site=${encodeURIComponent(siteDonne)}` : ""}`);
-    let termine = false;
-    flux.onmessage = (m) => {
-      const e = JSON.parse(m.data) as Evenement;
-      if (e.type === "fin" || e.type === "erreur" || e.type === "besoin_siren" || e.type === "hors_parcours" || e.type === "vendeur_us") {
-        termine = true;
-        flux.close();
-      }
-      jouerAnalyse(e);
-    };
-    flux.onerror = () => {
-      flux.close();
-      if (!termine) jouerAnalyse({ type: "erreur", message: "The connection dropped. Reload the page to restart." });
-    };
-    return () => flux.close();
+    return suivreFlux<Evenement>(
+      `/api/analyse?q=${encodeURIComponent(q)}${siteDonne ? `&site=${encodeURIComponent(siteDonne)}` : ""}`,
+      (e) => e.type === "fin" || e.type === "erreur" || e.type === "besoin_siren" || e.type === "hors_parcours" || e.type === "vendeur_us",
+      jouerAnalyse,
+      () => jouerAnalyse({ type: "erreur", message: COUPURE }),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, siteDonne, jouerAnalyse]);
 
@@ -300,6 +295,7 @@ function Explore() {
       travail("Ranking the companies with a reason to buy you");
       setExaminees(e.examinees);
       setListe(e.liste);
+      setListeScellee(e.scelle);
       try {
         const garde = sessionStorage.getItem(`etrangers:${societe?.siren}`);
         if (garde) setEtrangers(JSON.parse(garde) as Etrangers);
@@ -354,21 +350,7 @@ function Explore() {
     const d = !domaine && description.trim().length >= 80 ? description.trim().slice(0, 500) : "";
     const url = `/api/repreneurs?apercu=1&siren=${societe.siren}${m?.length ? `&m=${encodeURIComponent(JSON.stringify(m))}` : ""}${domaine ? `&site=${encodeURIComponent(domaine)}` : ""}${annonce ? `&e=${annonce}` : ""}${d ? `&d=${encodeURIComponent(d)}` : ""}`;
     travail("Listing the trades and areas to search");
-    const flux = new EventSource(url);
-    let termine = false;
-    flux.onmessage = (msg) => {
-      const e = JSON.parse(msg.data) as EvenementRepreneurs;
-      if (e.type === "fin" || e.type === "erreur") {
-        termine = true;
-        flux.close();
-      }
-      jouerRepreneurs(e);
-    };
-    flux.onerror = () => {
-      flux.close();
-      if (!termine) jouerRepreneurs({ type: "erreur", message: "The connection dropped. Reload the page to restart." });
-    };
-    return () => flux.close();
+    return suivreFlux<EvenementRepreneurs>(url, (e) => e.type === "fin" || e.type === "erreur", jouerRepreneurs, () => jouerRepreneurs({ type: "erreur", message: COUPURE }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
@@ -715,7 +697,7 @@ function Explore() {
           approche={Boolean(apercu)}
           rachats={Object.values(indices).filter((g) => g.includes("rachat") && !g.includes("alerte")).length}
           apercu={liste.slice(0, 3).map((r) => ({ rang: r.rang, titre: bilans[r.rang]?.titre ?? r.raison, detail: r.details[0], score: r.score, decideur: decideurs[r.rang] }))}
-          mandat={{ metiers: JSON.stringify(metier?.liste.map(({ code, libelle, lien }) => ({ code, libelle, lien })) ?? []), site: site?.domaine ?? "", taille: annonce ? String(annonce) : "", etrangers: etrangers?.scelle }}
+          mandat={{ metiers: JSON.stringify(metier?.liste.map(({ code, libelle, lien }) => ({ code, libelle, lien })) ?? []), site: site?.domaine ?? "", taille: annonce ? String(annonce) : "", etrangers: etrangers?.scelle, liste: listeScellee }}
           fermer={() => setPaiement(false)}
           rapport={fini ? () => imprimerRapport(societe.nom) : undefined}
         />

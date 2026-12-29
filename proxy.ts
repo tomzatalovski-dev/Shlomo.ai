@@ -1,4 +1,5 @@
 import type { NextFetchEvent, NextRequest } from "next/server";
+import { CLE_BASE, URL_BASE } from "./lib/acces-base";
 import { cheminRobot, robotDe } from "./lib/robots-ia";
 
 /**
@@ -9,12 +10,10 @@ import { cheminRobot, robotDe } from "./lib/robots-ia";
 export function proxy(requete: NextRequest, evenement: NextFetchEvent) {
   const robot = robotDe(requete.headers.get("user-agent"));
   if (!robot) return;
-  const cle = (process.env.SUPABASE_SECRET_KEY ?? "").trim() || process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_b1biTFFj_MgHYopG9_U3Dw_-5iQnOns";
-  const base = process.env.SUPABASE_URL ?? "https://ceapsneunznyyjplpgib.supabase.co";
   evenement.waitUntil(
-    fetch(`${base}/rest/v1/rpc/noter_passage_robot`, {
+    fetch(`${URL_BASE}/rest/v1/rpc/noter_passage_robot`, {
       method: "POST",
-      headers: { "content-type": "application/json", apikey: cle },
+      headers: { "content-type": "application/json", apikey: CLE_BASE },
       body: JSON.stringify({ p_robot: robot, p_chemin: cheminRobot(requete.nextUrl.pathname) }),
       signal: AbortSignal.timeout(3_000),
     }).then(

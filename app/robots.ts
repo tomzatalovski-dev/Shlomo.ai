@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/marque";
 import type { MetadataRoute } from "next";
 import { ROBOTS_BIENVENUS } from "@/lib/robots-ia";
 
@@ -15,7 +16,7 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: [...ROBOTS_BIENVENUS], allow: "/", disallow: FERME },
       { userAgent: "*", allow: "/", disallow: FERME },
     ],
-    sitemap: "https://shlomo.uk/sitemap.xml",
-    host: "https://shlomo.uk",
+    sitemap: `${SITE}/sitemap.xml`,
+    host: SITE,
   };
 }
