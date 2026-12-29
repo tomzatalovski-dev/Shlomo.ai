@@ -6,6 +6,7 @@ import Signer from "./Signer";
 import PasCelleCi from "./PasCelleCi";
 import { Creneau, DeposerOffre } from "./Suite";
 import { dateHeureUK as date, direCreneau, livres, poids } from "@/lib/creneaux";
+import { Logo } from "@/app/composants/Logo";
 
 export const dynamic = "force-dynamic";
 // L'adresse contient le jeton propre à ce repreneur : ni indexation, ni fuite vers d'autres sites.
@@ -30,7 +31,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
 
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
+      <header className="haut"><a className="logo" href="/"><Logo /></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           {!a ? (

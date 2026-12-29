@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Logo } from "@/app/composants/Logo";
 
 export const metadata: Metadata = { title: "Page not found — Shlomo AI" };
 
@@ -6,7 +7,7 @@ export const metadata: Metadata = { title: "Page not found — Shlomo AI" };
 export default function Introuvable() {
   return (
     <div className="page epure blanc">
-      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
+      <header className="haut"><a className="logo" href="/"><Logo /></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>

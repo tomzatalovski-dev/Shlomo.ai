@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { lireAudience, lireEntonnoir, type Etape } from "@/lib/base";
 import { Audience } from "./Audience";
+import { Logo } from "@/app/composants/Logo";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Pilotage — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -48,7 +49,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const [chiffres, audience] = await Promise.all([lireEntonnoir(code).catch(() => null), lireAudience(code).catch(() => null)]);
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
+      <header className="haut"><a className="logo" href="/"><Logo /></a></header>
       <div className="corps seul">
         <main className="resultat">
           {!chiffres ? (

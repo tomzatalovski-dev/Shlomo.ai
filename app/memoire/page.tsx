@@ -5,6 +5,7 @@ import { nomLisible as lisible } from "@/lib/lieu";
 import { apprendre, LIBELLE_MOTIF, LIBELLE_SIGNAL, POSITIFS, SEUIL_APPRENTISSAGE, type Apprentissage, type Signal } from "@/lib/memoire";
 import { RAISONS_REFUS, type RaisonRefus } from "@/lib/refus";
 import { NoterLecon, Oublier } from "./Gestes";
+import { Logo } from "@/app/composants/Logo";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Mémoire — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -197,7 +198,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const cadre = (contenu: React.ReactNode) => (
     <div className="cc3">
       <header className="cc3-haut">
-        <a className="cc3-logo" href="/">Shlomo AI</a>
+        <a className="cc3-logo" href="/"><Logo /></a>
         <nav className="cc3-nav"><a href={`/leads?c=${code}`}>Centre de commande</a><a href={`/poste?c=${code}`}>Poste de négociation</a></nav>
       </header>
       <main className="cc3-corps">{contenu}</main>

@@ -29,7 +29,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 
 /* En-tête */
 .haut { display: flex; align-items: center; gap: 40px; padding: 32px clamp(24px, 5vw, 64px); flex-wrap: wrap; }
-.logo { font-family: var(--titre); font-weight: 700; font-size: 21px; letter-spacing: -0.02em; text-decoration: none; }
+.logo { display: inline-flex; align-items: center; text-decoration: none; }
+.logo-trace { display: block; height: 16px; width: auto; flex: none; }
+.logo-trace .logo-ai { fill: var(--gris); }
 .etapes { display: flex; align-items: center; gap: 8px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
 .etapes li { min-width: 28px; height: 28px; border-radius: 14px; display: grid; place-items: center; font-size: 13px; font-weight: 500; border: 1px solid var(--contour); color: var(--gris); }
 .etapes li.ici { border: 0; border-bottom: 2px solid var(--encre); border-radius: 0; padding: 0 2px; color: var(--encre); font-weight: 600; }
@@ -1154,7 +1156,7 @@ a.lead:hover { border-color: var(--encre); }
 /* Centre de commande (v3) : page blanche, texte d'abord, une seule hiérarchie — ce qu'il faut faire, puis où en est chaque affaire. */
 .cc3 { min-height: 100vh; background: #fff; color: var(--encre); }
 .cc3-haut { display: flex; align-items: center; gap: 24px; padding: 18px clamp(20px, 4vw, 48px); border-bottom: 1px solid var(--trait); flex-wrap: wrap; }
-.cc3-logo { font-weight: 700; font-size: 19px; letter-spacing: -0.02em; text-decoration: none; color: var(--encre); }
+.cc3-logo { display: inline-flex; align-items: center; text-decoration: none; color: var(--encre); }
 .cc3-nav { margin-left: auto; display: flex; gap: 22px; font-size: 14px; }
 .cc3-nav a { color: var(--gris); text-decoration: none; }
 .cc3-nav a:hover { color: var(--encre); }
@@ -1294,7 +1296,8 @@ a.lead:hover { border-color: var(--encre); }
   .rapport p { margin: 0 0 6pt; }
   .rapport ul { margin: 0; padding-left: 16pt; }
   .rapport-tete { display: flex; justify-content: space-between; align-items: baseline; font-size: 9pt; color: #555; border-bottom: 2px solid var(--encre); padding-bottom: 6pt; }
-  .rapport-logo { font-weight: 700; font-size: 14pt; color: var(--encre); letter-spacing: -0.02em; }
+  .rapport-logo { color: var(--encre); }
+  .rapport-logo .logo-trace { height: 11pt; }
   .rapport-sous { color: #555; font-size: 9.5pt; }
   .rapport-chiffres { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; margin: 0 0 10pt; }
   .rapport-chiffres div { border: 1px solid #ccd; border-radius: 6pt; padding: 6pt 8pt; }
@@ -1321,7 +1324,7 @@ a.lead:hover { border-color: var(--encre); }
 .acte-m { max-width: 21cm; margin: 24px auto 48px; padding: 2cm 2.2cm; background: #fff; color: var(--encre); box-shadow: var(--ombre); border-radius: 4px; display: flex; flex-direction: column; gap: 28px; font-size: 15px; line-height: 1.55; }
 .acte-m h1 { margin: 0; font-size: 30px; letter-spacing: -0.025em; line-height: 1.15; }
 .acte-tete { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--gris); padding-bottom: 14px; border-bottom: 1px solid var(--trait); }
-.acte-marque { font-size: 18px; color: var(--encre); letter-spacing: -0.02em; }
+.acte-marque { color: var(--encre); }
 .acte-gris { margin: 6px 0 0; color: var(--gris); font-size: 14px; }
 .acte-parties { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 .acte-parties div, .acte-signature div { display: flex; flex-direction: column; gap: 2px; }
@@ -1351,7 +1354,6 @@ a.lead:hover { border-color: var(--encre); }
 
 /* Accueil, passe « confiance » (8 déc. 2026) : fond blanc de la charte, menu, relevé d'une vraie analyse, trois étapes, preuves vérifiables. */
 .accueil { background: #fff; }
-.logo span { color: var(--gris); }
 .blanc { background: #fff; }
 .haut-accueil { justify-content: space-between; gap: 24px; padding-top: 24px; padding-bottom: 24px; position: sticky; top: 0; z-index: 5; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid transparent; }
 .haut-accueil nav { display: flex; gap: 32px; font-size: 15px; margin-left: auto; }
@@ -1410,7 +1412,6 @@ a.lead:hover { border-color: var(--encre); }
   .accueil .preuves li { padding: 24px; }
   .exemple-prix dt { font-size: 15px; }
 }
-.rapport-logo span { color: var(--gris); }
 .blanc .preuves li { border: 1px solid var(--trait); border-radius: 20px; }
 
 /* /buy : inscription des repreneurs en conversation, une question à la fois. */

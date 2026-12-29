@@ -3,6 +3,7 @@ import { Pied } from "../composants/Pied";
 import { Estimateur } from "../composants/Estimateur";
 import { enJsonLd, faq } from "@/lib/donnees-structurees";
 import { MULTIPLE_PETITES, MULTIPLE_TOUTES, QUESTIONS, SOURCE_MULTIPLES } from "@/lib/valeur-outil";
+import { Logo } from "@/app/composants/Logo";
 
 const TITRE = "Business valuation calculator";
 const DESCRIPTION = "Type your EBITDA and see what UK companies of your size sold for: published median multiples (MarktoMarket, H1 2026), with an honest range, not a valuation.";
@@ -21,7 +22,7 @@ export default function Page() {
   return (
     <div className="page epure blanc">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: enJsonLd(faq(QUESTIONS)) }} />
-      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
+      <header className="haut"><a className="logo" href="/"><Logo /></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>

@@ -14,6 +14,7 @@ import { Garder } from "@/app/composants/Garder";
 import { BoutonRapport, Rapport, imprimerRapport } from "./Rapport";
 import { optionEquipe } from "@/lib/equipe";
 import { MULTIPLE_BAS, MULTIPLE_HAUT, estimer, estimerAvecBenefice, lireMontant, valeurComptable } from "@/lib/estimation";
+import { Logo } from "@/app/composants/Logo";
 
 /**
  * Le parcours, sur le modèle d'Explee : une seule page, six étapes qui s'enchaînent sans un clic,
@@ -447,7 +448,7 @@ function Explore() {
   return (
     <div className="page explore">
       <header className="haut">
-        <a className="logo" href="/">Shlomo<span> AI</span></a>
+        <a className="logo" href="/"><Logo /></a>
         {societe?.nom && <span className="repere">{societe.nom}</span>}
       </header>
 

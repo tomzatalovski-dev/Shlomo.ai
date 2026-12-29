@@ -7,6 +7,7 @@ import { CALENDRIERS, LOCAUX, OBJETS, PIECES, RAISONS, SANS_LUI, chiffres, enUne
 import Imprimer from "./Imprimer";
 import Pieces from "./Pieces";
 import { montant } from "@/lib/argent";
+import { Logo } from "@/app/composants/Logo";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Broker pack — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -27,7 +28,7 @@ const VERDICT_EN = { conforme: "passed", a_verifier: "passed with points to chec
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a><span className="repere">Broker pack · confidential</span></header>
+      <header className="haut"><a className="logo" href="/"><Logo /></a><span className="repere">Broker pack · confidential</span></header>
       <div className="corps seul banc"><main className="resultat">{children}</main></div>
     </div>
   );

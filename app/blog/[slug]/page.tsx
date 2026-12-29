@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Pied } from "../../composants/Pied";
 import { ARTICLES, articleDe, articlesLies, dateLisible } from "@/lib/blog";
 import { enJsonLd } from "@/lib/donnees-structurees";
+import { Logo } from "@/app/composants/Logo";
 
 export const dynamicParams = false;
 export const generateStaticParams = () => ARTICLES.map((a) => ({ slug: a.slug }));
@@ -50,7 +51,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     <div className="page epure blanc">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: enJsonLd(donnees) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: enJsonLd(fil) }} />
-      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
+      <header className="haut"><a className="logo" href="/"><Logo /></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>

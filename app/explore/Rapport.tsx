@@ -6,6 +6,7 @@ import { MULTIPLE_BAS, MULTIPLE_HAUT, valeurComptable } from "@/lib/estimation";
 import { euros } from "@/app/composants/scene";
 import { direVille } from "@/lib/lieu";
 import { optionEquipe } from "@/lib/equipe";
+import { Logo } from "@/app/composants/Logo";
 
 /**
  * Le rapport à emporter : à la fin de l'analyse, le dirigeant l'enregistre en PDF (ou l'imprime) pour le garder
@@ -82,7 +83,7 @@ export function Rapport(d: DonneesRapport) {
   return (
     <article className="rapport" aria-hidden="true">
       <header className="rapport-tete">
-        <span className="rapport-logo">Shlomo<span> AI</span></span>
+        <span className="rapport-logo"><Logo /></span>
         <span>{date}</span>
       </header>
       <h1>{s.nom}</h1>

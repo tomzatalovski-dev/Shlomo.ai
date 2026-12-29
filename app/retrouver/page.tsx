@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Logo } from "@/app/composants/Logo";
 
 /** Un vendeur qui a perdu son lien de suivi le reçoit de nouveau à l'adresse donnée à la signature. */
 export default function Page() {
@@ -10,7 +11,7 @@ export default function Page() {
 
   return (
     <div className="page blanc">
-      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
+      <header className="haut"><a className="logo" href="/"><Logo /></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>

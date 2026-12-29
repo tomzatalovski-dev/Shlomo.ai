@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Pied } from "../composants/Pied";
 import Partenaire from "./Partenaire";
 import { enJsonLd, faq, service } from "@/lib/donnees-structurees";
+import { Logo } from "@/app/composants/Logo";
 
 export const metadata: Metadata = {
   title: "Sell-side introductions for UK business brokers — Shlomo AI",
@@ -47,7 +48,7 @@ export default function Page() {
           ),
         }}
       />
-      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
+      <header className="haut"><a className="logo" href="/"><Logo /></a></header>
 
       <main className="hero">
         <h1>Owners who want to sell, <span>with the file already done.</span></h1>

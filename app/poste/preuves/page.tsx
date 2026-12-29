@@ -4,6 +4,7 @@ import { chercherSociete } from "@/lib/registre";
 import { construirePreuves } from "@/lib/preuves";
 import Imprimer from "./Imprimer";
 import { montant } from "@/lib/argent";
+import { Logo } from "@/app/composants/Logo";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Deal file — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -32,7 +33,7 @@ const VERDICT_EN = { conforme: "Passed", a_verifier: "Passed with points to chec
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <div className="page">
-      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a><span className="repere">Deal file</span></header>
+      <header className="haut"><a className="logo" href="/"><Logo /></a><span className="repere">Deal file</span></header>
       <div className="corps seul banc"><main className="resultat">{children}</main></div>
     </div>
   );

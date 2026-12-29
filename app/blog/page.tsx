@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Pied } from "../composants/Pied";
 import { ARTICLES, dateLisible } from "@/lib/blog";
 import { enJsonLd } from "@/lib/donnees-structurees";
+import { Logo } from "@/app/composants/Logo";
 
 export const metadata: Metadata = {
   title: "Blog: selling a UK company, buyers, tax and AI — Shlomo AI",
@@ -24,7 +25,7 @@ export default function Page() {
   return (
     <div className="page epure blanc">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: enJsonLd(donnees) }} />
-      <header className="haut"><a className="logo" href="/">Shlomo<span> AI</span></a></header>
+      <header className="haut"><a className="logo" href="/"><Logo /></a></header>
       <div className="corps seul contrat-page">
         <main className="resultat">
           <div>
