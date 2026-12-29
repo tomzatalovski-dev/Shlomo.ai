@@ -48,6 +48,17 @@ const VAGUE3: Relance[] = [
   premier("amos", "commercial@amosestates.com", "Hi Colin,", "a business in Essex"),
   premier("hornblower", "ask@hornblower-businesses.co.uk", "Hello,", "an engineering or industrial firm"),
   premier("britishbb", "info@britishbusinessbrokers.co.uk", "Hello,", "a business in the UK"),
+  // iwoca manda (place de marché de cession lancée en oct. 2026) : texte propre, approuvé par Auriane sur carte le 29 déc. 2026
+  // (/mnt/project-files/vague-4-janv/recherche-28-dec.md). Il ne promet pas de part fixe : le cabinet n'entre pas dans PREMIERS_PARTENAIRES.
+  {
+    id: "iwoca-0",
+    a: "brokers@iwoca.co.uk",
+    sujet: "Owner-run sellers for manda",
+    texte: "Hello,\n\nmanda is new, and its first months will be decided by how many good sellers come in. That's the part we work on.\n\nWe read Companies House for owner-run UK firms whose directors are nearing retirement, and we're about to write to them, before anyone else does. When one says yes, we'd like the next step to be a platform that charges the owner nothing until completion, which is why manda caught our eye.\n\nWe're at the very start ourselves, so the first partners get founding terms: nothing up front, a share of your fee only if a sale completes.\n\nWhat a seller file looks like: https://shlomo.uk/sample-broker-pack.pdf\n\nWho on your side looks after introducers?\n\nTom Zatalovski\nShlomo AI · https://shlomo.uk/brokers?ref=iwoca",
+    premier: true,
+    premierLe: "2026-12-01",
+    le: "2027-01-04",
+  },
 ];
 
 /**
