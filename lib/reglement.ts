@@ -16,7 +16,7 @@ export const VERSION_REGLEMENT = "2026-12-14.1";
  * 4 janv. 2027 : 3e vague (Scottish Business Centre, City Business Brokers, Amos Estates, Hornblower, British Business Brokers), premier message programmé par le serveur (lib/relances.ts).
  * À ajouter à son tour : nationwidebusinesses.co.uk.
  */
-export const COURTIERS_EN_COURS = ["eddisons.com", "dealflowagent.com", "turnerbutler.co.uk", "abercornbusinessbrokers.com", "venturabusinessbrokers.co.uk", "idealexit.com", "bizionary.co.uk", "lansleycommercial.co.uk", "beardsleytheobalds.co.uk", "scottishbusinesscentre.com", "citybusinessbrokers.co.uk", "amosestates.com", "hornblower-businesses.co.uk", "britishbusinessbrokers.co.uk"];
+export const COURTIERS_EN_COURS = ["eddisons.com", "dealflowagent.com", "turnerbutler.co.uk", "abercornbusinessbrokers.com", "venturabusinessbrokers.co.uk", "idealexit.com", "bizionary.co.uk", "lansleycommercial.co.uk", "beardsleytheobalds.co.uk", "scottishbusinesscentre.com", "citybusinessbrokers.co.uk", "amosestates.com", "hornblower-businesses.co.uk", "britishbusinessbrokers.co.uk", "iwoca.co.uk"];
 
 /**
  * Les cabinets dont le premier message (16 et 17 déc. 2026, approuvé par Auriane sur carte) promet des conditions de « premier partenaire » :

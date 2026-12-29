@@ -48,6 +48,6 @@ describe("relances aux courtiers par le serveur", () => {
     const p = RELANCES.find((x) => x.premier)!;
     expect(empechement(p, { recus: [], envoyes: [] })).toBeNull();
     expect(empechement(p, { recus: [], envoyes: [{ to: [p.a], created_at: "2026-12-30T10:00:00Z" }] })).toMatch(/déjà/);
-    expect(RELANCES.filter((x) => x.premier).length).toBe(5);
+    expect(RELANCES.filter((x) => x.premier).length).toBe(6);
   });
 });
