@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ARTICLES_MANDAT } from "@/lib/mandat";
+import { ARTICLES_MANDAT, JOURS_PROMESSE, PRIX_VENDEUR } from "@/lib/mandat";
 
 /**
  * La fenêtre du mandat. Elle s'ouvre seule à la fin du travail et suit, dans l'ordre, ce que pense le dirigeant :
@@ -206,7 +206,7 @@ export function Paiement(p: {
         {/* 2. Ses trois peurs, en une ligne chacune, puis 3. ce qu'on lui demande. */}
         <section className="mandat-droite">
           <ul className="garanties-m">
-            <li><b>£0 today.</b> No commission to Shlomo on the sale.</li>
+            <li><b>£0 today.</b> {PRIX_VENDEUR} once, only when we start writing to your buyers. No interested buyer in {JOURS_PROMESSE} days: refunded.</li>
             <li><b>Your name stays hidden</b> from buyers.</li>
             <li><b>Nothing is sent</b> without your yes.</li>
           </ul>
@@ -223,7 +223,7 @@ export function Paiement(p: {
           {CLE && (
             <>
               <div className="encadre-x">
-                <b>You won&apos;t be charged</b>
+                <b>You won&apos;t be charged today</b>
                 <small>Your card only confirms you are serious about selling. Shlomo takes no commission on your sale.</small>
               </div>
               <div className={`champ-x${essai && manque.carte ? " manque" : ""}`}><span>Card</span><div className="stripe-x" ref={zone} /></div>

@@ -40,7 +40,7 @@ export function courtierEnCours(adresse: string, liste = COURTIERS_EN_COURS): bo
 
 /** Ce que l'agent peut dire d'office. Rien d'autre n'est un fait. */
 export const FAITS = `- Shlomo AI finds owners of UK limited companies who are ready to sell, checks them at Companies House, prepares a file, and introduces them to a broker only after the owner has agreed in writing to be introduced to that named broker.
-- The owner pays Shlomo nothing.
+- The owner pays Shlomo no commission. The owner pays a one-off £49 when Shlomo starts approaching buyers, refunded if no buyer says in writing within 90 days that they want to know more. No payment is taken yet, during the trial phase.
 - Shlomo is paid by the broker, on success only: 20% of the broker's fee on a completed sale, nothing upfront, payable 14 days after the broker is paid, for introductions made in the previous 18 months.
 - A sample broker pack (anonymised, 3 pages) is at https://shlomo.uk/sample-broker-pack.pdf ; the page for brokers is https://shlomo.uk/brokers.
 - A call is never needed: a broker can agree to the terms by email. Only if the broker asks for a call, say Tom is happy to have one (15 minutes) and ask for two times that suit them.
