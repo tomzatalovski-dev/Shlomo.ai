@@ -1,7 +1,7 @@
 import type { Audience as Donnees } from "@/lib/base";
 
 const PAGES: Record<string, string> = {
-  "/": "Accueil", "/explore": "Analyse d'une société", "/brokers": "Page courtiers", "/accountant": "Page comptables", "/a-propos": "À propos",
+  "/": "Accueil", "/explore": "Analyse d'une société", "/brokers": "Page courtiers", "/buy": "Page repreneurs", "/accountant": "Page comptables", "/a-propos": "À propos",
   "/conditions": "Conditions", "/confidentialite": "Confidentialité", "/mentions-legales": "Mentions légales", "/retrouver": "Retrouver son dossier",
   "/suivi": "Suivi d'un dossier", "/suivi/mandat": "Mandat signé", "/accord": "Accord courtier", "/fiche": "Présentation au repreneur",
 };

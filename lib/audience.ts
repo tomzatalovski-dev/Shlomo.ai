@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
  */
 
 /** Pages publiques comptées. Les pages internes (pilotage, centre de commande, poste…) ne le sont jamais. */
-const PUBLIQUES = new Set(["/", "/explore", "/brokers", "/accountant", "/a-propos", "/conditions", "/confidentialite", "/mentions-legales", "/retrouver", "/suivi", "/suivi/mandat", "/accord", "/fiche"]);
+const PUBLIQUES = new Set(["/", "/explore", "/brokers", "/buy", "/accountant", "/a-propos", "/conditions", "/confidentialite", "/mentions-legales", "/retrouver", "/suivi", "/suivi/mandat", "/accord", "/fiche"]);
 
 export function cheminCompte(chemin: unknown): string | null {
   if (typeof chemin !== "string") return null;

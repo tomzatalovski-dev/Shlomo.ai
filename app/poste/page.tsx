@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { lirePreparationPoste, lireActes, lireCriteresAcheteurs, lireCourtiers, lireTransmissions, lireEnvois, lireOrchestre, lirePoste, lireProspects, lirePosteDossier, type Acte, type RepreneurPoste, type StatutPresentation } from "@/lib/base";
+import { lirePreparationPoste, lireActes, lireCriteresAcheteurs, lireCourtiers, lireRepreneursInscrits, lireTransmissions, lireEnvois, lireOrchestre, lirePoste, lireProspects, lirePosteDossier, type Acte, type RepreneurPoste, type StatutPresentation } from "@/lib/base";
 import { decider, direAFaire } from "@/lib/orchestre";
 import { envoiReel, equipe } from "@/lib/envoi";
 import Envoi from "./Envoi";
@@ -13,6 +13,8 @@ import { memeSignataireAilleurs, VERDICTS } from "@/lib/securite";
 import Fil from "./Fil";
 import Courtier from "./Courtier";
 import { Logo } from "@/app/composants/Logo";
+import Inscrits from "./Inscrits";
+import { rapprocher } from "@/lib/inscrits";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Poste de négociation — Shlomo AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -83,6 +85,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
     // Ce que le chef d'orchestre demande aujourd'hui pour ce dossier.
     const tous = process.env.CLE_SERVEUR ? await lireOrchestre(process.env.CLE_SERVEUR).catch(() => null) : null;
     const aFaire = decider((tous ?? []).filter((x) => x.id === d.id));
+    // Repreneurs inscrits sur /buy dont le secteur et la région couvrent ce vendeur (le budget est signalé, il ne filtre pas).
+    const correspondances = rapprocher({ codeActivite: d.fiche?.codeActivite, region: d.fiche?.region, fourchette: d.fourchette }, (await lireRepreneursInscrits(code).catch(() => null)) ?? []);
     return (
       <Cadre>
         <div>
@@ -102,6 +106,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
         </div>
 
         <Courtier code={code} dossier={d.id} transmissions={transmissions} autorisations={autorisations} />
+
+        <Inscrits code={code} inscrits={correspondances.map((r) => r.inscrit)} raisons={Object.fromEntries(correspondances.map((r) => [r.inscrit.id, r.raisons]))}
+          titre={`Repreneurs inscrits qui correspondent (${correspondances.length}) · inscrits sur /buy, consentement donné : à appeler ou écrire à la main`} />
 
         <div className={qualite === "validee" ? "carte" : "carte decider"}>
           <p className="message">
@@ -206,6 +213,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const prospects = (await lireProspects(code).catch(() => null)) ?? [];
   const criteres = (await lireCriteresAcheteurs(code).catch(() => null)) ?? [];
   const courtiers = (await lireCourtiers(code).catch(() => null)) ?? [];
+  const inscrits = (await lireRepreneursInscrits(code).catch(() => null)) ?? [];
   if (!dossiers) return <Cadre><h1>Accès refusé.</h1><p className="sous">Cette page demande le code de pilotage.</p></Cadre>;
   const aFaireTous = decider((process.env.CLE_SERVEUR ? await lireOrchestre(process.env.CLE_SERVEUR).catch(() => null) : null) ?? []);
 
@@ -271,6 +279,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
           </div>
         </div>
       )}
+      <Inscrits code={code} inscrits={inscrits} titre={`Repreneurs inscrits (${inscrits.length}) · depuis la page /buy, rachat de contrôle seulement, consentement daté`} />
       {courtiers.length > 0 && (
         <div className="carte">
           <p className="source">Courtiers partenaires · demandes reçues depuis la page /brokers (à rappeler à la main)</p>
