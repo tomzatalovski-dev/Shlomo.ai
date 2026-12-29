@@ -1422,7 +1422,6 @@ a.lead:hover { border-color: var(--encre); }
 .conv-q.alerte { color: var(--rouge); }
 .conv-r { margin: 0; align-self: flex-end; max-width: 82%; padding: 12px 16px; border-radius: 16px 16px 4px 16px; background: var(--encre); color: #fff; font-size: 15px; line-height: 1.55; white-space: pre-wrap; }
 .conv-saisie { display: flex; gap: 10px; align-items: flex-end; }
-.conv-saisie.conv-fin { justify-content: flex-end; margin-top: 14px; }
 .conv-saisie.fin { justify-content: flex-end; margin-top: 4px; }
 .conv-saisie input, .conv-saisie textarea { flex: 1; min-width: 0; border: 1px solid var(--contour); border-radius: 14px; padding: 12px 16px; font-size: 16px; background: var(--carte); resize: none; }
 .conv-saisie input:focus, .conv-saisie textarea:focus { outline: 0; border-color: var(--encre); box-shadow: 0 0 0 4px rgba(19, 28, 51, 0.08); }
@@ -1438,9 +1437,6 @@ a.lead:hover { border-color: var(--encre); }
 .conv-pied .lien { font-size: 12px; min-height: 0; padding: 0; }
 @keyframes conv-entree { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (max-width: 700px) { .conv-q, .conv-r, .conv-recap { max-width: 92%; } }
-.vendre .conv p.conv-q { font-size: 15px; color: var(--texte); }
-.vendre .conv p.conv-q.alerte { color: var(--rouge); }
-.vendre .conv p.conv-r { font-size: 15px; color: #fff; }
 
 /* Composant commun composants/Conversation.tsx : ce qui s'ajoute aux classes de /buy ci-dessus, sans les redéfinir. */
 .conv-progres { height: 3px; background: var(--trait); border-radius: 3px; overflow: hidden; }
@@ -1554,3 +1550,42 @@ a.lead:hover { border-color: var(--encre); }
 .etapes-us { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.5; }
 .case-us { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.45; }
 .case-us input { margin-top: 4px; }
+
+/* /buy : une phrase à compléter, puis trois petits écrans. */
+.hero-achat { padding-top: 64px; padding-bottom: 64px; flex: none; }
+.achat { width: min(100%, 680px); box-sizing: border-box; text-align: left; background: var(--carte); border: 1px solid var(--trait); border-radius: 24px; padding: 24px 32px 32px; box-shadow: var(--ombre); scroll-margin: 16px; }
+.achat h2 { margin: 0 0 8px; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; outline: 0; }
+.achat p { margin: 0 0 16px; font-size: 16px; line-height: 1.55; color: var(--texte); }
+.achat .achat-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.achat-tete { display: flex; justify-content: space-between; align-items: center; min-height: 44px; font-size: 14px; color: var(--gris); }
+.achat-progres { height: 3px; border-radius: 3px; background: var(--trait); overflow: hidden; margin-bottom: 28px; }
+.achat-progres span { display: block; height: 100%; background: var(--encre); transition: width 0.3s ease; }
+.achat .achat-phrase { font-size: 26px; line-height: 1.75; letter-spacing: -0.015em; font-weight: 500; color: var(--encre); }
+.achat-ligne { display: block; margin-bottom: 8px; }
+.achat-choix select { appearance: none; -webkit-appearance: none; field-sizing: content; max-width: 100%; font: inherit; letter-spacing: inherit; color: var(--encre); cursor: pointer; border: 0; border-bottom: 2px solid var(--encre); border-radius: 8px 8px 0 0; padding: 0 30px 0 8px; text-overflow: ellipsis; background: var(--voile) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23131c33' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center; }
+.achat-choix select.a-choisir { color: var(--gris); }
+.achat-choix select:focus-visible, .option:focus-visible { outline: 3px solid rgba(19, 28, 51, 0.35); outline-offset: 2px; }
+.achat .achat-ajouts { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.achat .achat-resume { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-size: 14px; color: var(--gris); padding-bottom: 16px; border-bottom: 1px solid var(--trait); margin-bottom: 24px; }
+.achat-resume .lien, .achat-tete .lien { font-size: 14px; flex: none; }
+.achat-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 24px; }
+.option { border: 1.5px solid var(--contour); border-radius: 14px; background: var(--carte); color: var(--encre); font-size: 16px; text-align: left; padding: 14px 18px; min-height: 56px; cursor: pointer; }
+.option:hover { border-color: var(--encre); }
+.option.prise { border-color: var(--encre); background: var(--voile); font-weight: 600; }
+.achat-champs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0 20px; }
+.achat-champs .large { grid-column: 1 / -1; }
+.achat-champs input { box-sizing: border-box; }
+.achat .case input { accent-color: var(--encre); }
+.achat .case { margin-bottom: 14px; line-height: 1.5; }
+.achat .bouton.achat-plein { width: 100%; background: var(--encre); color: #fff; margin-top: 8px; }
+.achat .bouton.achat-plein:hover:not(:disabled) { background: #22304f; }
+.achat .bouton.achat-plein:disabled { background: var(--voile); color: var(--gris); }
+.achat .achat-erreur { color: var(--rouge); font-size: 15px; }
+.achat .achat-note { font-size: 13px; color: var(--gris); margin: 16px 0 0; }
+.six.suites { max-width: 960px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+@media (max-width: 600px) {
+  .hero-achat { padding: 24px 16px 48px; gap: 24px; }
+  .achat { padding: 12px 20px 24px; border-radius: 20px; }
+  .achat .achat-phrase { font-size: 19px; line-height: 1.8; }
+  .achat-options, .achat-champs { grid-template-columns: 1fr; }
+}

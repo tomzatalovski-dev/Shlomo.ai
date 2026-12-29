@@ -10,8 +10,8 @@ export const metadata: Metadata = { alternates: { canonical: "/" }, openGraph: {
 /** Les craintes du dirigeant, auxquelles les meilleurs courtiers répondent dès l'accueil. Chaque réponse est vraie du code d'aujourd'hui. */
 const QUESTIONS: [string, string][] = [
   ["Who finds out that I'm thinking of selling?", "No one, until you decide. Buyers are approached without your name or your town. Your name is only given to a buyer who has signed a confidentiality agreement, and only if you say yes."],
+  ["What happens to my staff and my company's name?", "You agree that with the buyer, and you can make it a condition. If you sell the shares, your staff keep the same employer. If you sell only the business and its assets, they usually move to the buyer on their existing terms (the TUPE rules). You can turn down any offer whose plans don't suit you. Have what matters most to you written into the contract."],
   ["How do I find a buyer for my UK company?", "Start with the companies that have a reason to buy yours: competitors, suppliers and customers, groups expanding into your area or your trade, and investors building a group. Shlomo searches them on Companies House from your website or company number, ranks them, gives the reason each one could want your company and finds the person who decides there. Your name stays hidden until you say yes."],
-  ["What happens to my staff and my company's name?", "That is settled between you and the buyer, and you can make it a condition. If you sell the shares, the company itself carries on and your staff keep the same employer. If only the business and its assets are sold, staff usually move to the buyer on their existing terms, under rules known as TUPE. You see every offer before you accept it, so you can turn down a buyer whose plans don't suit you. Nobody can promise what a buyer will do years later: have what matters to you written into the contract."],
   ["What if I'm not ready to sell?", "Your company profile and your list of buyers are free and commit you to nothing. Nothing is sent to anyone before you sign the mandate. You can leave your email and come back when the time is right."],
   ["What if I already have a buyer in mind?", "Shlomo takes no commission either way. You can strike any company off your list before it is contacted, and nothing stops you selling to someone you found yourself."],
   ["How is Shlomo paid?", "You pay £49 once, only when we start writing to your buyers, and we refund it if none of them says in writing within 90 days that they want to know more. Shlomo takes no commission on your sale: an established UK broker you approve completes the sale and pays Shlomo out of their own fee. The broker agrees their terms with you before any work starts."],
@@ -59,6 +59,7 @@ export default function Accueil() {
           <a href="#trust">Why trust it</a>
           <a href="#pricing">Pricing</a>
           <a href="#questions">Questions</a>
+          <a href="/buy">For buyers</a>
         </nav>
         <a className="bouton petit" href="#q">Find my buyers</a>
       </header>

@@ -9,11 +9,11 @@ import { REGIONS_UK, regionUK } from "./uk/lieux";
 export type GenreInscrit = "particulier" | "search_fund" | "societe" | "family_office";
 export type BudgetInscrit = "moins_250k" | "250k_1m" | "1m_5m" | "plus_5m";
 
-export const GENRES: Record<GenreInscrit, string> = {
-  particulier: "An individual buyer (buy-in manager, entrepreneur)",
-  search_fund: "A search fund or searcher",
-  societe: "A company buying another company",
-  family_office: "A family office or investment firm taking control",
+export const GENRES_COURTS: Record<GenreInscrit, string> = {
+  particulier: "Me, as an individual",
+  societe: "My company",
+  search_fund: "A search fund",
+  family_office: "A family office or investment firm",
 };
 
 /** Libellés courts pour le poste (en français). */
@@ -110,7 +110,7 @@ export function lireInscription(c: Record<string, unknown> | null): { erreur: st
   if (!i.consentement) return { erreur: "Please agree to be contacted, otherwise we cannot send you any company." };
   if (i.nom.length < 2) return { erreur: "Please give your name." };
   if (!/^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$/.test(i.courriel)) return { erreur: "Please check your email address." };
-  if (!(genre in GENRES)) return { erreur: "Please say what kind of buyer you are." };
+  if (!(genre in GENRES_COURTS)) return { erreur: "Please say what kind of buyer you are." };
   if (i.secteurs.length === 0) return { erreur: "Please choose at least one sector, or any sector." };
   if (i.regions.length === 0) return { erreur: "Please choose at least one region, or anywhere in the UK." };
   return { inscription: i };

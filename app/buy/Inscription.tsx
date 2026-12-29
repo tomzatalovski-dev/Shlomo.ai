@@ -1,221 +1,180 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { BUDGETS, CONSENTEMENT, FINANCEMENTS, GENRES, MAJORITAIRE, SECTEURS, TOUTE_REGION, TOUT_SECTEUR, type BudgetInscrit, type GenreInscrit } from "@/lib/inscrits";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { BUDGETS, CONSENTEMENT, FINANCEMENTS, GENRES_COURTS, MAJORITAIRE, SECTEURS, TOUTE_REGION, TOUT_SECTEUR, type BudgetInscrit, type GenreInscrit } from "@/lib/inscrits";
 import { REGIONS_UK } from "@/lib/uk/lieux";
 
 /**
- * Inscription d'un repreneur en conversation : une question à la fois, comme un échange (demande d'Auriane, 9 déc. 2026).
- * Les réponses forment la même inscription que le formulaire d'origine ; rien ne part avant le dernier clic.
+ * Inscription d'un repreneur (refaite le 29 déc. 2026, demande d'Auriane : « plus intuitif ») : une phrase à compléter,
+ * puis trois petits écrans, une question à la fois. Rien ne part avant le dernier clic.
  */
 type Reponses = {
-  nom: string; courriel: string; telephone: string; genre: GenreInscrit | ""; societe: string;
-  secteurs: string[]; regions: string[]; budget: BudgetInscrit | ""; financement: string[]; experience: string; majoritaire: boolean; consentement: boolean;
+  secteurs: string[]; regions: string[]; budget: BudgetInscrit | "tait" | ""; financement: string[]; genre: GenreInscrit | "";
+  nom: string; courriel: string; telephone: string; societe: string; experience: string; majoritaire: boolean; consentement: boolean;
 };
-type Cle = "secteurs" | "regions" | "budget" | "financement" | "majoritaire" | "genre" | "societe" | "experience" | "nom" | "courriel" | "telephone" | "consentement" | "recap";
+const VIDE: Reponses = { secteurs: [""], regions: [TOUTE_REGION], budget: "", financement: [], genre: "", nom: "", courriel: "", telephone: "", societe: "", experience: "", majoritaire: false, consentement: false };
+const ETAPES = 4;
+const MAX = 4;
 
-const VIDE: Reponses = { nom: "", courriel: "", telephone: "", genre: "", societe: "", secteurs: [], regions: [], budget: "", financement: [], experience: "", majoritaire: false, consentement: false };
-const COURRIEL = /^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$/;
-const prenom = (nom: string) => nom.trim().split(/\s+/)[0] ?? "";
-
-/** L'ordre des questions : ce que la personne cherche d'abord, ses coordonnées à la fin ; le nom de la société n'est demandé qu'à une société, un fonds ou un search fund. */
-function suivante(cle: Cle, r: Reponses): Cle {
-  const ordre: Cle[] = ["secteurs", "regions", "budget", "financement", "majoritaire", "genre", "societe", "experience", "nom", "courriel", "telephone", "consentement", "recap"];
-  const n = ordre[ordre.indexOf(cle) + 1] ?? "recap";
-  return n === "societe" && r.genre === "particulier" ? "experience" : n;
-}
-
-function question(cle: Cle, r: Reponses): string {
-  switch (cle) {
-    case "nom": return "Good. Now, who should we ask for? Your name, please.";
-    case "courriel": return `Thanks${r.nom ? `, ${prenom(r.nom)}` : ""}. What email should we use to reach you?`;
-    case "telephone": return "And a phone number? This one is optional.";
-    case "genre": return "Which of these describes you best?";
-    case "societe": return "What is the name of your company or fund? Optional too.";
-    case "secteurs": return "Hello, I'm Shlomo. Let's start with the business you want. Which sectors would you buy in? Pick as many as you like.";
-    case "regions": return "Where in the UK?";
-    case "budget": return "Roughly what price could you pay, including any finance?";
-    case "financement": return "How would you pay for it? Pick all that apply. Owners ask this early, so it helps to know.";
-    case "experience": return "In a few words, what's your background? It helps the owner trust you. You can skip it.";
-    case "majoritaire": return "One important point: Shlomo only introduces buyers who take control. Do you want to buy at least 50% of a company?";
-    case "consentement": return `Last thing. ${CONSENTEMENT} Do you agree?`;
-    case "recap": return "Here's what I have. If it's right, I'll register you.";
-  }
-}
-
-function reponse(cle: Cle, r: Reponses): string {
-  switch (cle) {
-    case "nom": return r.nom;
-    case "courriel": return r.courriel;
-    case "telephone": return r.telephone || "Skip";
-    case "genre": return r.genre ? GENRES[r.genre] : "";
-    case "societe": return r.societe || "Skip";
-    case "secteurs": return r.secteurs.includes(TOUT_SECTEUR) ? "Any sector" : r.secteurs.map((s) => SECTEURS[s]?.libelle).join(", ");
-    case "regions": return r.regions.includes(TOUTE_REGION) ? "Anywhere in the UK" : r.regions.map((x) => REGIONS_UK[x]).join(", ");
-    case "budget": return r.budget ? BUDGETS[r.budget].libelle : "I'd rather not say";
-    case "financement": return r.financement.map((x) => FINANCEMENTS[x]?.libelle).join(", ");
-    case "experience": return r.experience || "Skip";
-    case "majoritaire": return "Yes, at least 50% or control";
-    case "consentement": return "I agree";
-    case "recap": return "";
-  }
-}
+const direSecteurs = (r: Reponses) => (r.secteurs.includes(TOUT_SECTEUR) ? "Any sector" : r.secteurs.filter(Boolean).map((s) => SECTEURS[s].libelle).join(" or "));
+const direRegions = (r: Reponses) => (r.regions.includes(TOUTE_REGION) ? "anywhere in the UK" : r.regions.filter(Boolean).map((x) => REGIONS_UK[x]).join(" or "));
+const direPrix = (r: Reponses) => (r.budget && r.budget !== "tait" ? BUDGETS[r.budget].libelle : "price to be discussed");
 
 export default function Inscription() {
   const [r, setR] = useState<Reponses>(VIDE);
-  const [faites, setFaites] = useState<Cle[]>([]);
-  const [courante, setCourante] = useState<Cle>("secteurs");
-  const [saisie, setSaisie] = useState("");
-  const [choix, setChoix] = useState<string[]>([]);
-  const [fin, setFin] = useState<"" | "minoritaire" | "refus">("");
-  const [etat, setEtat] = useState<"saisie" | "envoi" | "fait" | "rate">("saisie");
+  const [etape, setEtape] = useState(1);
+  const [etat, setEtat] = useState<"saisie" | "envoi" | "fait">("saisie");
   const [erreur, setErreur] = useState("");
-  const bas = useRef<HTMLDivElement>(null);
-  const champ = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const titre = useRef<HTMLHeadingElement>(null);
   const premier = useRef(true);
 
+  // À chaque écran, le titre reçoit le focus : le clavier et les lecteurs d'écran suivent, et la question reste visible.
   useEffect(() => {
     if (premier.current) { premier.current = false; return; }
-    bas.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-    champ.current?.focus({ preventScroll: true });
-  }, [courante, fin, etat]);
+    titre.current?.focus({ preventScroll: true });
+    titre.current?.closest(".achat")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [etape, etat]);
 
-  const repondre = (maj: Partial<Reponses>) => {
-    const nr = { ...r, ...maj };
-    setR(nr);
-    setFaites([...faites, courante]);
-    setCourante(suivante(courante, nr));
-    setSaisie("");
-    setChoix([]);
-    setErreur("");
+  const maj = (m: Partial<Reponses>) => { setR((avant) => ({ ...avant, ...m })); setErreur(""); };
+  const aller = (n: number) => { setErreur(""); setEtape(n); };
+
+  const phraseFinie = (e: FormEvent) => {
+    e.preventDefault();
+    if (!r.secteurs.some(Boolean)) return setErreur("Choose a sector, or \"any sector\".");
+    if (!r.budget) return setErreur("Choose a price range, or \"a price to be discussed\".");
+    aller(2);
   };
 
-  const revenir = () => {
-    const precedente = faites[faites.length - 1];
-    if (!precedente) return;
-    setFaites(faites.slice(0, -1));
-    setCourante(precedente);
-    setFin("");
-    setErreur("");
-    setSaisie(typeof r[precedente as keyof Reponses] === "string" ? (r[precedente as keyof Reponses] as string) : "");
-    setChoix(precedente === "secteurs" ? r.secteurs : precedente === "regions" ? r.regions : precedente === "financement" ? r.financement : []);
-  };
-
-  const envoyer = async () => {
+  const envoyer = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!r.majoritaire || !r.consentement) return setErreur("Please tick both boxes so that we can register you.");
     setEtat("envoi");
     setErreur("");
-    const corps = { ...r, budget: r.budget || null };
+    const corps = { ...r, secteurs: r.secteurs.filter(Boolean), regions: r.regions.filter(Boolean), budget: r.budget === "tait" ? null : r.budget, societe: r.genre === "particulier" ? "" : r.societe };
     const rep = await fetch("/api/acheteurs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) }).catch(() => null);
     if (rep?.ok) return setEtat("fait");
     setErreur(((await rep?.json().catch(() => null)) as { erreur?: string } | null)?.erreur ?? "That didn't go through. Please try again in a moment.");
-    setEtat("rate");
+    setEtat("saisie");
   };
 
-  const texteLibre = (options: { cle: "nom" | "courriel" | "telephone" | "societe" | "experience"; type?: string; facultatif?: boolean; long?: boolean; auto?: string; max: number }) => {
-    const valider = () => {
-      const v = saisie.trim();
-      if (!v && !options.facultatif) return;
-      if (options.cle === "nom" && v.length < 2) return setErreur("Please give your name.");
-      if (options.cle === "courriel" && !COURRIEL.test(v)) return setErreur("That doesn't look like an email address. Could you check it?");
-      repondre({ [options.cle]: options.cle === "courriel" ? v.toLowerCase() : v } as Partial<Reponses>);
-    };
-    return (
-      <form className="conv-saisie" onSubmit={(e) => { e.preventDefault(); valider(); }}>
-        {options.long ? (
-          <textarea ref={champ} rows={2} maxLength={options.max} value={saisie} onChange={(e) => setSaisie(e.target.value)} aria-label="Your answer" placeholder="Type your answer"
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); valider(); } }} />
-        ) : (
-          <input ref={champ} type={options.type ?? "text"} maxLength={options.max} autoComplete={options.auto} value={saisie} onChange={(e) => setSaisie(e.target.value)} aria-label="Your answer" placeholder="Type your answer" />
-        )}
-        {options.facultatif && !saisie.trim() ? (
-          <button className="bouton" type="button" onClick={() => repondre({ [options.cle]: "" } as Partial<Reponses>)}>Skip</button>
-        ) : (
-          <button className="bouton" type="submit" disabled={!saisie.trim()}>Send</button>
-        )}
-      </form>
-    );
-  };
+  /** Une liste dans la phrase. Une valeur « tout » efface les autres ; une même valeur n'est jamais proposée deux fois. */
+  const listes = (cle: "secteurs" | "regions", nom: string, options: [string, string][], tout: string, libelleTout: string, vide?: string) =>
+    r[cle].map((v, i) => (
+      <span key={i} className="achat-choix">
+        {i > 0 && " or "}
+        <select aria-label={i ? `${nom} ${i + 1}` : nom} className={v ? "" : "a-choisir"} value={v} onChange={(e) => {
+          const n = e.target.value;
+          maj({ [cle]: n === tout ? [tout] : i > 0 && !n ? r[cle].filter((_, k) => k !== i) : r[cle].map((x, k) => (k === i ? n : x)) } as Partial<Reponses>);
+        }}>
+          {(vide || i > 0) && <option value="">{i > 0 ? (v ? "remove this one" : "choose") : vide}</option>}
+          {i === 0 && <option value={tout}>{libelleTout}</option>}
+          {options.filter(([c]) => c === v || !r[cle].includes(c)).map(([c, l]) => <option key={c} value={c}>{l}</option>)}
+        </select>
+      </span>
+    ));
+  const ajoutable = (cle: "secteurs" | "regions", tout: string) => r[cle].length < MAX && r[cle].every((v) => v && v !== tout);
 
-  const puces = (options: [string, string][], choisir: (cle: string) => void) => (
-    <div className="conv-puces">
-      {options.map(([cle, libelle]) => <button key={cle} type="button" className="puce" onClick={() => choisir(cle)}>{libelle}</button>)}
+  if (etat === "fait") return (
+    <div className="achat">
+      <h2 ref={titre} tabIndex={-1}>You're registered, {r.nom.trim().split(/\s+/)[0]}.</h2>
+      <p>When a company that matches is for sale, a person at Shlomo will write to you at {r.courriel.trim()}. Until then you won't hear from us.</p>
+      <p className="achat-note">Changed your mind? Write to us at any time and we delete your registration.</p>
     </div>
   );
-
-  const plusieurs = (options: [string, string][], tout: string, valider: (v: string[]) => void) => (
-    <div>
-      <div className="conv-puces">
-        {options.map(([cle, libelle]) => {
-          const pris = choix.includes(cle);
-          return (
-            <button key={cle} type="button" className={pris ? "puce prise" : "puce"} aria-pressed={pris} onClick={() => {
-              if (cle === tout) return setChoix(pris ? [] : [tout]);
-              const sans = choix.filter((v) => v !== tout);
-              setChoix(sans.includes(cle) ? sans.filter((v) => v !== cle) : [...sans, cle]);
-            }}>{libelle}</button>
-          );
-        })}
-      </div>
-      <div className="conv-saisie conv-fin"><button className="bouton" type="button" disabled={choix.length === 0} onClick={() => valider(choix)}>{choix.length === 0 ? "Pick at least one" : `Continue with ${choix.length}`}</button></div>
-    </div>
-  );
-
-  const zone = () => {
-    if (fin === "minoritaire") return (
-      <div className="conv-puces"><button type="button" className="puce" onClick={() => setFin("")}>Actually, I want control</button></div>
-    );
-    if (fin === "refus") return (
-      <div className="conv-puces"><button type="button" className="puce" onClick={() => setFin("")}>I've changed my mind</button></div>
-    );
-    switch (courante) {
-      case "nom": return texteLibre({ cle: "nom", auto: "name", max: 120 });
-      case "courriel": return texteLibre({ cle: "courriel", type: "email", auto: "email", max: 250 });
-      case "telephone": return texteLibre({ cle: "telephone", type: "tel", auto: "tel", facultatif: true, max: 40 });
-      case "genre": return puces(Object.entries(GENRES), (cle) => repondre({ genre: cle as GenreInscrit }));
-      case "societe": return texteLibre({ cle: "societe", auto: "organization", facultatif: true, max: 160 });
-      case "secteurs": return plusieurs([[TOUT_SECTEUR, "Any sector"], ...Object.entries(SECTEURS).map(([c, s]) => [c, s.libelle] as [string, string])], TOUT_SECTEUR, (v) => repondre({ secteurs: v }));
-      case "regions": return plusieurs([[TOUTE_REGION, "Anywhere in the UK"], ...Object.entries(REGIONS_UK)], TOUTE_REGION, (v) => repondre({ regions: v }));
-      case "budget": return puces([...Object.entries(BUDGETS).map(([c, b]) => [c, b.libelle] as [string, string]), ["", "I'd rather not say"]], (cle) => repondre({ budget: cle as BudgetInscrit | "" }));
-      case "financement": return plusieurs(Object.entries(FINANCEMENTS).map(([c, f]) => [c, f.libelle] as [string, string]), "a_voir", (v) => repondre({ financement: v }));
-      case "experience": return texteLibre({ cle: "experience", facultatif: true, long: true, max: 1000 });
-      case "majoritaire": return puces([["oui", "Yes, at least 50% or control"], ["non", "No, a minority stake"]], (cle) => (cle === "oui" ? repondre({ majoritaire: true }) : setFin("minoritaire")));
-      case "consentement": return puces([["oui", "I agree"], ["non", "No"]], (cle) => (cle === "oui" ? repondre({ consentement: true }) : setFin("refus")));
-      case "recap": return etat === "fait" ? null : (
-        <div className="conv-saisie conv-fin">
-          <button className="bouton" type="button" disabled={etat === "envoi"} onClick={envoyer}>{etat === "envoi" ? "Registering…" : "Register me"}</button>
-        </div>
-      );
-    }
-  };
 
   return (
-    <div className="carte conv" aria-live="polite">
-      {faites.map((cle) => (
-        <div key={cle} className="conv-echange">
-          <p className="conv-q">{question(cle, r)}</p>
-          <p className="conv-r">{reponse(cle, r)}</p>
+    <div className="achat">
+      <div className="achat-tete">
+        {etape > 1 ? <button type="button" className="lien" onClick={() => aller(etape - 1)}>← Back</button> : <span />}
+        <span>Step {etape} of {ETAPES}</span>
+      </div>
+      <div className="achat-progres" aria-hidden="true"><span style={{ width: `${(etape / ETAPES) * 100}%` }} /></div>
+
+      {etape > 1 && (
+        <p className="achat-resume">
+          <span>{direSecteurs(r)}, {direRegions(r)}, {direPrix(r)}</span>
+          <button type="button" className="lien" onClick={() => aller(1)}>Change</button>
+        </p>
+      )}
+
+      {etape === 1 && (
+        <form onSubmit={phraseFinie}>
+          <h2 ref={titre} tabIndex={-1} className="achat-cache">What are you looking for?</h2>
+          <p className="achat-phrase">
+            <span className="achat-ligne">I want to buy a business in{" "}
+            {listes("secteurs", "Sector", Object.entries(SECTEURS).map(([c, s]) => [c, s.libelle]), TOUT_SECTEUR, "any sector", "choose a sector")}
+            </span>
+            <span className="achat-ligne">based in{" "}
+            {listes("regions", "Region", Object.entries(REGIONS_UK), TOUTE_REGION, "any part of the UK")}
+            </span>
+            <span className="achat-ligne">for{" "}
+            <span className="achat-choix">
+              <select aria-label="Price" className={r.budget ? "" : "a-choisir"} value={r.budget} onChange={(e) => maj({ budget: e.target.value as Reponses["budget"] })}>
+                <option value="" disabled>choose a price</option>
+                {Object.entries(BUDGETS).map(([c, b]) => <option key={c} value={c}>{b.libelle.charAt(0).toLowerCase() + b.libelle.slice(1)}</option>)}
+                <option value="tait">a price to be discussed</option>
+              </select>
+            </span></span>
+          </p>
+          {(ajoutable("secteurs", TOUT_SECTEUR) || ajoutable("regions", TOUTE_REGION)) && (
+            <p className="achat-ajouts">
+              {ajoutable("secteurs", TOUT_SECTEUR) && <button type="button" className="lien" onClick={() => maj({ secteurs: [...r.secteurs, ""] })}>+ Another sector</button>}
+              {ajoutable("regions", TOUTE_REGION) && <button type="button" className="lien" onClick={() => maj({ regions: [...r.regions, ""] })}>+ Another region</button>}
+            </p>
+          )}
+          {erreur && <p className="achat-erreur" role="alert">{erreur}</p>}
+          <button className="bouton achat-plein" type="submit">Continue</button>
+        </form>
+      )}
+
+      {etape === 2 && (
+        <div>
+          <h2 ref={titre} tabIndex={-1}>How would you pay?</h2>
+          <p>Pick all that apply. A rough idea is enough.</p>
+          <div className="achat-options">
+            {Object.entries(FINANCEMENTS).map(([c, f]) => {
+              const pris = r.financement.includes(c);
+              return (
+                <button key={c} type="button" className={pris ? "option prise" : "option"} aria-pressed={pris} onClick={() => {
+                  if (c === "a_voir") { maj({ financement: ["a_voir"] }); return aller(3); }
+                  const sans = r.financement.filter((x) => x !== "a_voir");
+                  maj({ financement: pris ? sans.filter((x) => x !== c) : [...sans, c] });
+                }}>{f.libelle}</button>
+              );
+            })}
+          </div>
+          <button className="bouton achat-plein" type="button" disabled={r.financement.length === 0} onClick={() => aller(3)}>Continue</button>
         </div>
-      ))}
-      <div className="conv-echange">
-        <p className="conv-q">{question(courante, r)}</p>
-        {courante === "recap" && (
-          <dl className="conv-recap">
-            {(["secteurs", "regions", "budget", "financement", "genre", "societe", "nom", "courriel", "telephone"] as Cle[])
-              .filter((c) => !(c === "societe" && r.genre === "particulier"))
-              .map((c) => <div key={c}><dt>{({ nom: "Name", courriel: "Email", telephone: "Phone", genre: "You are", societe: "Company", secteurs: "Sectors", regions: "Regions", budget: "Price", financement: "Paid with" } as Record<string, string>)[c]}</dt><dd>{reponse(c, r).replace(/^Skip$/, "—")}</dd></div>)}
-            <div><dt>Control</dt><dd>{MAJORITAIRE}</dd></div>
-          </dl>
-        )}
-        {fin === "minoritaire" && <p className="conv-q">Thank you for being clear. Arranging minority investments is regulated in the UK and Shlomo is not authorised to do it, so I can't register you as an investor. If you later want to buy a company outright, you're welcome back.</p>}
-        {fin === "refus" && <p className="conv-q">No problem. Without your agreement I can't contact you, so I won't keep anything you typed here.</p>}
-        {etat === "fait" && <p className="conv-q"><b>You're registered{r.nom ? `, ${prenom(r.nom)}` : ""}.</b> When a company that matches is for sale, a person at Shlomo will contact you at {r.courriel}. Reply STOP at any time to be removed.</p>}
-        {erreur && <p className="conv-q alerte">{erreur}</p>}
-      </div>
-      {zone()}
-      <div className="conv-pied" ref={bas}>
-        {faites.length > 0 && etat !== "fait" && <button className="lien" type="button" onClick={revenir}>← Change my last answer</button>}
-        <span>Your details are used only to tell you about matching companies. <a href="/confidentialite">Privacy notice</a></span>
-      </div>
+      )}
+
+      {etape === 3 && (
+        <div>
+          <h2 ref={titre} tabIndex={-1}>Who is buying?</h2>
+          <div className="achat-options">
+            {Object.entries(GENRES_COURTS).map(([c, l]) => (
+              <button key={c} type="button" className={r.genre === c ? "option prise" : "option"} aria-pressed={r.genre === c} onClick={() => { maj({ genre: c as GenreInscrit }); aller(4); }}>{l}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {etape === 4 && (
+        <form onSubmit={envoyer}>
+          <h2 ref={titre} tabIndex={-1}>Where can we reach you?</h2>
+          <div className="achat-champs">
+            <div className="champ"><label htmlFor="a-nom">Your name</label><input id="a-nom" autoComplete="name" required minLength={2} maxLength={120} value={r.nom} onChange={(e) => maj({ nom: e.target.value })} /></div>
+            <div className="champ"><label htmlFor="a-courriel">Email</label><input id="a-courriel" type="email" autoComplete="email" required maxLength={250} value={r.courriel} onChange={(e) => maj({ courriel: e.target.value })} /></div>
+            {r.genre !== "particulier" && <div className="champ"><label htmlFor="a-societe">Company or fund (optional)</label><input id="a-societe" autoComplete="organization" maxLength={160} value={r.societe} onChange={(e) => maj({ societe: e.target.value })} /></div>}
+            <div className="champ"><label htmlFor="a-telephone">Phone (optional)</label><input id="a-telephone" type="tel" autoComplete="tel" maxLength={40} value={r.telephone} onChange={(e) => maj({ telephone: e.target.value })} /></div>
+            <div className="champ large"><label htmlFor="a-experience">Anything more precise? (optional)</label><input id="a-experience" maxLength={1000} placeholder="e.g. commercial plumbing" value={r.experience} onChange={(e) => maj({ experience: e.target.value })} /></div>
+          </div>
+          <label className="case"><input type="checkbox" checked={r.majoritaire} onChange={(e) => maj({ majoritaire: e.target.checked })} /><span>{MAJORITAIRE}</span></label>
+          <label className="case"><input type="checkbox" checked={r.consentement} onChange={(e) => maj({ consentement: e.target.checked })} /><span>{CONSENTEMENT}</span></label>
+          {erreur && <p className="achat-erreur" role="alert">{erreur}</p>}
+          <button className="bouton achat-plein" type="submit" disabled={etat === "envoi"}>{etat === "envoi" ? "Registering…" : "Register me"}</button>
+          <p className="achat-note">Your details are used only to tell you about matching companies. <a href="/confidentialite">Privacy notice</a></p>
+        </form>
+      )}
     </div>
   );
 }
