@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { COURRIEL_CONTACT } from "@/lib/marque";
 import { PageLegale } from "../composants/Pied";
 
 export const metadata: Metadata = {
@@ -20,7 +21,7 @@ export default function Page() {
       </section>
       <section>
         <h2>The mandate</h2>
-        <p>Active searching only starts once a written mandate, carrying a reference number, has been signed. It runs for twelve months. Every buyer Shlomo introduces is recorded with its date. [Clause to be approved by our solicitor.]</p>
+        <p>Active searching only starts once a written mandate, carrying a reference number, has been signed. It runs for twelve months. Every buyer Shlomo introduces is recorded with its date. During the trial phase, a mandate signed on this site has no legal effect.</p>
       </section>
       <section>
         <h2>Indicative figures</h2>
@@ -35,8 +36,16 @@ export default function Page() {
         <p>You confirm that you have authority to act for the company or to sell its shares. You are responsible for the accuracy of the documents and figures you provide. If you are a buyer, you comply with the non-disclosure agreement you sign before learning the company's name.</p>
       </section>
       <section>
+        <h2>Sales we deal with</h2>
+        <p>Shlomo only deals with the sale of a whole company, of 50% or more of its voting shares, or of the business itself, to a company or to people who will run it. It does not deal with minority stakes or with groups of investors.</p>
+      </section>
+      <section>
         <h2>Ending the service</h2>
-        <p>You can ask for your file to be withdrawn by writing to tom@shlomo.uk. Introductions already made remain covered by the mandate. [Governing law and jurisdiction to be specified by our solicitor.]</p>
+        <p>You can ask for your file to be withdrawn by writing to {COURRIEL_CONTACT}. Introductions already made remain covered by the mandate.</p>
+      </section>
+      <section>
+        <h2>Law and courts</h2>
+        <p>These terms are governed by the law of England and Wales, and the courts of England and Wales have jurisdiction. If your company is registered in Scotland or Northern Ireland, you may also go to the courts there.</p>
       </section>
     </PageLegale>
   );

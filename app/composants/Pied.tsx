@@ -16,7 +16,7 @@ export function Pied() {
   );
 }
 
-/** Cadre commun aux pages légales. Tant que l'avocat ne les a pas validées, elles s'affichent comme des projets. */
+/** Cadre commun aux pages légales. Le bandeau reste tant que le service est à l'essai et que la société n'est pas immatriculée. */
 export function PageLegale({ titre, chapeau, children }: { titre: string; chapeau: string; children: React.ReactNode }) {
   return (
     <div className="page blanc">
@@ -27,7 +27,7 @@ export function PageLegale({ titre, chapeau, children }: { titre: string; chapea
             <h1>{titre}</h1>
             <p className="sous">{chapeau}</p>
           </div>
-          <p className="message alerte-douce"><b>Draft awaiting legal review.</b> The passages in square brackets will be completed once the company is incorporated and our solicitor has reviewed them. The service is in a trial phase: mandates and agreements signed on this site have, at this stage, no legal effect.</p>
+          <p className="message alerte-douce"><b>Trial phase.</b> Mandates and agreements signed on this site have, at this stage, no legal effect. This page will be updated when the company that will run the service is registered.</p>
           <article className="contrat legal">{children}</article>
           <Pied />
         </main>
