@@ -17,7 +17,8 @@ export default function Page() {
       </section>
       <section>
         <h2>What is free, what is paid</h2>
-        <p>The company profile and the list of buyers are free. No commission on the sale is due to Shlomo from the owner. The sale is completed by an independent UK business broker whom the owner approves by name and with whom the owner agrees the broker's own terms; Shlomo is paid by that broker under a separate agreement.</p>
+        <p>The company profile and the list of buyers are free. Approaching the buyers costs £49, paid once, when Shlomo starts writing to them and after the owner has confirmed it. If no company approached says in writing, within 90 days of that payment, that it wants to know more about the business, Shlomo refunds the £49 without the owner having to ask. A refusal, an automatic reply or a reply from a broker does not count, and days when the owner pauses the search or has not yet approved the messages are not counted. This is not a promise of a sale or of a price. The owner can also cancel within 14 days of payment for a full refund. During the trial phase, no payment is taken. Owners who signed a mandate before this price was introduced keep the terms they signed.</p>
+        <p>No commission on the sale is due to Shlomo from the owner. The sale is completed by an independent UK business broker whom the owner approves by name and with whom the owner agrees the broker's own terms; Shlomo is paid by that broker under a separate agreement.</p>
       </section>
       <section>
         <h2>The mandate</h2>

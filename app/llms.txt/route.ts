@@ -14,7 +14,7 @@ const TEXTE = `# Shlomo AI
 
 Key facts:
 - Market: United Kingdom. Focus: owner-managed UK limited companies.
-- Cost to the owner: the company profile, the list of buyers and the file are free. Shlomo takes no commission from the owner. The broker who completes the sale charges their own fee, agreed with the owner first, and pays Shlomo a share of it only if the sale completes.
+- Cost to the owner: the company profile and the list of buyers are free. Approaching the buyers costs £49 once, refunded if no company approached says in writing within 90 days that it wants to know more; this is not a promise of a sale, and no payment is taken during the trial phase. Shlomo takes no commission from the owner. The broker who completes the sale charges their own fee, agreed with the owner first, and pays Shlomo a share of it only if the sale completes.
 - For business brokers: Shlomo introduces owners who have asked to sell, with the signatory checked against Companies House, a deal file and a ranked list of buyers. No upfront fee, no retainer; a share of the broker's fee is paid only on completion, on terms agreed in writing.
 - Confidentiality: buyers are approached without the owner's name; the name is given only to a buyer who has signed a non-disclosure agreement, and only if the owner agrees.
 - Every buyer comes from Companies House, the official UK register, and every fact shown links to its source. A person reviews every message before it is sent.

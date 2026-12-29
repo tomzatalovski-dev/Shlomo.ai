@@ -49,9 +49,13 @@ describe("dossier courtier", () => {
 
 describe("mandat sans frais pour le vendeur", () => {
   it("montre à chacun le texte qu'il a signé", async () => {
-    const { articlesDuMandat, ARTICLES_MANDAT } = await import("@/lib/mandat");
+    const { articlesDuMandat, ARTICLES_MANDAT, ARTICLES_MANDAT_SANS_FRAIS } = await import("@/lib/mandat");
     expect(articlesDuMandat("2026-12-08T10:00:00Z").find(([t]) => t === "Fee")?.[1]).toContain("5%");
-    expect(articlesDuMandat("2026-12-10T10:00:00Z")).toBe(ARTICLES_MANDAT);
+    expect(articlesDuMandat("2026-12-10T10:00:00Z")).toBe(ARTICLES_MANDAT_SANS_FRAIS);
+    expect(articlesDuMandat("2026-12-10T10:00:00+00:00").map(([, t]) => t).join(" ")).not.toContain("£49");
+    expect(articlesDuMandat("2027-01-10T10:00:00.123+00:00")).toBe(ARTICLES_MANDAT);
+    // La promesse est tenable : un remboursement, jamais une vente ni un prix garantis.
+    expect(ARTICLES_MANDAT.find(([t]) => t === "Our promise")?.[1]).toMatch(/refund the £49.*not a promise of a sale/);
     expect(ARTICLES_MANDAT.map(([, t]) => t).join(" ")).not.toMatch(/5%|£5,000/);
   });
 });

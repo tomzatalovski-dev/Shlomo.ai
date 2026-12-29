@@ -371,7 +371,7 @@ export const ARTICLES: Article[] = [
         titre: "How to find them",
         paragraphes: [
           "Every UK limited company is listed at Companies House, the official register, with its activity code, its directors and its accounts. That makes it possible to draw up a list of the companies that have a concrete reason to buy yours, and the person who decides at each one, before anyone is told that you are thinking of selling.",
-          "This is what Shlomo AI, which publishes this blog, does from your website or company number: it ranks the companies with a reason to buy yours and explains that reason for each one. It is free for the owner. The service is new and in a trial phase, and no sale has yet been completed through it.",
+          "This is what Shlomo AI, which publishes this blog, does from your website or company number: it ranks the companies with a reason to buy yours and explains that reason for each one. Seeing that list is free. The service is new and in a trial phase, and no sale has yet been completed through it.",
         ],
       },
     ],

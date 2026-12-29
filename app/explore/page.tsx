@@ -685,7 +685,7 @@ function Explore() {
 
       {liste && n > 0 && (
         <div className="collant-x">
-          <button type="button" className="bouton" onClick={() => setPaiement(true)}>Unlock my {n} buyer{n > 1 ? "s" : ""}<span className="collant-x-suite"> · free</span></button>
+          <button type="button" className="bouton" onClick={() => setPaiement(true)}>Unlock my {n} buyer{n > 1 ? "s" : ""}<span className="collant-x-suite"> · £0 today</span></button>
         </div>
       )}
 

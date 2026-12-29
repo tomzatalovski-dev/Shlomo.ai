@@ -41,6 +41,7 @@ export default function Page() {
             </section>
             <section>
               <h2>What your client pays</h2>
+              <p>£49 once, when Shlomo starts writing to the buyers, refunded if none of them says in writing within 90 days that they want to know more. No payment is taken during the trial phase.</p>
               <p>No commission to Shlomo. An established UK broker the owner approves completes the sale on terms agreed with the owner, and pays Shlomo out of their own fee.</p>
             </section>
             <section>

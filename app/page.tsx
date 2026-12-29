@@ -12,8 +12,9 @@ const QUESTIONS: [string, string][] = [
   ["Who finds out that I'm thinking of selling?", "No one, until you decide. Buyers are approached without your name or your town. Your name is only given to a buyer who has signed a confidentiality agreement, and only if you say yes."],
   ["How do I find a buyer for my UK company?", "Start with the companies that have a reason to buy yours: competitors, suppliers and customers, groups expanding into your area or your trade, and investors building a group. Shlomo searches them on Companies House from your website or company number, ranks them, gives the reason each one could want your company and finds the person who decides there. Your name stays hidden until you say yes."],
   ["What if I'm not ready to sell?", "Your company profile and your list of buyers are free and commit you to nothing. Nothing is sent to anyone before you sign the mandate. You can leave your email and come back when the time is right."],
-  ["What if I already have a buyer in mind?", "There is no commission to Shlomo either way. You can strike any company off your list before it is contacted, and nothing stops you selling to someone you found yourself."],
-  ["How is Shlomo paid?", "Shlomo takes no commission on your sale. It finds your buyers and prepares your file; an established UK broker you approve completes the sale and pays Shlomo out of their own fee. The broker agrees their terms with you before any work starts."],
+  ["What if I already have a buyer in mind?", "Shlomo takes no commission either way. You can strike any company off your list before it is contacted, and nothing stops you selling to someone you found yourself."],
+  ["How is Shlomo paid?", "You pay £49 once, only when we start writing to your buyers, and we refund it if none of them says in writing within 90 days that they want to know more. Shlomo takes no commission on your sale: an established UK broker you approve completes the sale and pays Shlomo out of their own fee. The broker agrees their terms with you before any work starts."],
+  ["What exactly do you promise for £49?", "That at least one company we approached for you says in writing, within 90 days of your payment, that it wants to know more about your business. If not, your £49 comes back without you having to ask. A refusal or an automatic reply does not count. We do not promise a sale or a price: nobody honestly can. We are in a trial phase and take no payment yet."],
   ["Is it a machine talking to my buyers?", "Shlomo's software does the research and writes the messages. A person on our team reviews every message before it is sent, and nothing goes out without your agreement."],
   ["Who is behind Shlomo?", "Shlomo's software does the research and the writing; a person reviews its work and answers for it. The service is new and in its trial phase: we are opening it to our first owners, and our About page says plainly what is not finished yet."],
 ];
@@ -43,7 +44,7 @@ export default function Accueil() {
           __html: enJsonLd(
             service({
               nom: "Find buyers for a UK company",
-              description: "From a website or Companies House number, Shlomo profiles a UK company, ranks the companies with a reason to buy it and finds the person who decides at each one. Free for the owner; no commission to Shlomo.",
+              description: "From a website or Companies House number, Shlomo profiles a UK company, ranks the companies with a reason to buy it and finds the person who decides at each one. Free to see your buyers; £49 once when the approaches start, refunded if no buyer shows interest within 90 days. No commission to Shlomo.",
               chemin: "/",
               public: "Owners of UK limited companies who are thinking of selling",
             }),
@@ -174,15 +175,17 @@ export default function Accueil() {
         </div>
 
         <div className="bloc prix" id="pricing">
-          <h2>Free to find your buyers. No commission to Shlomo on your sale.</h2>
-          <p>So how is Shlomo paid? By the broker. When you decide to sell, an established UK broker you approve by name completes the sale, on a fee you agree with them before any work starts. Shlomo is paid a share of that fee for bringing them a prepared sale: it comes out of their fee, not on top of it.</p>
+          <h2>£49, once. A buyer who wants to know more, or your money back.</h2>
+          <p>Seeing your profile and your ranked buyers is free. You pay £49 once, only when we start writing to your buyers, without naming you. If none of them says in writing within 90 days that they want to know more, we refund you without you having to ask. We are in a trial phase: no payment is taken yet.</p>
+          <p>The rest of our income comes from the broker. When a buyer is ready, an established UK broker you approve by name completes the sale, on a fee you agree with them before any work starts. Shlomo receives a share of that fee for bringing them a prepared sale: it comes out of their fee, not on top of it.</p>
           <dl className="exemple-prix">
             <div><dt>Your company profile, your ranked buyers, the person who decides at each one, your report</dt><dd>Free</dd></div>
+            <div><dt>Writing to your buyers and following up, for twelve months</dt><dd>£49 once</dd></div>
+            <div><dt>If no buyer wants to know more within 90 days</dt><dd>£49 back</dd></div>
             <div><dt>Commission to Shlomo when your company sells</dt><dd>£0</dd></div>
-            <div><dt>If your company does not sell</dt><dd>£0</dd></div>
             <div><dt>The broker who completes your sale</dt><dd>Their own fee, agreed with you first</dd></div>
           </dl>
-          <a className="bouton" href="#q">Find my buyers, free</a>
+          <a className="bouton" href="#q">Find my buyers</a>
         </div>
 
         <div className="bloc" id="guides">
@@ -206,7 +209,7 @@ export default function Accueil() {
 
         <div className="bloc fin">
           <h2>See who could buy your company.</h2>
-          <p>A website or a company number is all it takes. It is free and commits you to nothing.</p>
+          <p>A website or a company number is all it takes. Seeing your buyers is free and commits you to nothing.</p>
           <a className="bouton" href="#q">Find my buyers</a>
         </div>
       </section>

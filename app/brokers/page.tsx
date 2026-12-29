@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 const QUESTIONS_COURTIERS: [string, string][] = [
   ["How do we pay Shlomo?", "No retainer, no monthly fee, no charge per introduction. If a business we introduced to you is sold, you pay Shlomo a share of the fee you earn on that sale, after completion. The share, and how long an introduction counts, are agreed in writing with each broker before the first introduction."],
-  ["Does the owner pay Shlomo as well?", "No. Shlomo takes no commission from the owner, and its research and file are free to them. Your fee, agreed with the owner before any work starts, is the only commission the owner pays on the sale."],
+  ["Does the owner pay Shlomo as well?", "Only a one-off £49 for approaching buyers, refunded if none of them shows interest within 90 days. Shlomo takes no commission from the owner. Your fee, agreed with the owner before any work starts, is the only commission the owner pays on the sale."],
   ["Do you approach anyone in our name?", "No. Shlomo writes to owners and buyers in its own name only, and never uses your firm's name without your written agreement."],
   ["Who owns the client relationship?", "Once the owner agrees to be introduced, you deal with them directly and agree your own terms. Shlomo stays available for the file and the buyers it has found, and never decides the price."],
   ["Who checks the owner's identity?", "Shlomo matches the signatory to the Companies House register before accepting a mandate, and a person reviews each file. That check does not prove on its own who signed, so your usual client due diligence still applies."],
