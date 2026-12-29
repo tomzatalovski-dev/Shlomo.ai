@@ -1,3 +1,4 @@
+import { origineDesEntetes } from "@/lib/origine";
 import { contact } from "@/lib/contact";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -66,7 +67,7 @@ function Cadre({ children }: { children: React.ReactNode }) {
 export default async function Page({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
   const jeton = (await searchParams).d ?? "";
   const entetes = await headers();
-  const origine = `${entetes.get("x-forwarded-proto") ?? "https"}://${entetes.get("host") ?? "shlomo.uk"}`;
+  const origine = origineDesEntetes(entetes);
   let suivi = null;
   let panne = false;
   try {

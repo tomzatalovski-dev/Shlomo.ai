@@ -13,7 +13,8 @@ export async function POST(requete: Request) {
   const corps = (await requete.json().catch(() => null)) as { u?: unknown; r?: unknown } | null;
   const chemin = cheminCompte(corps?.u);
   if (!chemin || estRobot(ua)) return new Response(null, { status: 204 });
-  const secret = process.env.CRON_SECRET ?? process.env.SUPABASE_SECRET_KEY ?? "shlomo";
+  // En ligne, un vrai secret est toujours réglé ; la dernière valeur ne sert que sur un poste de travail.
+  const secret = process.env.CRON_SECRET ?? process.env.SUPABASE_SECRET_KEY ?? process.env.CLE_SERVEUR ?? "essai-local";
   await enregistrerVisite({
     chemin,
     source: sourceDe(corps?.u, corps?.r),

@@ -1,3 +1,4 @@
+import { DIRIGEANT } from "@/lib/marque";
 import type { Metadata } from "next";
 import { Pied } from "../composants/Pied";
 import { Logo } from "@/app/composants/Logo";
@@ -22,7 +23,7 @@ export default function Page() {
           <article className="contrat legal">
             <section>
               <h2>The person who answers for it</h2>
-              <p><b>Tom Zatalovski</b>, CEO.</p>
+              <p><b>{DIRIGEANT}</b>, CEO.</p>
             </section>
             <section>
               <h2>What Shlomo does</h2>

@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/marque";
 import type { Metadata } from "next";
 import { Pied } from "../composants/Pied";
 import { ARTICLES, dateLisible } from "@/lib/blog";
@@ -18,9 +19,9 @@ export default function Page() {
     "@context": "https://schema.org",
     "@type": "Blog",
     name: "Shlomo AI blog",
-    url: "https://shlomo.uk/blog",
-    publisher: { "@id": "https://shlomo.uk/#organisation" },
-    blogPost: liste.map((a) => ({ "@type": "BlogPosting", headline: a.titre, url: `https://shlomo.uk/blog/${a.slug}`, datePublished: a.publie })),
+    url: `${SITE}/blog`,
+    publisher: { "@id": `${SITE}/#organisation` },
+    blogPost: liste.map((a) => ({ "@type": "BlogPosting", headline: a.titre, url: `${SITE}/blog/${a.slug}`, datePublished: a.publie })),
   };
   return (
     <div className="page epure blanc">

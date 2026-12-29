@@ -1,3 +1,4 @@
+import { CLE_BASE, CLE_SECRETE, URL_BASE } from "./acces-base";
 import { cleValide } from "./pays/registres";
 import type { BriefingRepreneur, BriefingVendeur, Briefings } from "./briefing";
 import type { Signal } from "./types";
@@ -5,23 +6,12 @@ import type { ControleSecurite } from "./securite";
 /**
  * Mémoire du site : base Supabase, appelée uniquement depuis le serveur.
  * Aucune table n'est lisible directement. Tout passe par trois fonctions de la base,
- * qui exigent le jeton secret du dossier. La clé ci-dessous est la clé publique du projet :
- * elle est faite pour être visible et ne donne accès qu'à ces fonctions.
+ * qui exigent le jeton secret du dossier. L'adresse et les clés sont dans lib/acces-base.ts.
  */
-const URL_BASE = process.env.SUPABASE_URL ?? "https://ceapsneunznyyjplpgib.supabase.co";
-const CLE_PUBLIQUE = process.env.SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_b1biTFFj_MgHYopG9_U3Dw_-5iQnOns";
-/**
- * Clé secrète du projet (sb_secret_…), réglée seulement dans Vercel. Quand elle est là, le serveur l'utilise et la base
- * peut retirer aux visiteurs anonymes le droit d'appeler ses fonctions (migration 20261207_verrouiller_fonctions.sql).
- * Sans elle, le site continue avec la clé publique.
- */
-const SECRETE = (process.env.SUPABASE_SECRET_KEY ?? "").trim();
-const CLE = SECRETE || CLE_PUBLIQUE;
-
 /** Quelle clé le serveur utilise, sans jamais la montrer : « secrète », « publique » ou « inattendue » (une autre clé collée par erreur). */
 export function sorteDeCleBase(): "secrète" | "publique" | "inattendue" {
-  if (!SECRETE) return "publique";
-  return SECRETE.startsWith("sb_secret_") ? "secrète" : "inattendue";
+  if (!CLE_SECRETE) return "publique";
+  return CLE_SECRETE.startsWith("sb_secret_") ? "secrète" : "inattendue";
 }
 let annoncee = false;
 
@@ -36,7 +26,7 @@ async function appeler<T>(fonction: string, arguments_: Record<string, unknown>,
   try {
     rep = await fetch(`${URL_BASE}/rest/v1/rpc/${fonction}`, {
       method: "POST",
-      headers: { "content-type": "application/json", apikey: CLE },
+      headers: { "content-type": "application/json", apikey: CLE_BASE },
       body: JSON.stringify(arguments_),
       signal: AbortSignal.timeout(delai),
       cache: "no-store",
@@ -165,11 +155,20 @@ export async function manifesterInteret(jeton: string, demande: { nom: string; s
 
 export type Etape = "fiche_vue" | "repreneurs_vus" | "mandat_ouvert" | "mandat_signe" | "approches_pretes" | "presentation_ouverte" | "interet";
 
-/** Note qu'une étape du parcours a été atteinte. Ne lève jamais d'erreur : la mesure ne doit rien casser. */
+/**
+ * La clé sous laquelle un dossier est compté. La base n'accepte que neuf à trente-six caractères hexadécimaux (un SIREN ou un jeton) :
+ * un numéro britannique (« 05098701 », « SC123456 ») était refusé sans bruit, et l'entonnoir est resté vide depuis le passage au Royaume-Uni.
+ * Il est donc écrit en hexadécimal, toujours de la même façon, pour qu'une société ne compte qu'une fois.
+ */
+export const cleDeMesure = (cle: string) => (/^[0-9a-f-]{9,36}$/.test(cle) ? cle : Buffer.from(cle).toString("hex").slice(0, 36));
+
+/** Note qu'une étape du parcours a été atteinte. Ne lève jamais d'erreur : la mesure ne doit rien casser. Mais un refus se lit dans les journaux. */
 export async function mesurer(etape: Etape, cle: string): Promise<void> {
   try {
-    await appeler<boolean>("enregistrer_mesure", { p_etape: etape, p_cle: cle });
-  } catch {}
+    if (!(await appeler<boolean>("enregistrer_mesure", { p_etape: etape, p_cle: cleDeMesure(cle) }))) console.error("Mesure refusée par la base :", etape);
+  } catch (e) {
+    console.error("Mesure non enregistrée :", etape, e instanceof Error ? e.message : e);
+  }
 }
 
 /** Nombre de dossiers ayant atteint chaque étape sur la période. Renvoie null si le code de pilotage est faux. */

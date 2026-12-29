@@ -51,7 +51,7 @@ export function Paiement(p: {
   rachats: number;
   /** Les trois premiers repreneurs, sans leur nom : ce que la signature dévoile. */
   apercu: Apercu[];
-  mandat: { metiers: string; site: string; taille: string; etrangers?: string };
+  mandat: { metiers: string; site: string; taille: string; etrangers?: string; liste?: string };
   fermer: () => void;
   /** À la fin de l'analyse : enregistrer le rapport à emporter, pour le dirigeant qui ne signe pas tout de suite. */
   rapport?: () => void;
@@ -63,6 +63,9 @@ export function Paiement(p: {
   const [carteOk, setCarteOk] = useState(!CLE);
   const [etat, setEtat] = useState<"saisie" | "envoi" | "signe">("saisie");
   const [erreur, setErreur] = useState<string | null>(null);
+  const alerte = useRef<HTMLParagraphElement>(null);
+  // Sur téléphone, l'explication d'un refus tombait sous le bouton : on l'amène sous les yeux.
+  useEffect(() => { if (erreur) alerte.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [erreur]);
   const [essai, setEssai] = useState(false);
   const zone = useRef<HTMLDivElement>(null);
   const stripe = useRef<StripeJs | null>(null);
@@ -156,7 +159,7 @@ export function Paiement(p: {
     const rep = await fetch("/api/mandat", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ siren: p.societe.siren, signataire, courriel: adresse, autorisation: true, metiers: p.mandat.metiers, site: p.mandat.site, taille: p.mandat.taille, etrangers: p.mandat.etrangers, carte: empreinte }),
+      body: JSON.stringify({ siren: p.societe.siren, signataire, courriel: adresse, autorisation: true, metiers: p.mandat.metiers, site: p.mandat.site, taille: p.mandat.taille, etrangers: p.mandat.etrangers, liste: p.mandat.liste, carte: empreinte }),
     }).catch(() => null);
     const json = rep ? ((await rep.json().catch(() => null)) as { jeton?: string; erreur?: string } | null) : null;
     if (rep?.ok && json?.jeton) {
@@ -238,7 +241,7 @@ export function Paiement(p: {
             </ol>
           )}
 
-          {erreur && <p className="message alerte" role="alert">{erreur}</p>}
+          {erreur && <p className="message alerte" role="alert" ref={alerte}>{erreur}</p>}
 
           <button type="button" className="bouton large signer-m" disabled={etat !== "saisie"} onClick={signer}>{libelle}</button>
           <p className="registre-m">

@@ -2,6 +2,9 @@ import { nettoyerMetiers } from "./metiers";
 import type { ResumeIA, Societe } from "./types";
 import { lireTaille } from "./taille";
 import { POIDS_FIN, compter } from "./compteur";
+import { alerterUneFois } from "./alerte";
+
+const patienter = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /**
  * Seul endroit du projet qui appelle un modèle d'IA.
@@ -27,14 +30,54 @@ export type Effort = "low" | "medium" | "high";
  */
 const EFFORT_FIN: Effort = (["low", "medium", "high"] as const).find((e) => e === process.env.ANTHROPIC_EFFORT_FIN) ?? "medium";
 
-/** Appelle le modèle et inscrit ce que la réponse a consommé dans le relevé en cours. `poids` : prix de ce modèle rapporté au modèle courant. */
-async function interroger(init: RequestInit, poids = 1): Promise<Response> {
-  const rep = await fetch("https://api.anthropic.com/v1/messages", init);
-  if (rep.ok) {
-    const lu = (await rep.clone().json().catch(() => null)) as { usage?: Parameters<typeof compter>[0] } | null;
-    compter(lu?.usage, poids);
+const ADRESSE = "https://api.anthropic.com/v1/messages";
+/** Attentes avant de redemander quand le service est encombré ou coupé un instant. Deux reprises, puis on renonce : le parcours sait continuer sans IA. */
+export const ATTENTES_IA = [700, 2_500];
+/** Trop d'appels, panne passagère ou surcharge (529) : la même demande passe souvent quelques secondes plus tard. */
+const PASSAGER = new Set([429, 500, 502, 503, 504, 529]);
+
+/** Une clé refusée ou un compte sans crédit ne se répare pas tout seul : l'équipe est prévenue, une fois par jour. */
+async function signalerRefus(rep: Response): Promise<void> {
+  const detail = (await rep.clone().text().catch(() => "")).slice(0, 300);
+  if (rep.status !== 401 && rep.status !== 402 && rep.status !== 403 && !/credit balance/i.test(detail)) return;
+  console.error("Modèle d'IA refusé :", rep.status, detail);
+  await alerterUneFois("ia", "URGENT : l'IA de Shlomo est refusée", `Le service d'IA refuse notre clé (réponse ${rep.status}). Les analyses continuent, mais sans texte, sans recherche web et sans message.\n\nLe plus souvent, la clé a expiré ou le compte n'a plus de crédit : créer une clé sur platform.claude.com, la coller dans Vercel (ANTHROPIC_API_KEY), puis redéployer.`).catch(() => false);
+}
+
+/**
+ * Seul passage vers le modèle : clé, reprises, alerte, et inscription de ce que la réponse a consommé dans le relevé en cours.
+ * `poids` : prix de ce modèle rapporté au modèle courant. Un délai dépassé n'est pas repris : le visiteur a déjà attendu.
+ */
+async function interroger(corps: Record<string, unknown>, delai: number, poids = 1): Promise<Response> {
+  const demander = () =>
+    fetch(ADRESSE, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY ?? "", "anthropic-version": "2023-06-01" },
+      signal: AbortSignal.timeout(delai),
+      body: JSON.stringify(corps),
+    });
+  for (let essai = 0; ; essai++) {
+    const attente = ATTENTES_IA[essai];
+    let rep: Response;
+    try {
+      rep = await demander();
+    } catch (e) {
+      if (attente === undefined || (e instanceof Error && /Timeout|Abort/.test(e.name))) throw e;
+      await patienter(attente);
+      continue;
+    }
+    if (rep.ok) {
+      const lu = (await rep.clone().json().catch(() => null)) as { usage?: Parameters<typeof compter>[0] } | null;
+      compter(lu?.usage, poids);
+      return rep;
+    }
+    if (!PASSAGER.has(rep.status) || attente === undefined) {
+      await signalerRefus(rep);
+      return rep;
+    }
+    const demande = Number(rep.headers.get("retry-after")) * 1000;
+    await patienter(demande > 0 ? Math.min(demande, 5_000) : attente);
   }
-  return rep;
 }
 
 /** Le modèle a répondu, mais pas sous la forme attendue. Le détail sert au diagnostic. */
@@ -59,14 +102,10 @@ If the text gives a founding year different from the register's, keep the regist
 For "codes": four at most. "meme" for the code or codes that describe the real trade (keep the register's code if it is right; drop it if it is only administrative, such as head office activities, holding company or other business support). "voisin" for trades whose companies would have a reason to buy this one: same customers, complementary trade, upstream or downstream. Only give codes you are sure of; an empty list is better than an invented code.`;
 
 export async function resumer(societe: Societe, texteSite: string, origine: "site" | "web" = "site"): Promise<ResumeIA | null> {
-  const cle = process.env.ANTHROPIC_API_KEY;
-  if (!cle) return null;
+  if (!iaActive()) return null;
 
-  const rep = await interroger({
-    method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": cle, "anthropic-version": "2023-06-01" },
-    signal: AbortSignal.timeout(30_000),
-    body: JSON.stringify({
+  const rep = await interroger(
+    {
       model: MODELE,
       // Le modèle réfléchit avant de répondre, et sa réflexion compte dans ce plafond.
       max_tokens: 4000,
@@ -77,8 +116,9 @@ export async function resumer(societe: Societe, texteSite: string, origine: "sit
           content: `<registre>${JSON.stringify({ name: societe.nom, town: societe.ville, incorporated: societe.anneeCreation, sic_code: societe.codeActivite, headcount: societe.effectif, accounts_category: societe.typeComptes })}</registre>\n<site>${texteSite}</site>`,
         },
       ],
-    }),
-  });
+    },
+    30_000,
+  );
   if (!rep.ok) throw new Error(`Modèle d'IA : réponse ${rep.status}`);
 
   const json = (await rep.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string };
@@ -137,24 +177,19 @@ export function sansAveu(description: string): string {
 
 /** Demande un texte libre au modèle. Renvoie null sans clé. Lève une erreur si le modèle ne répond pas. */
 export async function ecrire(consigne: string, contenu: string, maximum = 600, fin = false, effort?: Effort): Promise<string | null> {
-  const cle = process.env.ANTHROPIC_API_KEY;
-  if (!cle) return null;
+  if (!iaActive()) return null;
   const appel = (modele: string, soigne: boolean) =>
     interroger(
       {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-api-key": cle, "anthropic-version": "2023-06-01" },
-        signal: AbortSignal.timeout(soigne ? 60_000 : 25_000),
-        body: JSON.stringify({
-          model: modele,
-          // Marge pour la réflexion du modèle, qui compte dans le plafond.
-          max_tokens: maximum + 2500,
-          // Sur le modèle fin, la consigne est mise en cache : elle est longue et identique d'un appel à l'autre.
-          system: soigne ? [{ type: "text", text: consigne, cache_control: { type: "ephemeral" } }] : consigne,
-          messages: [{ role: "user", content: contenu }],
-          ...(soigne ? { output_config: { effort: EFFORT_FIN } } : effort ? { output_config: { effort } } : {}),
-        }),
+        model: modele,
+        // Marge pour la réflexion du modèle, qui compte dans le plafond.
+        max_tokens: maximum + 2500,
+        // Sur le modèle fin, la consigne est mise en cache : elle est longue et identique d'un appel à l'autre.
+        system: soigne ? [{ type: "text", text: consigne, cache_control: { type: "ephemeral" } }] : consigne,
+        messages: [{ role: "user", content: contenu }],
+        ...(soigne ? { output_config: { effort: EFFORT_FIN } } : effort ? { output_config: { effort } } : {}),
       },
+      soigne ? 60_000 : 25_000,
       soigne ? POIDS_FIN : 1,
     );
   let rep = await appel(fin ? MODELE_FIN : MODELE, fin && MODELE_FIN !== MODELE);
@@ -199,21 +234,18 @@ export type TraceRecherche = { texte: string | null; requetes: string[]; pages: 
  * Les pages lues sont des données extérieures : la consigne doit le dire, et l'appelant vérifie ce qui revient.
  */
 export async function rechercher(consigne: string, contenu: string, recherches = 2, effort?: Effort): Promise<TraceRecherche | null> {
-  const cle = process.env.ANTHROPIC_API_KEY;
-  if (!cle) return null;
-  const rep = await interroger({
-    method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": cle, "anthropic-version": "2023-06-01" },
-    signal: AbortSignal.timeout(55_000),
-    body: JSON.stringify({
+  if (!iaActive()) return null;
+  const rep = await interroger(
+    {
       model: MODELE,
       max_tokens: 7000,
       system: consigne,
       messages: [{ role: "user", content: contenu }],
       tools: [{ type: "web_search_20250305", name: "web_search", max_uses: recherches }],
       ...(effort ? { output_config: { effort } } : {}),
-    }),
-  });
+    },
+    55_000,
+  );
   if (!rep.ok) throw new Error(`Modèle d'IA : réponse ${rep.status}`);
   type Bloc = { type: string; text?: string; name?: string; input?: { query?: unknown }; content?: unknown };
   const json = (await rep.json()) as { content?: Bloc[]; stop_reason?: string };
@@ -231,20 +263,16 @@ export async function rechercher(consigne: string, contenu: string, recherches =
   return { texte: texte || null, requetes, pages };
 }
 
-/** Vérifie que le modèle fin répond à cette clé : un appel minimal, dont on ne garde que le statut et le modèle qui a répondu. */
-export async function sonderModeleFin(): Promise<{ statut: number; modele?: string; erreur?: string } | null> {
-  const cle = process.env.ANTHROPIC_API_KEY;
-  if (!cle) return null;
+/** Vérifie qu'un modèle répond à cette clé : un appel minimal, dont on ne garde que le statut et le modèle qui a répondu. */
+async function sonder(modele: string): Promise<{ statut: number; modele?: string; erreur?: string } | null> {
+  if (!iaActive()) return null;
   try {
-    const rep = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-api-key": cle, "anthropic-version": "2023-06-01" },
-      signal: AbortSignal.timeout(20_000),
-      body: JSON.stringify({ model: MODELE_FIN, max_tokens: 2600, system: [{ type: "text", text: "Reply with the single word: yes.", cache_control: { type: "ephemeral" } }], messages: [{ role: "user", content: "Are you there?" }] }),
-    });
+    const rep = await interroger({ model: modele, max_tokens: 2600, system: "Reply with the single word: yes.", messages: [{ role: "user", content: "Are you there?" }] }, 20_000);
     const lu = (await rep.json().catch(() => null)) as { model?: string; error?: { type?: string } } | null;
     return { statut: rep.status, modele: lu?.model, erreur: lu?.error?.type };
   } catch (e) {
     return { statut: 0, erreur: e instanceof Error ? e.name : "inconnue" };
   }
 }
+export const sonderModeleFin = () => sonder(MODELE_FIN);
+export const sonderModeleCourant = () => sonder(MODELE);

@@ -1,9 +1,11 @@
+import { SITE } from "./marque";
+
 /**
  * Adresse du site à mettre dans les liens envoyés par courriel (tableau de bord, accord, lien court).
  * On ne recopie jamais telle quelle l'adresse de la requête : un en-tête « Host » trafiqué pourrait sinon
  * glisser le lien secret d'un vendeur vers un autre site. Seuls les hôtes connus sont gardés.
  */
-const PAR_DEFAUT = "https://shlomo.uk";
+const PAR_DEFAUT = SITE;
 const CONNUS = [/^shlomo-ai\.vercel\.app$/, /^(www\.)?shlomo\.uk$/, /^shlomo-ai-[a-z0-9-]+-elx-team\.vercel\.app$/, /^localhost(:\d+)?$/, /^127\.0\.0\.1(:\d+)?$/];
 
 export function origineSure(requete: Request | string): string {
@@ -16,3 +18,6 @@ export function origineSure(requete: Request | string): string {
     return PAR_DEFAUT;
   }
 }
+
+/** La même règle pour une page, qui ne reçoit que les en-têtes. */
+export const origineDesEntetes = (h: { get: (nom: string) => string | null }): string => origineSure(`${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? ""}`);

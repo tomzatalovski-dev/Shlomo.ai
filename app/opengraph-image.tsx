@@ -1,3 +1,4 @@
+import { HOTE } from "@/lib/marque";
 import { ImageResponse } from "next/og";
 import { LOGO } from "@/app/composants/Logo";
 
@@ -18,7 +19,7 @@ export default function Image() {
           <div style={{ display: "flex", fontSize: 76, fontWeight: 700, lineHeight: 1.08, letterSpacing: -2 }}>The first LLM that really helps you find a buyer.</div>
           <div style={{ display: "flex", fontSize: 32, color: "#4b5563", marginTop: 28 }}>Shlomo finds the companies with a real reason to buy yours.</div>
         </div>
-        <div style={{ display: "flex", fontSize: 26, color: "#6b7280" }}>shlomo.uk</div>
+        <div style={{ display: "flex", fontSize: 26, color: "#6b7280" }}>{HOTE}</div>
       </div>
     ),
     size,

@@ -49,7 +49,13 @@ Copier `.env.example` en `.env.local` et y mettre au moins `COMPANIES_HOUSE_API_
 | `app/suivi/` | Tableau de bord du vendeur (lien secret) |
 | `app/accord/`, `app/fiche/` | Pages du repreneur : fiche anonyme, accord de confidentialité, offre |
 | `app/leads`, `app/poste`, `app/pilotage`, `app/memoire`, `app/banc` | Pages internes des fondateurs (code de pilotage) |
-| `app/api/orchestre`, `app/api/plancher`, `app/api/journal` | Tâches planifiées (vercel.json), protégées par `CRON_SECRET` |
+| `app/api/sante`, `plancher`, `preparation`, `orchestre`, `journal`, `relances` | Tâches planifiées (vercel.json), protégées par `CRON_SECRET` : santé des services, nouvelles pistes, approches restées en route, tour du matin, courriel du lundi, relances aux courtiers |
+| `lib/marque.ts`, `lib/contact.ts` | Adresse du site, contact et signature : le seul endroit où les changer |
+| `lib/plafonds.ts` | Toutes les limites d'usage des étapes payantes, et le nombre d'agents |
+| `lib/acces-base.ts` | Adresse et clés de la base |
+| `lib/flux.ts`, `lib/suivre-flux.ts` | Flux d'événements, côté serveur et côté navigateur : le travail survit à une page fermée |
+| `lib/preparation.ts` | Préparation des approches, partagée par la page du vendeur et le tour du matin |
+| `lib/sceau.ts`, `lib/liste-vue.ts` | La liste vue par le vendeur, scellée jusqu'à la signature |
 | `app/api/reponses/route.ts` | Réception des courriels (webhook Resend signé) et agent de réponse aux courtiers |
 | `lib/repreneurs.ts` | Filtrage, notation, classement et masquage des repreneurs |
 | `lib/limite.ts` | Limites par adresse (mémoire) et plafonds en base |
@@ -88,7 +94,7 @@ Règles tenues par la base elle-même :
 
 Pour faire avancer un dossier à la main : dans Supabase, table `presentations`, changer la colonne `statut` (`contacte`, `relance`, `a_repondu`, `interesse`, `confidentialite_signee`, `rendez_vous`, `sans_suite`). La page de suivi du vendeur se met à jour au rechargement.
 
-Limites : le mandat est une version de test sans valeur juridique, il n'y a pas encore de comptes, et aucun message n'est envoyé par le site.
+Limites : le mandat est une version de test sans valeur juridique, il n'y a pas encore de comptes, et les messages aux repreneurs ne partent vraiment que si `ENVOI_REEL=oui`.
 
 ## Prospection après le mandat
 

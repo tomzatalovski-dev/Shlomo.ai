@@ -1,3 +1,4 @@
+import { COURRIEL } from "@/lib/qualite";
 import { BaseIndisponible, noterCourtier } from "@/lib/base";
 import { prevenirEquipe } from "@/lib/courriel";
 import { adresseDe, tropDappels } from "@/lib/limite";
@@ -26,7 +27,7 @@ export async function POST(requete: Request) {
     note: texte(c?.note, 1000),
   };
   if (d.cabinet.length < 2 || d.nom.length < 2) return refus("Please give your firm and your name.");
-  if (!/^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$/.test(d.courriel)) return refus("Please check your email address.");
+  if (!COURRIEL.test(d.courriel)) return refus("Please check your email address.");
   try {
     if (!(await noterCourtier(d))) return refus("This request could not be recorded. Please check the details.", 409);
     await prevenirEquipe(

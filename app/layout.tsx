@@ -1,10 +1,11 @@
+import { SITE } from "@/lib/marque";
 import type { Metadata } from "next";
 import "./globals.css";
 import { Compteur } from "./composants/Compteur";
 import { enJsonLd, grapheDuSite } from "@/lib/donnees-structurees";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://shlomo.uk"),
+  metadataBase: new URL(SITE),
   title: "Sell your UK business: find your buyers in minutes — Shlomo AI",
   description: "Thinking of selling your UK company? Enter your website or company number: Shlomo finds the companies with a real reason to buy yours, and the person who decides at each one. Free, and no commission to Shlomo.",
   openGraph: {

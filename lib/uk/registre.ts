@@ -25,21 +25,68 @@ const entete = () => ({ authorization: `Basic ${Buffer.from(`${process.env.COMPA
 
 /** Attentes avant de relire quand le registre dit « trop d'appels » (429) : il compte 600 appels par cinq minutes, partagés par toutes les recherches. */
 export const ATTENTES_429 = [1_500, 4_000];
+/** Une seule reprise, courte, quand le registre tombe un instant (réseau coupé, réponse 5xx). */
+export const ATTENTE_PANNE = 600;
+
+/**
+ * Mémoire courte du registre : la même fiche est relue à l'analyse, à la recherche, à la signature puis à la préparation.
+ * Dix minutes, sur ce serveur seulement, et en ligne seulement (les essais relisent toujours). Le texte brut est gardé, pas l'objet :
+ * personne ne peut modifier par mégarde la fiche d'un autre visiteur. Deux lectures simultanées de la même page n'en font qu'une.
+ */
+const DUREE_MEMOIRE = 10 * 60_000;
+const TAILLE_MEMOIRE = 16_000_000;
+const memoire = new Map<string, { le: number; texte: string | null }>();
+const enCours = new Map<string, Promise<string | null>>();
+let poids = 0;
+
+function garder(url: string, texte: string | null) {
+  poids += (texte?.length ?? 0) - (memoire.get(url)?.texte?.length ?? 0);
+  memoire.delete(url);
+  memoire.set(url, { le: Date.now(), texte });
+  // Les plus anciennes sortent d'abord : une Map garde l'ordre d'arrivée.
+  for (const [k, v] of memoire) {
+    if (poids <= TAILLE_MEMOIRE) break;
+    memoire.delete(k);
+    poids -= v.texte?.length ?? 0;
+  }
+}
 
 export async function lire<T>(chemin: string, delai = 8_000, attendre: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<T | null> {
   if (!registreUKActif()) return null;
   const url = chemin.startsWith("http") ? chemin : `${BASE}${chemin}`;
-  let rep = await fetch(url, { headers: entete(), signal: AbortSignal.timeout(delai), cache: "no-store" });
+  const rendre = (texte: string | null) => (texte === null ? null : (JSON.parse(texte) as T));
+  if (process.env.NODE_ENV !== "production") return rendre(await demander(url, delai, attendre));
+  const garde = memoire.get(url);
+  if (garde && Date.now() - garde.le < DUREE_MEMOIRE) return rendre(garde.texte);
+  let lecture = enCours.get(url);
+  if (!lecture) {
+    lecture = demander(url, delai, attendre).then((texte) => (garder(url, texte), texte)).finally(() => enCours.delete(url));
+    enCours.set(url, lecture);
+  }
+  return rendre(await lecture);
+}
+
+/** Le texte de la réponse, ou null si la page n'existe pas. */
+async function demander(url: string, delai: number, attendre: (ms: number) => Promise<void>): Promise<string | null> {
+  const appeler = () => fetch(url, { headers: entete(), signal: AbortSignal.timeout(delai), cache: "no-store" });
+  let rep: Response | null = await appeler().catch((e: unknown) => {
+    if (e instanceof Error && /Timeout|Abort/.test(e.name)) throw e;
+    return null;
+  });
+  if (!rep || rep.status >= 500) {
+    await attendre(ATTENTE_PANNE);
+    rep = await appeler();
+  }
   // Deux recherches en même temps peuvent dépasser la limite un instant : on patiente un peu au lieu d'abandonner la recherche entière.
   for (const ms of ATTENTES_429) {
     if (rep.status !== 429) break;
     const demande = Number(rep.headers.get("retry-after")) * 1000;
     await attendre(Math.min(Number.isFinite(demande) && demande > 0 ? demande : ms, 5_000));
-    rep = await fetch(url, { headers: entete(), signal: AbortSignal.timeout(delai), cache: "no-store" });
+    rep = await appeler();
   }
   if (rep.status === 404) return null;
   if (!rep.ok) throw new Error(`Companies House : réponse ${rep.status}`);
-  return (await rep.json()) as T;
+  return JSON.stringify(await rep.json());
 }
 
 export type Adresse = { address_line_1?: string; address_line_2?: string; locality?: string; region?: string; postal_code?: string; country?: string };

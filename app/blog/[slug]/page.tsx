@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/marque";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Pied } from "../../composants/Pied";
@@ -32,19 +33,19 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     datePublished: a.publie,
     dateModified: a.publie,
     inLanguage: "en-GB",
-    url: `https://shlomo.uk/blog/${a.slug}`,
-    mainEntityOfPage: `https://shlomo.uk/blog/${a.slug}`,
-    author: { "@id": "https://shlomo.uk/#organisation" },
-    publisher: { "@id": "https://shlomo.uk/#organisation" },
+    url: `${SITE}/blog/${a.slug}`,
+    mainEntityOfPage: `${SITE}/blog/${a.slug}`,
+    author: { "@id": `${SITE}/#organisation` },
+    publisher: { "@id": `${SITE}/#organisation` },
     citation: a.sources.map((s) => s.url),
   };
   const fil = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Shlomo AI", item: "https://shlomo.uk/" },
-      { "@type": "ListItem", position: 2, name: "Blog", item: "https://shlomo.uk/blog" },
-      { "@type": "ListItem", position: 3, name: a.titre, item: `https://shlomo.uk/blog/${a.slug}` },
+      { "@type": "ListItem", position: 1, name: "Shlomo AI", item: `${SITE}/` },
+      { "@type": "ListItem", position: 2, name: "Blog", item: `${SITE}/blog` },
+      { "@type": "ListItem", position: 3, name: a.titre, item: `${SITE}/blog/${a.slug}` },
     ],
   };
   return (

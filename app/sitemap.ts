@@ -1,9 +1,10 @@
+import { SITE } from "@/lib/marque";
 import type { MetadataRoute } from "next";
 import { ARTICLES } from "@/lib/blog";
 
 /** Les pages publiques de shlomo.uk, pour Google et Bing. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://shlomo.uk";
+  const base = SITE;
   const pages: [string, number][] = [
     ["/", 1],
     ["/brokers", 0.9],

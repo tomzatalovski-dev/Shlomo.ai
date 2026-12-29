@@ -1,3 +1,4 @@
+import { HOTE, SITE } from "./marque";
 import { createHash } from "node:crypto";
 
 /**
@@ -30,7 +31,7 @@ export function appareilDe(ua: string): "téléphone" | "tablette" | "ordinateur
 export function sourceDe(adresse: unknown, precedente: unknown): string {
   const lire = (u: unknown) => {
     try {
-      return typeof u === "string" && u ? new URL(u, "https://shlomo.uk") : null;
+      return typeof u === "string" && u ? new URL(u, SITE) : null;
     } catch {
       return null;
     }
@@ -41,7 +42,7 @@ export function sourceDe(adresse: unknown, precedente: unknown): string {
   const avant = lire(precedente);
   if (!avant || !/^https?:$/.test(avant.protocol)) return "direct";
   const hote = avant.hostname.replace(/^www\./, "").toLowerCase();
-  if (hote === "shlomo.uk" || hote.endsWith(".vercel.app") || hote === "localhost") return "interne";
+  if (hote === HOTE || hote.endsWith(".vercel.app") || hote === "localhost") return "interne";
   return hote.slice(0, 60);
 }
 

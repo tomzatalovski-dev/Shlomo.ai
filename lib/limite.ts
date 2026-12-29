@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { sousLePlafond } from "./base";
+import { plafondDe, type EtapePayante } from "./plafonds";
 
 /**
  * Première barrière : limite par adresse, gardée en mémoire. Elle ne vaut que pour un serveur ;
@@ -39,11 +40,15 @@ const empreinte = (adresse: string) => createHash("sha256").update(adresse).dige
  * Plafonds tenus dans la base pour une route qui coûte de l'IA : par visiteur et par heure, puis pour tout le site et par jour.
  * Le plafond du site borne la dépense quoi qu'il arrive, même si un robot change d'adresse à chaque appel.
  */
-export async function plafondAtteint(route: string, requete: Request, parHeure: number, parJour: number): Promise<"visiteur" | "site" | false> {
+export async function plafondAtteint(route: EtapePayante, requete: Request): Promise<"visiteur" | "site" | false> {
+  const { heure: parHeure, jour: parJour } = plafondDe(route);
   if (!(await sousLePlafond(`${route}:${empreinte(adresseDe(requete))}`, 3600, parHeure))) return "visiteur";
   if (!(await sousLePlafond(`${route}:site`, 86400, parJour))) return "site";
   return false;
 }
+
+/** Première barrière d'une étape payante, en mémoire : trop d'appels de ce visiteur dans la minute. */
+export const tropVite = (route: EtapePayante, requete: Request) => tropDappels(`${route}:${adresseDe(requete)}`, plafondDe(route).minute);
 
 export const messagePlafond = (qui: "visiteur" | "site") =>
   qui === "visiteur" ? "You have run a lot of searches in a short time. Please try again in an hour." : "Shlomo is in high demand today. Please try again tomorrow, or write to us.";
