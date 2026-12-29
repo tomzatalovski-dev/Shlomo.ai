@@ -8,7 +8,7 @@ import { lireSite } from "./site";
 import { decideurDe, interditsDuVendeur, phraseAnonyme, redigerEtRelire, MENTION_PROSPECTION, type FaitsApproche } from "./approche";
 import { faitsDiscrets } from "./discretion";
 import { interetPour } from "./interet";
-import { chercherCoordonnees, coordonneesActives } from "./coordonnees";
+import { trouverAdresse } from "./trouver-adresse";
 import { mandatEchu, vendu } from "./orchestre";
 import { AGENTS_ATELIER } from "./plafonds";
 import { veiller } from "./veille";
@@ -111,8 +111,8 @@ export async function preparerDossier({ jeton, suivi, origine, dire = () => unde
       }
 
       // Coordonnées directes du décideur : demandées pendant que le message s'écrit, jamais montrées au cédant.
-      const coordonnees = coordonneesActives() && decideur && !decideur.societe
-        ? chercherCoordonnees(decideur.nom, p.nom, veille?.site).then(async (c) => Boolean(c && (c.courriel || c.telephone) && (await fixerCoordonneesTrouvees(jeton, p.siren, c)))).catch(() => false)
+      const coordonnees = decideur
+        ? trouverAdresse(decideur.societe ? null : decideur.nom, { nom: p.nom, siren: p.siren }, veille?.site).then(async (c) => Boolean(c && (c.courriel || c.telephone) && (await fixerCoordonneesTrouvees(jeton, p.siren, c)))).catch(() => false)
         : null;
 
       dire({ type: "etape", agent, siren: p.siren, etape: "redaction" });

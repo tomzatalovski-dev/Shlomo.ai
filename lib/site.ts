@@ -38,7 +38,7 @@ async function hotePublic(hote: string): Promise<boolean> {
  * Lit une page publique. L'adresse vient d'un inconnu : on refuse tout ce qui
  * n'est pas http(s) vers un hôte public, et on revérifie à chaque redirection.
  */
-async function lirePage(adresse: string, delai = 7000): Promise<string | null> {
+export async function lirePage(adresse: string, delai = 7000): Promise<string | null> {
   let url = new URL(adresse);
   // Un seul délai pour toute la lecture, redirections comprises : quatre sauts ne font pas attendre quatre fois.
   const signal = AbortSignal.timeout(delai);
