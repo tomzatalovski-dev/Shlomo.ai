@@ -32,6 +32,7 @@ Key facts:
 ## Pages
 - [Home: find the buyers for your company](${SITE}/): how it works, pricing, the questions owners ask first
 - [For business brokers](${SITE}/brokers): what a broker receives, who does what, how Shlomo is paid
+- [For buyers](${SITE}/buy): register the sector, region, price and funding you have in mind, free, for buyers taking at least 50% or control
 - [For the owner's accountant](${SITE}/accountant): what Shlomo does and what remains with the accountant
 - [About us](${SITE}/a-propos): who is behind Shlomo and the rules it holds itself to
 - [Run an analysis](${SITE}/explore): enter a website or company number

@@ -75,6 +75,7 @@ describe("chaque page publique a sa propre description et son adresse canonique"
       ["@/app/accountant/page", "/accountant"],
       ["@/app/a-propos/page", "/a-propos"],
       ["@/app/brokers/page", "/brokers"],
+      ["@/app/buy/page", "/buy"],
     ];
     const vues = new Set<string>();
     for (const [module, chemin] of pages) {
