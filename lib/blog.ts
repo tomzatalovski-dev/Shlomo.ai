@@ -25,6 +25,10 @@ export type Article = {
   sources: Source[];
   /** Phrase obligatoire sur les articles qui parlent de ventes réelles. */
   avertissement?: string;
+  /** Titre court pour l'onglet et Google (≤ 60 caractères, sans « — Shlomo AI ») ; le H1 garde le titre long. */
+  titreSeo?: string;
+  /** Description courte pour Google (≤ 160 caractères) quand la description dépasse. */
+  descriptionSeo?: string;
   /** Lien vers un outil du site à mettre en avant sous l'article (lien interne). */
   outil?: { texte: string; href: string };
 };
@@ -34,6 +38,8 @@ const SANS_LIEN = "Shlomo AI was not involved in any of the transactions describ
 export const ARTICLES: Article[] = [
   {
     slug: "business-broker-fees-uk",
+    titreSeo: "Business broker fees in the UK: should you pay upfront?",
+    descriptionSeo: "UK brokers charge 3% to 10% on success, and retainers from under £5,000 to £70,000. A worked £2m example and five questions to ask before you sign.",
     titre: "Should you pay a business broker upfront? What UK brokers charge to sell a company in 2026",
     description: "Success fees of 3% to 10% for smaller companies, retainers from under £5,000 to £70,000, legal fees of at least 1%: what selling a UK company through a broker costs, a worked example on a £2m sale, and the questions to ask before you sign.",
     publie: "2026-12-28",
@@ -91,6 +97,8 @@ export const ARTICLES: Article[] = [
   },
   {
     slug: "what-a-buyer-checks-first",
+    titreSeo: "Selling a UK company: the checks a buyer runs first",
+    descriptionSeo: "Late accounts, unverified directors, a wrong PSC register: what a buyer checks first at Companies House, the penalties, and what to fix before you sell.",
     titre: "Selling your UK company? The checks a buyer runs first, and what to fix before you start",
     description: "Before a buyer looks at your price, they look at Companies House: late accounts, unverified directors, a wrong register of people with significant control. What a buyer checks first, the official deadlines and penalties, and a list of what to fix now.",
     publie: "2026-12-25",
@@ -156,6 +164,8 @@ export const ARTICLES: Article[] = [
   },
   {
     slug: "what-is-my-company-worth",
+    titreSeo: "What is my UK company worth? 2026 EBITDA multiples",
+    descriptionSeo: "UK mid-market deals averaged about 5.4 times EBITDA in late 2025, smaller ones less. How buyers price a company, with a worked £2m-revenue example.",
     titre: "What is my UK company worth? The multiples £1m to £10m businesses really sell for",
     description: "UK owner-managed companies sold for about 5.4 times EBITDA on average in late 2025, and smaller ones for less. How buyers price a company, a worked example for a £2m-revenue business, and what moves the multiple.",
     publie: "2026-12-21",
@@ -217,6 +227,8 @@ export const ARTICLES: Article[] = [
   },
   {
     slug: "selling-to-employees-eot",
+    titreSeo: "Selling to an EOT or a buyer? The tax maths in 2026",
+    descriptionSeo: "Only half the gain on a sale to an employee ownership trust is now tax-free. A worked £2m example against an outside buyer, and what it does not show.",
     titre: "Selling to your employees (EOT) or to a buyer? The tax maths since half the relief went",
     description: "Since 26 November 2025, only half the gain on a sale to an employee ownership trust is tax-free. A worked £2m example against a sale to an outside buyer, before and after April 2027, and what the tax saving does not show.",
     publie: "2026-12-18",
@@ -273,6 +285,8 @@ export const ARTICLES: Article[] = [
   },
   {
     slug: "selling-before-april-2027",
+    titreSeo: "Selling before 6 April 2027: the BADR limit halves",
+    descriptionSeo: "Business Asset Disposal Relief falls from a £1m to a £500,000 lifetime limit on 6 April 2027. What selling a few months late can cost, with sources.",
     titre: "Selling your UK company? The tax relief that halves on 6 April 2027",
     description: "Business Asset Disposal Relief is going from a £1 million to a £500,000 lifetime limit on 6 April 2027. What it costs an owner who sells a few months too late, with the official sources.",
     publie: "2026-12-15",
@@ -323,6 +337,8 @@ export const ARTICLES: Article[] = [
   },
   {
     slug: "who-buys-a-uk-company",
+    titreSeo: "Who buys a £1m to £10m UK company? Six buyer types",
+    descriptionSeo: "Competitors, suppliers, private equity, foreign groups, your managers or your employees: the six kinds of buyer for a UK company and what each pays for.",
     titre: "Who actually buys a £1m to £10m UK company? The six buyers to look for",
     description: "Competitors, suppliers, private equity, foreign groups, your managers or your employees: the six kinds of buyer for an owner-managed UK company, what each looks for, and recent figures.",
     publie: "2026-12-15",
@@ -383,6 +399,8 @@ export const ARTICLES: Article[] = [
   },
   {
     slug: "brokers-and-the-2027-deadline",
+    titreSeo: "UK business brokers and the April 2027 BADR deadline",
+    descriptionSeo: "The Business Asset Disposal Relief limit halves on 6 April 2027. Why owners will come to market early, and what it asks of brokers who want the mandates.",
     titre: "For UK business brokers: the April 2027 deadline will bring owners to market. Will you have the files ready?",
     description: "The Business Asset Disposal Relief limit halves on 6 April 2027. Why that pushes owners to sell in the next few months, and what it asks of brokers who want to take those mandates.",
     publie: "2026-12-15",
@@ -429,6 +447,7 @@ export const ARTICLES: Article[] = [
   },
   {
     slug: "biggest-uk-takeovers-2026",
+    titreSeo: "The biggest UK takeovers of 2026, for smaller owners",
     titre: "The biggest UK takeovers of 2026, and what they tell owners of smaller companies",
     description: "Schroders, Intertek, Tate & Lyle, Unilever's food arm: the largest UK company sales of 2026, who bought them and for how much, with sources.",
     publie: "2026-12-15",
@@ -490,6 +509,7 @@ export const ARTICLES: Article[] = [
   },
   {
     slug: "ai-in-buying-and-selling-companies",
+    descriptionSeo: "What dealmakers really use AI for in 2026, from Bain and McKinsey surveys, and what it changes for an owner who wants to sell a smaller company.",
     titre: "How AI is changing the way companies are bought and sold",
     description: "What dealmakers actually use AI for in 2026, according to Bain and McKinsey surveys, and what it changes for the owner of a small or mid-sized company who wants to sell.",
     publie: "2026-12-15",
