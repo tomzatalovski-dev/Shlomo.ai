@@ -13,11 +13,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const a = articleDe((await params).slug);
   if (!a) return {};
   const chemin = `/blog/${a.slug}`;
+  const titre = a.titreSeo ?? a.titre;
+  const description = a.descriptionSeo ?? a.description;
   return {
-    title: `${a.titre} — Shlomo AI`,
-    description: a.description,
+    title: `${titre} — Shlomo AI`,
+    description,
     alternates: { canonical: chemin },
-    openGraph: { type: "article", title: a.titre, description: a.description, url: chemin, publishedTime: a.publie, images: ["/opengraph-image"] },
+    openGraph: { type: "article", title: titre, description, url: chemin, publishedTime: a.publie, images: ["/opengraph-image"] },
   };
 }
 

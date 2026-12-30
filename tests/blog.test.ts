@@ -5,6 +5,12 @@ import sitemap from "@/app/sitemap";
 import { GET } from "@/app/llms.txt/route";
 
 describe("blog", () => {
+  it("titre ≤ 60 caractères et description ≤ 160 pour Google (titreSeo / descriptionSeo si besoin)", () => {
+    for (const a of ARTICLES) {
+      expect((a.titreSeo ?? a.titre).length, a.slug).toBeLessThanOrEqual(60);
+      expect((a.descriptionSeo ?? a.description).length, a.slug).toBeLessThanOrEqual(160);
+    }
+  });
   it("chaque article renvoie vers 3 autres articles, jamais vers lui-même, même thème d'abord", () => {
     for (const a of ARTICLES) {
       const lies = articlesLies(a.slug);
