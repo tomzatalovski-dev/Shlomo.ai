@@ -37,6 +37,70 @@ const SANS_LIEN = "Shlomo AI was not involved in any of the transactions describ
 
 export const ARTICLES: Article[] = [
   {
+    slug: "sell-or-close-mvl",
+    titreSeo: "Sell your UK company or close it with an MVL?",
+    descriptionSeo: "Closing a solvent UK company with an MVL can cut the tax on £1m of cash from about £380,000 to £180,000. When selling still pays more, with sources.",
+    titre: "Sell your company or close it down? A UK members' voluntary liquidation versus a sale, with the tax on £1 million",
+    description: "Many UK owners who want to stop ask whether to sell the company or simply close it with a members' voluntary liquidation (MVL). The tax on £1 million taken as dividends or through an MVL, the rules that catch owners out, and why a sale often still leaves more money.",
+    publie: "2027-01-01",
+    theme: "Selling your company",
+    chapeau:
+      "When the owner of a profitable UK company decides to stop, the first idea is often not to sell but to close: pay the debts, take the cash out and walk away. For a solvent company, that is done with a members' voluntary liquidation, or MVL [1]. It can be much cheaper in tax than paying the same cash out as dividends. But closing only returns what the company already holds, while a buyer also pays for the profits it will make. Here is how to compare the two.",
+    sections: [
+      {
+        titre: "What an MVL is",
+        paragraphes: [
+          "An MVL is the formal way to close a company that can pay all its debts. The directors sign a declaration that the company can pay its debts, with interest, within 12 months; the shareholders then pass a resolution to wind up and appoint an authorised insolvency practitioner as liquidator; the resolution is advertised in The Gazette within 14 days [1]. The liquidator sells what needs selling, pays the creditors and distributes the rest to the shareholders.",
+          "What makes it attractive is the tax treatment: money paid to shareholders in a formal winding up is normally taxed as a capital gain, not as a dividend, and Business Asset Disposal Relief can apply to it if the conditions are met [4].",
+        ],
+      },
+      {
+        titre: "The tax on £1 million of retained cash",
+        paragraphes: [
+          "Take a company with £1,000,000 of cash left after all its debts, owned by one person with no other income that year.",
+          "Paid out as dividends in one year: after the £500 allowance, the first part is taxed at 10.75%, the next at 35.75% and everything above the higher-rate band at 39.35% for 2026 to 2027 [2]. The total comes to about £380,000.",
+          "Paid out through an MVL, with Business Asset Disposal Relief: 18% on the gain [3], so about £180,000 if the distribution completes before 6 April 2027 and the owner has not used any of the relief before. From 6 April 2027 the relief covers only the first £500,000 of lifetime gains [6], so the same distribution would cost about £90,000 plus £120,000 at 24%, or £210,000.",
+          "The liquidator's fees come on top, and the figures assume the shares cost almost nothing when the company was formed. They are an illustration, not tax advice.",
+        ],
+      },
+      {
+        titre: "The rules that catch owners out",
+        liste: [
+          "The relief needs the same conditions as for a sale: for at least two years, you held at least 5% of the shares and votes and worked for the company as an employee or director, and it was a trading company [4].",
+          "If the company has already stopped trading, the relief is only available if the shares are disposed of within three years of that point [4].",
+          "Starting again in the same line of business can turn the whole distribution back into a dividend. HMRC's anti-avoidance rule applies when a shareholder with at least 5% of a close company carries on, or is involved with, the same or a similar trade within two years, and a main purpose of the winding up was to reduce income tax [5].",
+          "A company that has built up large cash or investments may stop counting as a trading company, which can cost the relief. Check this with your accountant before you decide.",
+        ],
+        paragraphes: [],
+      },
+      {
+        titre: "Why a sale often leaves more money",
+        paragraphes: [
+          "An MVL returns the net assets: cash, the equipment sold second-hand, the debts collected. A buyer pays for something an MVL throws away: the profits the company will keep making, its customers, its staff and its name.",
+          "Dealsuite's survey of UK and Irish advisers put the average multiple for companies with about £200,000 of normalised EBITDA at roughly 3.3 times in the second half of 2025 [7]. So a company with £200,000 of EBITDA and £500,000 of surplus cash could be worth about £660,000 for the business, with the surplus cash often paid on top in a cash-free, debt-free deal. Closing it returns about £500,000 plus whatever the assets fetch; selling it could bring close to £1.2 million, and both are taxed as capital gains if the conditions are met [3][4].",
+          "A sale also keeps the jobs and the customers, and it lets the owner leave without having to stay out of the trade for two years. The cost is time: a sale takes months and needs a buyer, while an MVL can start as soon as the directors are ready [1].",
+        ],
+      },
+      {
+        titre: "How to decide",
+        paragraphes: [
+          "If the company makes little or no profit beyond the owner's own work, there may be nothing for a buyer to pay for, and an MVL is usually the simple, tax-efficient way out. If it makes a steady profit that does not depend on you alone, find out first who would buy it and for how much. A few weeks spent on that question can be worth more than the whole tax saving of closing it.",
+        ],
+      },
+    ],
+    sources: [
+      { titre: "Liquidate your limited company: members' voluntary liquidation", editeur: "GOV.UK", url: "https://www.gov.uk/liquidate-your-company/members-voluntary-liquidation" },
+      { titre: "Tax on dividends (rates for 2026 to 2027)", editeur: "GOV.UK", url: "https://www.gov.uk/tax-on-dividends" },
+      { titre: "Business Asset Disposal Relief", editeur: "GOV.UK", url: "https://www.gov.uk/business-asset-disposal-relief" },
+      { titre: "Business Asset Disposal Relief: eligibility", editeur: "GOV.UK", url: "https://www.gov.uk/business-asset-disposal-relief/eligibility" },
+      { titre: "CTM36305: company winding up, targeted anti-avoidance rule", editeur: "HMRC", url: "https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm36305" },
+      { titre: "Capital Gains Tax: new Business Asset Disposal Relief lifetime limit (policy paper, 29 October 2026)", editeur: "GOV.UK", url: "https://www.gov.uk/government/publications/capital-gains-tax-reduction-in-the-business-asset-disposal-relief-lifetime-limit/capital-gains-tax-new-business-asset-disposal-relief-lifetime-limit" },
+      { titre: "UK&I M&A Monitor, February 2026 (H2 2025, 106 advisory firms)", editeur: "Dealsuite", url: "https://www.dealsuite.com/en/blogs/m-a-monitor-february-2026" },
+    ],
+    outil: { texte: "Try the free UK business valuation calculator", href: "/what-is-my-business-worth" },
+    avertissement: "The tax figures above are illustrations built from the GOV.UK rates listed, for one shareholder with no other income. They are not tax advice: ask your accountant before choosing between a sale and a liquidation.",
+  },
+  {
     slug: "business-broker-fees-uk",
     titreSeo: "Business broker fees in the UK: should you pay upfront?",
     descriptionSeo: "UK brokers charge 3% to 10% on success, and retainers from under £5,000 to £70,000. A worked £2m example and five questions to ask before you sign.",
